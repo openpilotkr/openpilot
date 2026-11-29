@@ -2614,8 +2614,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5869"/>
-        <source>Select the navigation you want to use.(None/Mappy/iNavi/Waze/TMapE/WazeE)</source>
-        <translation>사용할 네비게이션을 선택합니다.(없음/맵피/아이나비/웨이즈/외부티맵/외부웨이즈), 외부 티맵이나 외부 웨이즈의 경우 OPKR Connect 어플과 함께 별도 단말기로 실행해야 합니다.</translation>
+        <source>Select the navigation you want to use.(None/iNavi/Waze/TMapE/WazeE)</source>
+        <translation>사용할 네비게이션을 선택합니다.(없음/아이나비/웨이즈/외부티맵/외부웨이즈), 외부 티맵이나 외부 웨이즈의 경우 OPKR Connect 어플과 함께 별도 단말기로 실행해야 합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5925"/>

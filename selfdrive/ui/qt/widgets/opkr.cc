@@ -5870,7 +5870,7 @@ void GetOffAlert::refresh() {
   }
 }
 
-OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("Select the navigation you want to use.(None/Mappy/iNavi/Waze/TMapE/WazeE)"), "../assets/offroad/icon_shell.png") {
+OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("Select the navigation you want to use.(None/iNavi/Waze/TMapE/WazeE)"), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -5905,8 +5905,8 @@ OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("
     value = value - 1;
     if (value <= -1) {
       value = 5;
-    } else if (value == 2) {
-      value = 1;
+    } else if (value == 1) {
+      value = 0;
     }
     QString values = QString::number(value);
     params.put("OPKRNaviSelect", values.toStdString());
@@ -5918,8 +5918,8 @@ OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("
     value = value + 1;
     if (value >= 6) {
       value = 0;
-    } else if (value == 2) {
-      value = 3;
+    } else if (value == 1) {
+      value = 2;
     }
     QString values = QString::number(value);
     params.put("OPKRNaviSelect", values.toStdString());
@@ -5931,8 +5931,7 @@ OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("
 void OPKRNaviSelect::refresh() {
   QString option = QString::fromStdString(params.get("OPKRNaviSelect"));
   if (option == "0") {label.setText(tr("None"));
-  } else if (option == "1") {label.setText(tr("Mappy"));
-  } else if (option == "2") {label.setText(tr("iNavi"));
+  } else if (option == "1" || option == "2") {label.setText(tr("iNavi"));
   } else if (option == "3") {label.setText(tr("Waze"));
   } else if (option == "4") {label.setText(tr("TMapE"));
   } else if (option == "5") {label.setText(tr("WazeE"));

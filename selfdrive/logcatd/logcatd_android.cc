@@ -11,6 +11,11 @@
 
 #include <string>
 #include <cmath>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <fstream>
 
 // atom
 typedef struct LiveNaviDataResult {
@@ -23,8 +28,8 @@ typedef struct LiveNaviDataResult {
       float distanceToTurn = 0;    // Float32;
       //bool  mapValid;    // bool;
       //int  mapEnable;    // bool;
-      long  tv_sec;
-      long  tv_nsec;
+      long  tv_sec = 0;
+      long  tv_nsec = 0;
       int roadLimitSpeed = 0;  // int;
       std::string roadName = "";
 
@@ -50,6 +55,46 @@ typedef struct LiveNaviDataResult {
 } LiveNaviDataResult;
 
 
+static bool is_inavi_camera(int sign) {
+  switch (sign) {
+    case 1:  // Speed camera.
+    case 2:  // Speed and red light camera.
+    case 6:  // Mobile speed camera.
+    case 11: // Average speed zone entry.
+    case 12: // Average speed zone exit.
+    case 15: // Box camera.
+      return true;
+    default:
+      return false;
+  }
+}
+
+static bool parse_inavi_camera(const char *message, int &sign, int &distance, int &limit) {
+  int section_time, consumed = 0;
+  long long event_id;
+  if (std::sscanf(message, "v1 primary=%5d,%6d,%4d,%6d,%11lld%n",
+                  &sign, &distance, &limit, &section_time, &event_id, &consumed) != 5) {
+    return false;
+  }
+
+  const char *suffix = message + consumed;
+  if (*suffix != '\0' && *suffix != ' ' &&
+      *suffix != '\n') {
+    return false;
+  }
+
+  // The in-app distance formatter uses meters and divides by 1000 for km.
+  return is_inavi_camera(sign) && distance > 0 && distance <= 50000 &&
+         limit >= 20 && limit <= 150;
+}
+
+static bool is_inavi_process(int pid) {
+  if (pid <= 0) return false;
+  std::ifstream cmdline("/proc/" + std::to_string(pid) + "/cmdline");
+  std::string name;
+  return std::getline(cmdline, name, '\0') && name == "com.thinkware.inaviair";
+}
+
 int main() {
   setpriority(PRIO_PROCESS, 0, -15);
   long  nDelta_nsec = 0;
@@ -66,6 +111,7 @@ int main() {
   ExitHandler do_exit;
   PubMaster pm({"liveNaviData"});
   LiveNaviDataResult res;
+  auto last_inavi_update = std::chrono::steady_clock::time_point{};
 
   log_time last_log_time = {};
   logger_list *logger_list = android_logger_list_alloc(ANDROID_LOG_RDONLY | ANDROID_LOG_NONBLOCK, 0, 0);
@@ -196,6 +242,19 @@ int main() {
           res.waze_AlertDistance = 0;
         }
       }
+      else if (naviSel == 2) {
+        const auto age = std::time(nullptr) - entry.tv_sec;
+        if (std::strcmp(entry.tag, "OPKR_INAVI_PROBE") == 0 && age >= 0 && age <= 3 &&
+            is_inavi_process(entry.pid)) {
+          int sign = 0, distance = 0, limit = 0;
+          const bool active = parse_inavi_camera(entry.message, sign, distance, limit);
+          res.safetySignCam = active ? sign : 0;
+          res.safetyDistance = active ? distance : 0;
+          res.speedLimit = active ? limit : 0;
+          res.tv_sec = entry.tv_sec;
+          last_inavi_update = std::chrono::steady_clock::now() - std::chrono::seconds(age);
+        }
+      }
       else if( strcmp( entry.tag, "opkrspddist" ) == 0 )
       {
         res.tv_sec = entry.tv_sec;
@@ -241,15 +300,7 @@ int main() {
       {
         res.distanceToTurn = atoi( entry.message );
       }
-      else if( nDelta_nsec > 10000 && naviSel == 2)
-      {
-        res.tv_sec = entry.tv_sec;
-        res.tv_nsec = tv_nsec;
-        res.safetyDistance = 0;
-        res.speedLimit = 0;
-        res.safetySign = 0;
-        // system("logcat -c &");
-      }
+
       else if( nDelta_nsec > 5000 && naviSel == 1)
       {
         if (res.safetySignCam == 197 && res.safetyDistance < 100) {
@@ -384,6 +435,17 @@ int main() {
 
 
       pm.send("liveNaviData", msg);
+    }
+
+    if (naviSel == 2 && res.safetySignCam != 0 &&
+        std::chrono::steady_clock::now() - last_inavi_update > std::chrono::seconds(3)) {
+      res.safetyDistance = 0;
+      res.speedLimit = 0;
+      res.safetySignCam = 0;
+      res.tv_sec = std::time(nullptr);
+      MessageBuilder cleared;
+      cleared.initEvent().initLiveNaviData().setTs(res.tv_sec);
+      pm.send("liveNaviData", cleared);
     }
 
     android_logger_list_free(logger_list);

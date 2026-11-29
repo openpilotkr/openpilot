@@ -8,7 +8,7 @@ from selfdrive.swaglog import cloudlog
 from common.spinner import Spinner
 import time
 
-android_packages = ("com.android.carrierconfig", "com.opkr.maphack", "com.mixplorer", "com.mnsoft.mappyobn", "com.waze", "com.google.android.inputmethod.korean", "com.gmd.hidesoftkeys", "com.android.chrome",)
+android_packages = ("com.android.carrierconfig", "com.opkr.maphack", "com.mixplorer", "com.thinkware.inaviair", "com.waze", "com.google.android.inputmethod.korean", "com.gmd.hidesoftkeys", "com.android.chrome",)
 
 def get_installed_apks():
   dat = subprocess.check_output(["pm", "list", "packages", "-f"], encoding='utf8').strip().split("\n")
@@ -49,12 +49,10 @@ def system(cmd):
 def update_apks(show_spinner=False):
   # install apks
   installed = get_installed_apks()
+  inavi_ready = False
+  spinner = Spinner() if show_spinner else None
 
   install_apks = glob.glob(os.path.join(BASEDIR, "selfdrive/assets/addon/apk/*.apk"))
-  if show_spinner:
-    spinner = Spinner()
-
-  show_spinner = False
   for apk in install_apks:
     app = os.path.basename(apk)[:-4]
     if app not in installed:
@@ -74,11 +72,14 @@ def update_apks(show_spinner=False):
       cloudlog.info("comparing version of %s  %s vs %s" % (app, h1, h2))
 
     if h2 is None or h1 != h2:
-      show_spinner = True
-      spinner.update("installing %s" % app)
+      if spinner is not None:
+        spinner.update("installing %s" % app)
       cloudlog.info("installing %s" % app)
 
       success = install_apk(apk_path)
+      if app == "com.thinkware.inaviair" and not success:
+        cloudlog.warning("iNavi installation failed; keeping the existing navigation apps")
+        continue
       if not success:
         cloudlog.info("needing to uninstall %s" % app)
         system("pm uninstall %s" % app)
@@ -87,10 +88,6 @@ def update_apks(show_spinner=False):
       if app == "com.mixplorer":
         appops_set("com.mixplorer", "SU", "allow")
         pm_grant("com.mixplorer", "android.permission.READ_EXTERNAL_STORAGE")
-      if app == "com.mnsoft.mappyobn":
-        wanted_permissions = ["ACCESS_FINE_LOCATION", "READ_PHONE_STATE", "READ_EXTERNAL_STORAGE", "SYSTEM_ALERT_WINDOW"]
-        for permission in wanted_permissions:
-          pm_grant("com.mnsoft.mappyobn", "android.permission."+permission)
       if app == "com.waze":
         pm_grant("com.waze", "android.permission.ACCESS_FINE_LOCATION")
         pm_grant("com.waze", "android.permission.SYSTEM_ALERT_WINDOW")
@@ -122,8 +119,16 @@ def update_apks(show_spinner=False):
 
       assert success
 
-  if show_spinner:
+    if app == "com.thinkware.inaviair":
+      pm_grant(app, "android.permission.ACCESS_FINE_LOCATION")
+      inavi_ready = True
+
+  if inavi_ready and "com.mnsoft.mappyobn" in installed:
+    system("pm uninstall com.mnsoft.mappyobn")
+
+  if spinner is not None:
     spinner.close()
+  return inavi_ready
 
 def pm_apply_packages(cmd):
   for p in android_packages:

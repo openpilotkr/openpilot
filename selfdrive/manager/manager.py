@@ -265,7 +265,9 @@ def manager_init() -> None:
     raise Exception("Passive must be set to continue")
 
   if EON:
-    update_apks(show_spinner=True)
+    inavi_ready = update_apks(show_spinner=True)
+    if inavi_ready and params.get("OPKRNaviSelect") == b"1":
+      params.put("OPKRNaviSelect", "2")
   # Create folders needed for msgq
   try:
     os.mkdir("/dev/shm")
