@@ -1,19 +1,18 @@
 #include "selfdrive/ui/qt/spinner.h"
 
+#include <cerrno>
 #include <cstdio>
-#include <iostream>
-#include <string>
+#include <unistd.h>
 
 #include <QApplication>
 #include <QGridLayout>
 #include <QPainter>
 #include <QString>
 #include <QTransform>
-#include <QTime>
+#include <QTimer>
 
 #include "selfdrive/hardware/hw.h"
 #include "selfdrive/ui/qt/qt_window.h"
-#include "selfdrive/ui/qt/util.h"
 
 TrackWidget::TrackWidget(QWidget *parent) : QWidget(parent) {
   setAttribute(Qt::WA_OpaquePaintEvent);
@@ -66,25 +65,26 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
   main_layout->addWidget(text, 1, 0, Qt::AlignHCenter);
 
   progress_bar = new QProgressBar();
-  progress_bar->setRange(5, 100);
+  progress_bar->setRange(0, 100);
   progress_bar->setTextVisible(false);
   progress_bar->setVisible(false);
   progress_bar->setFixedHeight(20);
   main_layout->addWidget(progress_bar, 1, 0, Qt::AlignHCenter);
 
+  build_detail = new QLabel();
+  build_detail->setObjectName("buildDetail");
+  build_detail->setAlignment(Qt::AlignCenter);
+  build_detail->setTextFormat(Qt::PlainText);
+  build_detail->setFixedSize(1000, 56);
+  build_detail->setVisible(false);
+  main_layout->addWidget(build_detail, 2, 0, Qt::AlignHCenter);
+
   ip_label = new QLabel();
-  const QHostAddress &localhost = QHostAddress(QHostAddress::LocalHost);
-  for (const QHostAddress &address: QNetworkInterface::allAddresses()) {
-    if (address.protocol() == QAbstractSocket::IPv4Protocol && address != localhost)
-      device_ip = address.toString();
-  }
-  ip_label->setText(device_ip);
-  ip_label->setVisible(false);
+  ip_label->setObjectName("buildIp");
   main_layout->addWidget(ip_label, 0, 0, Qt::AlignRight | Qt::AlignTop);
 
   bt_label = new QLabel();
-  bt_label->setText("00:00");
-  bt_label->setVisible(false);
+  bt_label->setObjectName("buildElapsed");
   main_layout->addWidget(bt_label, 0, 0, Qt::AlignLeft | Qt::AlignTop);
 
   setStyleSheet(R"(
@@ -95,6 +95,9 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
       color: white;
       font-size: 80px;
       background-color: transparent;
+    }
+    QLabel#buildDetail, QLabel#buildIp, QLabel#buildElapsed {
+      font-size: 38px;
     }
     QProgressBar {
       background-color: #373737;
@@ -110,24 +113,74 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
 
   notifier = new QSocketNotifier(fileno(stdin), QSocketNotifier::Read);
   QObject::connect(notifier, &QSocketNotifier::activated, this, &Spinner::update);
-};
+
+  QTimer *status_timer = new QTimer(this);
+  QObject::connect(status_timer, &QTimer::timeout, this, &Spinner::update_status);
+  status_timer->start(1000);
+  update_status();
+}
+
+void Spinner::update_status() {
+  const auto seconds = btElapsed.elapsed() / 1000;
+  bt_label->setText(QString("%1:%2").arg(seconds / 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0')));
+
+  QString wifi_ip, other_ip;
+  for (const auto &interface : QNetworkInterface::allInterfaces()) {
+    const auto flags = interface.flags();
+    if (!flags.testFlag(QNetworkInterface::IsUp) || flags.testFlag(QNetworkInterface::IsLoopBack)) continue;
+    for (const auto &entry : interface.addressEntries()) {
+      const auto address = entry.ip();
+      if (address.protocol() != QAbstractSocket::IPv4Protocol || address.isNull() || address.toIPv4Address() == 0 ||
+          address.isInSubnet(QHostAddress("169.254.0.0"), 16)) continue;
+
+      if (interface.name().startsWith("wlan") || interface.name().startsWith("wifi")) {
+        wifi_ip = address.toString();
+      } else if (other_ip.isEmpty()) {
+        other_ip = address.toString();
+      }
+    }
+  }
+  const QString ip = wifi_ip.isEmpty() ? other_ip : wifi_ip;
+  ip_label->setText(ip.isEmpty() ? "IP: --" : "IP: " + ip);
+}
+
+void Spinner::show_message(const QByteArray &line) {
+  if (line.isEmpty()) return;
+
+  static const QByteArray prefix = "build-progress: ";
+  const int separator = line.indexOf('\t');
+  const bool detailed = line.startsWith(prefix) && separator >= prefix.size();
+  bool number = false;
+  int progress = (detailed ? line.mid(prefix.size(), separator - prefix.size()) : line).toInt(&number);
+
+  text->setVisible(!number);
+  progress_bar->setVisible(number);
+  if (number) {
+    progress_bar->setValue(progress);
+  } else {
+    text->setText(QString::fromUtf8(line));
+  }
+
+  build_detail->setVisible(number && detailed);
+  if (number && detailed) {
+    const QString file = QString::fromUtf8(line.mid(separator + 1));
+    build_detail->setText(build_detail->fontMetrics().elidedText(file, Qt::ElideMiddle, build_detail->width()));
+  }
+}
 
 void Spinner::update(int n) {
-  std::string line;
-  std::getline(std::cin, line);
+  char buffer[4096];
+  const auto count = HANDLE_EINTR(read(n, buffer, sizeof(buffer)));
+  if (count <= 0) {
+    notifier->setEnabled(false);
+    return;
+  }
 
-  if (line.length()) {
-    bool number = std::all_of(line.begin(), line.end(), ::isdigit);
-    text->setVisible(!number);
-    progress_bar->setVisible(number);
-    ip_label->setVisible(true);
-    text->setText(QString::fromStdString(line));
-    if (number) {
-      progress_bar->setValue(std::stoi(line));
-    }
-    bt_label->setVisible(true);
-    QString btoutTime = QTime::fromMSecsSinceStartOfDay(btElapsed.elapsed()).toString("mm:ss");
-    bt_label->setText(btoutTime);
+  pending_input.append(buffer, static_cast<int>(count));
+  int end;
+  while ((end = pending_input.indexOf('\n')) >= 0) {
+    show_message(pending_input.left(end));
+    pending_input.remove(0, end + 1);
   }
 }
 

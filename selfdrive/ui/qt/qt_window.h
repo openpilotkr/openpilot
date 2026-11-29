@@ -18,4 +18,5 @@ const QString ASSET_PATH = ":/";
 
 const int WIDE_WIDTH = 2160;
 
+void initApp();
 void setMainWindow(QWidget *w);

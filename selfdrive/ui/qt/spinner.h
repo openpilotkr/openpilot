@@ -1,5 +1,6 @@
 #include <array>
 
+#include <QByteArray>
 #include <QLabel>
 #include <QPixmap>
 #include <QProgressBar>
@@ -36,9 +37,13 @@ private:
   QProgressBar *progress_bar;
   QSocketNotifier *notifier;
   QLabel *ip_label;
-  QString device_ip = "";
   QLabel *bt_label;
+  QLabel *build_detail;
+  QByteArray pending_input;
   QElapsedTimer btElapsed;
+
+  void update_status();
+  void show_message(const QByteArray &line);
 
 public slots:
   void update(int n);

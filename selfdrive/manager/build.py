@@ -2,7 +2,6 @@
 import os
 import subprocess
 import sys
-import time
 import textwrap
 from pathlib import Path
 
@@ -10,7 +9,7 @@ from pathlib import Path
 from common.basedir import BASEDIR
 from common.spinner import Spinner
 from common.text_window import TextWindow
-from selfdrive.hardware import TICI
+from selfdrive.hardware import EON, TICI
 from selfdrive.swaglog import cloudlog, add_file_handler
 from selfdrive.version import is_dirty
 
@@ -22,40 +21,46 @@ MAX_BUILD_PROGRESS = 100
 PREBUILT = os.path.exists(os.path.join(BASEDIR, 'prebuilt'))
 
 
-def build(spinner: Spinner, dirty: bool = False) -> None:
+def scons_command():
+  jobs = max(1, (os.cpu_count() or 2) - 1)
+  return ["scons", f"-j{jobs}", "--cache-populate"]
+
+
+def prepare_build_spinner() -> bool:
+  if not EON:
+    return False
+
+  # The bundled C2 spinner predates the file-detail protocol.
+  env = os.environ.copy()
+  env.pop("SCONS_PROGRESS", None)
+  with Spinner(use_bundled=True) as spinner:
+    spinner.update("Preparing build display...")
+    return subprocess.call(scons_command() + ["selfdrive/ui/qt/spinner"], cwd=BASEDIR, env=env) == 0
+
+
+def build(spinner: Spinner, dirty: bool = False, show_build_file: bool = False) -> None:
   env = os.environ.copy()
   env['SCONS_PROGRESS'] = "1"
-  nproc = os.cpu_count()
-  j_flag = "" if nproc is None else f"-j{nproc - 1}"
-
-  # for retry in [True, False]:
-  scons = subprocess.Popen(["scons", j_flag, "--cache-populate"], cwd=BASEDIR, env=env, stderr=subprocess.PIPE)
+  scons = subprocess.Popen(scons_command(), cwd=BASEDIR, env=env, stderr=subprocess.PIPE)
   assert scons.stderr is not None
 
   compile_output = []
+  progress = 0.
+  build_file = ""
+  for raw_line in scons.stderr:
+    line = raw_line.rstrip()
+    if line.startswith(b'progress: ') and line[10:].isdigit():
+      progress = MAX_BUILD_PROGRESS * min(1., int(line[10:]) / TOTAL_SCONS_NODES)
+      spinner.update_progress(progress, 100., build_file)
+    elif line.startswith(b'build-file: '):
+      if show_build_file:
+        build_file = line[len(b'build-file: '):].decode('utf8', 'replace')
+        spinner.update_progress(progress, 100., build_file)
+    elif line:
+      compile_output.append(line)
+      print(line.decode('utf8', 'replace'))
 
-  # Read progress from stderr and update spinner
-  while scons.poll() is None:
-    try:
-      line = scons.stderr.readline()
-      if line is None:
-        continue
-      line = line.rstrip()
-
-      prefix = b'progress: '
-      if line.startswith(prefix):
-        i = int(line[len(prefix):])
-        spinner.update_progress(MAX_BUILD_PROGRESS * min(1., i / TOTAL_SCONS_NODES), 100.)
-      elif len(line):
-        compile_output.append(line)
-        print(line.decode('utf8', 'replace'))
-    except Exception:
-      pass
-
-  if scons.returncode != 0:
-    # Read remaining output
-    r = scons.stderr.read().split(b'\n')
-    compile_output += r
+  if scons.wait() != 0:
 
     # if retry and (not dirty):  # I want to check what errors are immediately.
     #   if not os.getenv("CI"):
@@ -98,6 +103,7 @@ def build(spinner: Spinner, dirty: bool = False) -> None:
 
 
 if __name__ == "__main__" and not PREBUILT:
-  spinner = Spinner()
-  spinner.update_progress(0, 100)
-  build(spinner, is_dirty())
+  show_build_file = prepare_build_spinner()
+  with Spinner() as spinner:
+    spinner.update_progress(0, 100)
+    build(spinner, is_dirty(), show_build_file=show_build_file)

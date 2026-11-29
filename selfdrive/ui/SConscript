@@ -55,7 +55,12 @@ qt_env.SharedLibrary("qt/python_helpers", ["qt/qt_window.cc"], LIBS=qt_libs)
 
 # spinner and text window
 qt_env.Program("qt/text", ["qt/text.cc"], LIBS=qt_libs)
-qt_env.Program("qt/spinner", ["qt/spinner.cc"], LIBS=qt_libs)
+if arch == "aarch64":
+  # Build this before the rest of openpilot on C2.
+  spinner_libs = [common] + qt_env["LIBS"] + ["gui", "utils", "ui", "log"]
+  qt_env.Program("qt/spinner", ["qt/spinner.cc", "qt/qt_window.cc"], LIBS=spinner_libs)
+else:
+  qt_env.Program("qt/spinner", ["qt/spinner.cc"], LIBS=qt_libs)
 
 # build main UI
 qt_src = ["main.cc", "paint.cc", "qt/sidebar.cc", "qt/onroad.cc",

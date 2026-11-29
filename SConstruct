@@ -257,7 +257,17 @@ def progress_function(node):
   node_count += node_interval
   sys.stderr.write("progress: %d\n" % node_count)
 
+def print_build_command(command, targets, sources, env):
+  if any(str(target).endswith((".o", ".os")) for target in targets):
+    source = next((str(node) for node in sources
+                   if os.path.splitext(str(node))[1].lower() in (".c", ".cc", ".cpp", ".cxx", ".s")), "")
+    if source:
+      print("build-file: " + source, file=sys.stderr, flush=True)
+  print(command)
+
+
 if os.environ.get('SCONS_PROGRESS'):
+  env['PRINT_CMD_LINE_FUNC'] = print_build_command
   Progress(progress_function, interval=node_interval)
 
 SHARED = False

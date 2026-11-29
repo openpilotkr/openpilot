@@ -6,9 +6,10 @@ from common.basedir import BASEDIR
 PREBUILT = os.path.exists(os.path.join(BASEDIR, 'prebuilt'))
 
 class Spinner():
-  def __init__(self):
+  def __init__(self, use_bundled: bool = False):
     try:
-      self.spinner_proc = subprocess.Popen(["./spinner"],
+      args = ["./spinner", "--bundled"] if use_bundled else ["./spinner"]
+      self.spinner_proc = subprocess.Popen(args,
                                            stdin=subprocess.PIPE,
                                            cwd=os.path.join(BASEDIR, "selfdrive", "ui"),
                                            close_fds=True)
@@ -20,14 +21,18 @@ class Spinner():
 
   def update(self, spinner_text: str):
     if self.spinner_proc is not None:
-      self.spinner_proc.stdin.write(spinner_text.encode('utf8') + b"\n")
       try:
+        self.spinner_proc.stdin.write(spinner_text.encode('utf8') + b"\n")
         self.spinner_proc.stdin.flush()
       except BrokenPipeError:
         pass
 
-  def update_progress(self, cur: float, total: float):
-    self.update(str(round(100 * cur / total)))
+  def update_progress(self, cur: float, total: float, build_file: str = ""):
+    progress = str(round(100 * cur / total))
+    if build_file:
+      self.update(f"build-progress: {progress}\t{build_file}")
+    else:
+      self.update(progress)
 
   def close(self):
     if self.spinner_proc is not None:

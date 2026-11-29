@@ -6,7 +6,6 @@
 #include <QLayout>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QSurfaceFormat>
 #include <QWidget>
 
 QString getVersion();
@@ -17,10 +16,8 @@ std::optional<QString> getDongleId();
 QMap<QString, QString> getSupportedLanguages();
 void configFont(QPainter &p, const QString &family, int size, const QString &style);
 void clearLayout(QLayout* layout);
-void setQtSurfaceFormat();
 QString timeAgo(const QDateTime &date);
 void swagLogMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &msg);
-void initApp();
 QWidget* topWidget (QWidget* widget);
 
 

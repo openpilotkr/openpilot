@@ -1,5 +1,24 @@
 #include "selfdrive/ui/qt/qt_window.h"
 
+#include <QSurfaceFormat>
+
+void initApp() {
+  Hardware::set_display_power(true);
+  Hardware::set_brightness(65);
+  QSurfaceFormat fmt;
+#ifdef __APPLE__
+  fmt.setVersion(3, 2);
+  fmt.setProfile(QSurfaceFormat::CoreProfile);
+  fmt.setRenderableType(QSurfaceFormat::OpenGL);
+#else
+  fmt.setRenderableType(QSurfaceFormat::OpenGLES);
+#endif
+  QSurfaceFormat::setDefaultFormat(fmt);
+  if (Hardware::EON()) {
+    QApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+  }
+}
+
 void setMainWindow(QWidget *w) {
   const QSize sz = QGuiApplication::primaryScreen()->size();
   if (Hardware::PC() && sz.width() <= 1920 && sz.height() <= 1080 && getenv("SCALE") == nullptr) {
