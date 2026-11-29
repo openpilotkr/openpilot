@@ -75,7 +75,7 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
   build_detail->setObjectName("buildDetail");
   build_detail->setAlignment(Qt::AlignCenter);
   build_detail->setTextFormat(Qt::PlainText);
-  build_detail->setFixedSize(1000, 56);
+  build_detail->setFixedSize(1280, 84);
   build_detail->setVisible(false);
   main_layout->addWidget(build_detail, 2, 0, Qt::AlignHCenter);
 
@@ -97,7 +97,7 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
       background-color: transparent;
     }
     QLabel#buildDetail, QLabel#buildIp, QLabel#buildElapsed {
-      font-size: 38px;
+      font-size: 60px;
     }
     QProgressBar {
       background-color: #373737;
