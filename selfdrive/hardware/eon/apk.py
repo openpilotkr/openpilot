@@ -3,6 +3,9 @@ import subprocess
 import glob
 import hashlib
 import shutil
+import json
+import tempfile
+import xml.etree.ElementTree as ET
 from common.basedir import BASEDIR
 from selfdrive.swaglog import cloudlog
 from common.spinner import Spinner
@@ -43,6 +46,45 @@ def system(cmd):
       cmd=e.cmd,
       output=e.output[-1024:],
       returncode=e.returncode)
+
+def migrate_gmd_navigation_button():
+  package = "com.gmd.hidesoftkeys"
+  activity = package + "/" + package + ".MainActivity"
+  prefs = "/data/data/" + package + "/shared_prefs/" + package + "_preferences.xml"
+  if not os.path.isfile(prefs) or os.path.exists(prefs + ".bak"):
+    return
+
+  try:
+    tree = ET.parse(prefs)
+    button = tree.find("string[@name='button4']")
+    if button is None:
+      return
+    shortcut = json.loads(button.text or "")
+    if not isinstance(shortcut, dict) or not str(shortcut.get("data", "")).startswith("com.mnsoft.mappyobn#"):
+      return
+
+    subprocess.check_call(["am", "force-stop", package])
+    temporary = None
+    try:
+      shortcut.update(title="iNavi", data="com.thinkware.inaviair#com.thinkware.inaviair.UIActivity")
+      button.text = json.dumps(shortcut, ensure_ascii=False, separators=(",", ":"))
+      attrs = os.stat(prefs)
+      with tempfile.NamedTemporaryFile(dir=os.path.dirname(prefs), delete=False) as temp:
+        temporary = temp.name
+        tree.write(temp, encoding="utf-8", xml_declaration=True)
+        os.fchown(temp.fileno(), attrs.st_uid, attrs.st_gid)
+        temp.flush()
+        os.fsync(temp.fileno())
+      shutil.copystat(prefs, temporary)
+      os.replace(temporary, prefs)
+      temporary = None
+    finally:
+      if temporary is not None:
+        os.unlink(temporary)
+      system("am start " + activity)
+  except (OSError, subprocess.CalledProcessError, ET.ParseError, ValueError) as err:
+    cloudlog.warning("Could not migrate GMD navigation button: %s", err)
+
 
 # *** external functions ***
 
@@ -122,6 +164,9 @@ def update_apks(show_spinner=False):
     if app == "com.thinkware.inaviair":
       pm_grant(app, "android.permission.ACCESS_FINE_LOCATION")
       inavi_ready = True
+
+  if inavi_ready:
+    migrate_gmd_navigation_button()
 
   if inavi_ready and "com.mnsoft.mappyobn" in installed:
     system("pm uninstall com.mnsoft.mappyobn")
