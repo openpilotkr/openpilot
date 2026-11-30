@@ -373,9 +373,7 @@ def manager_thread() -> None:
 
     started = sm['deviceState'].started
     driverview = params.get_bool("IsDriverViewEnabled")
-    naver_preview = EON and not started and params.get_bool("IsOpenpilotViewEnabled") and params.get("OPKRNaviSelect") == b"6"
-    ensure_running(managed_processes.values(), started, driverview, not_run,
-                   offroad_processes=("logcatd",) if naver_preview else ())
+    ensure_running(managed_processes.values(), started, driverview, not_run)
 
     # trigger an update after going offroad
     if started_prev and not started and 'updated' in managed_processes:
