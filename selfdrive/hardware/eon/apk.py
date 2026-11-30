@@ -12,10 +12,6 @@ from common.spinner import Spinner
 from selfdrive.hardware.eon.inavi_setup import PACKAGE as INAVI_PACKAGE, prepare_downloads
 import time
 
-# The ad-free build has a different signing certificate from the previous C2 bundle.
-INAVI_AD_FREE_SHA1 = "d7b2ff85627e68ca82d7804c3bae3077296fda2a"
-INAVI_LEGACY_SHA1 = "ea666dc1a4ef9b3cd6e085d089f40068620266ce"
-
 android_packages = ("com.android.carrierconfig", "com.opkr.maphack", "com.mixplorer", "com.thinkware.inaviair", "com.waze", "com.google.android.inputmethod.korean", "com.gmd.hidesoftkeys", "com.android.chrome",)
 
 def get_installed_apks():
@@ -118,18 +114,12 @@ def update_apks(show_spinner=False, prepare_inavi=False):
       h2 = hashlib.sha1(open(installed[app], 'rb').read()).hexdigest()
       cloudlog.info("comparing version of %s  %s vs %s" % (app, h1, h2))
 
-    keep_legacy_inavi = app == INAVI_PACKAGE and (h1, h2) == (INAVI_AD_FREE_SHA1, INAVI_LEGACY_SHA1)
-    if keep_legacy_inavi:
-      cloudlog.info("Keeping the installed iNavi and its data: the bundled upgrade is signed with a different key")
-    if h1 != h2 and not keep_legacy_inavi:
+    if h1 != h2:
       if spinner is not None:
         spinner.update("installing %s" % app)
       cloudlog.info("installing %s" % app)
 
       success = install_apk(apk_path)
-      if app == INAVI_PACKAGE and not success:
-        cloudlog.warning("iNavi installation failed; keeping the existing navigation apps")
-        continue
       if not success:
         cloudlog.info("needing to uninstall %s" % app)
         system("pm uninstall %s" % app)
