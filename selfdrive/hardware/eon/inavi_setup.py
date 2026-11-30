@@ -23,7 +23,20 @@ CONFIG = Path("/data/user/0") / PACKAGE / "no_backup/opkr-inavi-startup-301458.j
 # Android 6 derives High accuracy from the two enabled providers.
 HIGH_ACCURACY_PROVIDERS = ("network", "gps")
 PLACEHOLDER_PHONE = "010-0000-0000"
-REQUIRED_TERMS = ("서비스 및 위치정보 이용약관", "개인정보 수집", "만 14세 이상")
+REQUIRED_TERM_MARKER = re.compile(r"\[\s*(?:필수|required|mandatory)\s*\]|\(\s*(?:필수|required|mandatory)\s*\)")
+TERMS_TITLES = ("서비스 이용약관", "terms of service", "service terms", "terms of use")
+PERMISSION_TITLES = ("앱 접근 권한", "서비스 이용을 위한 권한 안내", "app access permissions",
+                     "app permissions", "permissions required to use the service")
+OVERLAY_TITLES = ("다른 앱 위에", "미니팝업안내", "draw over other apps", "drawing over other apps",
+                  "display over other apps", "appear on top")
+LOCATION_TITLES = ("위치 모드", "location mode")
+HIGH_ACCURACY_LABELS = ("높은 정확도", "High accuracy")
+CONFIRM_LABELS = ("확인", "OK", "Confirm")
+START_LABELS = ("확인(동의 후 시작하기)", "Agree and start", "Agree & start", "Confirm (agree and start)",
+                "Confirm (agree and get started)", "OK (agree and start)")
+YES_LABELS = ("예", "Yes")
+AGREE_LABELS = ("동의 및 사용", "Agree and use", "Agree & use", "Agree and continue",
+                "Accept and continue")
 SAFE_VIEW = PACKAGE + ":id/cl_main_safe_view"
 PERMISSION_HOSTS = ("com.android.packageinstaller", "com.google.android.packageinstaller",
                     "com.android.permissioncontroller", "com.google.android.permissioncontroller")
@@ -141,11 +154,25 @@ def bounds(node):
   return None
 
 
-def find(nodes, *, text=None, suffix=None):
+def normalized(text):
+  return " ".join(text.split()).casefold()
+
+
+def find(nodes, *, texts=(), suffix=None):
+  labels = {normalized(text) for text in texts}
   return next((node for node in nodes if
-               (text is None or node.get("text", "").strip() == text) and
+               (not labels or normalized(node.get("text", "")) in labels) and
                (suffix is None or node.get("resource-id", "").endswith(":id/" + suffix)) and
                node.get("enabled") != "false" and bounds(node)), None)
+
+
+def positive_button(nodes, labels):
+  # These IDs are shared by the app's dialogs. Match the prompt before using them.
+  for suffix in ("tvPositiveBtn", "cl_new_dlg_positive", "button1"):
+    button = find(nodes, suffix=suffix)
+    if button is not None:
+      return button
+  return find(nodes, texts=labels)
 
 
 def tap(node, owner):
@@ -182,10 +209,9 @@ def tap_intro_fallback():
 def terms_step(tree, nodes, selected):
   """Select only the required items and submit through the normal app screen."""
   parents = {child: parent for parent in tree.iter("node") for child in parent}
-  labels = [node for node in nodes if "[필수]" in node.get("text", "")]
-  for index, prefix in enumerate(REQUIRED_TERMS):
-    row_label = next((node for node in labels if prefix in node.get("text", "")), None)
-    if row_label is None:
+  for row_label in nodes:
+    label = normalized(row_label.get("text", ""))
+    if not REQUIRED_TERM_MARKER.search(label):
       continue
     row = parents.get(row_label)
     box = None
@@ -197,11 +223,11 @@ def terms_step(tree, nodes, selected):
     if box is None:
       continue
     if box.get("selected") == "true" or box.get("checked") == "true":
-      selected.add(index)
-    elif index not in selected:
+      selected.add(label)
+    elif label not in selected:
       checkbox = find(row.iter("node"), suffix="rlRightImage")
       if tap(checkbox if checkbox is not None else box, PACKAGE):
-        selected.add(index)
+        selected.add(label)
         return
 
   phone = find(nodes, suffix="edtPhoneNumber")
@@ -222,12 +248,14 @@ def terms_step(tree, nodes, selected):
     return
 
   submit = find(nodes, suffix="rlOk")
-  if submit is not None and find(nodes, text="동의 및 사용") is not None:
+  if submit is None:
+    submit = find(nodes, texts=AGREE_LABELS)
+  if submit is not None:
     tap(submit, PACKAGE)
     return
 
   # The smallest C2 layout clips the third required item until the list scrolls.
-  if len(selected) < len(REQUIRED_TERMS):
+  if len(selected) < 3:
     scroll = next((node for node in nodes if node.get("scrollable") == "true" and bounds(node)), None)
     if scroll is not None and foreground() == PACKAGE:
       x1, y1, x2, y2 = bounds(scroll)
@@ -237,54 +265,60 @@ def terms_step(tree, nodes, selected):
 
 
 def setup_screen(tree, owner, selected, activity=""):
+  nodes = [node for node in tree.iter("node") if node.get("package") == owner]
+  text = normalized(" ".join(node.get("text", "") for node in nodes))
   if owner == PACKAGE and activity == PERMISSION_INTRO:
-    nodes = [node for node in tree.iter("node") if node.get("package") == PACKAGE]
     button = find(nodes, suffix="tvOKText")
     if button is None:
-      button = find(nodes, text="확인")
+      button = find(nodes, texts=CONFIRM_LABELS)
     if button is not None and focused_window() == (PACKAGE, PERMISSION_INTRO):
       tap(button, PACKAGE)
     elif button is None:
       tap_intro_fallback()
     return "app-permission-intro"
 
-  nodes = [node for node in tree.iter("node") if node.get("package") == owner]
-  text = " ".join(node.get("text", "") for node in nodes)
   if owner in PERMISSION_HOSTS:
-    if "아이나비" not in text and "iNavi" not in text and "INAVI" not in text:
+    if "아이나비" not in text and "inavi" not in text:
       return "waiting"
-    if any(word in text.lower() for word in ("phone", "전화", "files", "파일", "storage", "저장",
-                                             "contacts", "주소록", "연락처", "location", "위치")):
+    if any(word in text for word in ("phone", "전화", "files", "파일", "storage", "저장", "photos", "media",
+                                     "contacts", "주소록", "연락처", "location", "위치")):
       control = find(nodes, suffix="permission_allow_button")
       if control is None:
-        control = find(nodes, text="ALLOW")
-      if control is None:
-        control = find(nodes, text="허용")
+        control = find(nodes, texts=("Allow", "허용"))
       tap(control, owner)
     return "permissions"
 
-  if "지도 데이터를 다운받고 있습니다" in text:
-    return "downloading"
-  if "다운로드가 완료되었습니다" in text and "재실행" in text:
-    tap(find(nodes, text="확인"), PACKAGE)
+  if owner != PACKAGE:
+    return "waiting"
+  if (("다운로드가 완료되었습니다" in text or "download complete" in text or "download has completed" in text or "download is complete" in text)
+      and any(word in text for word in ("재실행", "restart", "relaunch"))):
+    tap(positive_button(nodes, CONFIRM_LABELS), PACKAGE)
     return "restarting"
-  normalized = " ".join(text.split())
-  if "앱 접근 권한" in normalized or "서비스 이용을 위한 권한 안내" in normalized:
+  if any(message in text for message in ("지도 데이터를 다운받고 있습니다", "downloading map data",
+                                         "map data is being downloaded", "downloading maps")):
+    return "downloading"
+  if any(title in text for title in PERMISSION_TITLES):
     button = find(nodes, suffix="tvOKText")
-    tap(button if button is not None else find(nodes, text="확인"), PACKAGE)
+    tap(button if button is not None else find(nodes, texts=CONFIRM_LABELS), PACKAGE)
     return "app-permission-intro"
-  if activity == TERMS_ACTIVITY or ("서비스 이용약관" in normalized and
-                                    ("동의 및 사용" in normalized or find(nodes, suffix="clauseAllAgree") is not None)):
+  if activity == TERMS_ACTIVITY or (any(title in text for title in TERMS_TITLES) and
+                                    find(nodes, suffix="clauseAllAgree") is not None):
     terms_step(tree, nodes, selected)
     return "terms"
-  if "확인(동의 후 시작하기)" in text:
-    tap(find(nodes, text="확인(동의 후 시작하기)"), PACKAGE)
+
+  start = find(nodes, texts=START_LABELS)
+  device_notice = (("최적화가 필요" in text and "제보하기" in text) or
+                   ("device and environment" in text and "optimi" in text))
+  if start is None and device_notice:
+    start = positive_button(nodes, CONFIRM_LABELS)
+  if start is not None:
+    tap(start, PACKAGE)
     return "starting"
-  if "다른 앱 위에 그리기" in text or "미니팝업안내" in text:
-    tap(find(nodes, text="예"), PACKAGE)
+  if any(title in text for title in OVERLAY_TITLES):
+    tap(positive_button(nodes, YES_LABELS), PACKAGE)
     return "overlay-settings"
-  if "높은 정확도" in text:
-    tap(find(nodes, text="예"), PACKAGE)
+  if any(normalized(label) in text for label in HIGH_ACCURACY_LABELS):
+    tap(positive_button(nodes, YES_LABELS), PACKAGE)
     return "location-settings"
   if any(node.get("resource-id") == SAFE_VIEW and bounds(node) for node in nodes):
     return "safe"
@@ -293,9 +327,8 @@ def setup_screen(tree, owner, selected, activity=""):
 
 def android_settings_step(tree, step):
   nodes = [node for node in tree.iter("node") if node.get("package") == SETTINGS_PACKAGE]
-  text = " ".join(" ".join(node.get("text", "").split()) for node in nodes).lower()
-  if step == "overlay-settings" and any(title in text for title in
-      ("draw over other apps", "drawing over other apps", "다른 앱 위에")):
+  text = normalized(" ".join(node.get("text", "") for node in nodes))
+  if step == "overlay-settings" and any(title in text for title in OVERLAY_TITLES):
     if not any(label in text for label in ("아이나비", "inavi")):
       return
     switch = find(nodes, suffix="switch_widget")
@@ -306,10 +339,8 @@ def android_settings_step(tree, step):
     if switch.get("checked") != "true":
       tap(switch, SETTINGS_PACKAGE)
       return
-  elif step == "location-settings" and any(title in text for title in ("location mode", "위치 모드")):
-    high_accuracy = find(nodes, text="High accuracy")
-    if high_accuracy is None:
-      high_accuracy = find(nodes, text="높은 정확도")
+  elif step == "location-settings" and any(title in text for title in LOCATION_TITLES):
+    high_accuracy = find(nodes, texts=HIGH_ACCURACY_LABELS)
     if high_accuracy is None:
       return
     if not location_ready():
