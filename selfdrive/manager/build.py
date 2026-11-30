@@ -33,8 +33,7 @@ def prepare_build_spinner() -> bool:
   # The bundled C2 spinner predates the file-detail protocol.
   env = dict(os.environ, PWD=BASEDIR)
   env.pop("SCONS_PROGRESS", None)
-  with Spinner(use_bundled=True) as spinner:
-    spinner.update("Preparing build display...")
+  with Spinner(use_bundled=True):
     return subprocess.call(scons_command() + ["selfdrive/ui/qt/spinner"], cwd=BASEDIR, env=env) == 0
 
 
