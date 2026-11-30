@@ -105,27 +105,15 @@ class SwitchOpenpilot : public ButtonControl {
 
 public:
   SwitchOpenpilot();
-  void executeProgram(const QString &tcmd);
 
 private slots:
   void printMsg();
   void processFinished(int exitCode, QProcess::ExitStatus exitStatus);
 
 private:
-  Params params;
-
-  QString githubid;
-  QString githubrepo;
-  QString githubbranch;
-
+  QString candidate_path;
   QProcess *textMsgProcess;
   QMessageBox *outbox;
-  QString outdata;
-
-  void refresh();
-  void getUserID(const QString &userid);
-  void getRepoID(const QString &repoid);
-  void getBranchID(const QString &branchid);
 };
 
 class SshLegacyToggle : public ToggleControl {

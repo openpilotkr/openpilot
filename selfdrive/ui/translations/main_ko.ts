@@ -1161,6 +1161,10 @@
 <context>
     <name>SwitchOpenpilot</name>
     <message>
+        <source>This branch does not have a verified C2 build target.</source>
+        <translation>이 브랜치에서 C2용 빌드 대상을 확인할 수 없습니다.</translation>
+    </message>
+    <message>
         <location filename="../qt/widgets/opkr.cc" line="358"/>
         <source>Change Repo/Branch</source>
         <translation>리포지토리/브랜치 변경</translation>
@@ -1168,7 +1172,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="358"/>
         <source>Change to another open pilot code. You can change it by entering ID/repository/branch.</source>
-        <translation>다른 오픈파일럿 코드로 변경합니다. 아이디/리포지토리/브랜치를 입력하여 변경할 수 있습니다.</translation>
+        <translation>GitHub 소유자, 저장소 이름, 브랜치를 입력해 다른 OPKR 설치로 바꿉니다. C2에서는 코드에 NEOS용 빌드 대상이 확인된 브랜치만 설치할 수 있습니다. 설치에는 인터넷 연결이 필요하며 완료하면 기기가 재부팅됩니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="360"/>
@@ -1239,6 +1243,34 @@
         <location filename="../qt/widgets/opkr.cc" line="494"/>
         <source>The Branch does not exist. Return to the input window, press the cancel button, and try again from the beginning.</source>
         <translation>브랜치가 존재하지 않습니다. 입력 창으로 돌아가서 취소 버튼을 누른 다음 처음부터 다시 시도하십시오.</translation>
+    </message>
+    <message>
+        <source>Check the GitHub owner, repository, and branch.</source>
+        <translation>GitHub 소유자, 저장소, 브랜치 입력을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Could not prepare a temporary installation directory.</source>
+        <translation>설치를 위한 임시 폴더를 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not download the selected branch.</source>
+        <translation>선택한 브랜치를 내려받지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not check out the selected branch.</source>
+        <translation>선택한 브랜치의 코드를 준비하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not move the current installation.</source>
+        <translation>현재 설치를 백업 위치로 이동하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not install the selected branch.</source>
+        <translation>선택한 브랜치를 설치하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not restore the current installation. Backup: %1</source>
+        <translation>현재 설치를 복원하지 못했습니다. 백업 위치는 %1입니다.</translation>
     </message>
 </context>
 <context>
@@ -1332,6 +1364,14 @@
         <source>Select Branch you want to change</source>
         <translation>변경할 브랜치 선택</translation>
     </message>
+    <message>
+        <source>This branch does not have a verified C2 build target.</source>
+        <translation>이 브랜치에서 C2용 빌드 대상을 확인할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not check out the selected branch.</source>
+        <translation>선택한 브랜치의 코드를 준비하지 못했습니다.</translation>
+    </message>
 </context>
 <context>
     <name>TimeZoneSelectCombo</name>
@@ -1372,7 +1412,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="874"/>
         <source>EON is automatically turned off after the set time while the engine is turned off (offload) after driving (onload).</source>
-        <translation>주행(온로드) 후 시동종료 시 설정된 시간이 지나면 장치가 자동으로 꺼집니다.</translation>
+        <translation>주행을 마치고 시동을 끈 뒤 C2가 자동 종료될 때까지 기다리는 시간입니다. 설정 화면에서 조정한 시간이 지나면 전원을 끕니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="932"/>
@@ -1440,7 +1480,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="956"/>
         <source>If the screen is turned off while off-road without driving (on-road X), force it to turn off after a certain period of time. When a touch event occurs, the off time is reset.</source>
-        <translation>장치 오프로드 시 화면이 꺼진 경우 일정 시간이 지나면 강제로 꺼지도록 합니다. 터치 이벤트가 발생하면 종료 시간이 초기화됩니다.</translation>
+        <translation>주행을 시작한 적 없이 정차 화면에서 화면이 꺼졌을 때 적용되는 자동 종료 시간입니다. 화면을 터치하면 대기 시간을 처음부터 다시 셉니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1014"/>
@@ -1483,7 +1523,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1029"/>
         <source>Adjust the volume of EON. Android Default/Manual Settings</source>
-        <translation>장치 볼륨을 조절합니다. 안드로이드 기본/수동 설정</translation>
+        <translation>C2 스피커의 음량을 조절합니다. Android 기본을 선택하면 시스템 음량을 사용하고, 수동 값을 선택하면 이 항목에 지정한 음량을 사용합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1092"/>
@@ -1506,7 +1546,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1111"/>
         <source>Manually adjust the brightness of the EON screen.</source>
-        <translation>장치 화면의 밝기를 수동으로 조정합니다.</translation>
+        <translation>C2 화면이 평소 켜져 있을 때의 밝기를 수동으로 조절합니다. 화면 자동 꺼짐 상태의 밝기는 별도 항목에서 정합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1171"/>
@@ -1524,7 +1564,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1177"/>
         <source>When using the EON screen off function, the brightness is reduced according to the automatic brightness ratio.</source>
-        <translation>장치 화면 끄기 기능 사용 시, 자동 밝기 비율에 따라 밝기가 감소됩니다.</translation>
+        <translation>화면 자동 꺼짐이 동작할 때 사용할 밝기입니다. 밝기를 낮춰 표시를 유지하거나 화면을 끄는 데 사용합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1236"/>
@@ -1547,7 +1587,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1243"/>
         <source>Turn off the EON screen or reduce brightness to protect the screen after driving starts. It automatically brightens or turns on when a touch or event occurs.</source>
-        <translation>주행 시작 후 화면을 보호하기 위해 장치 화면을 끄거나 밝기를 줄이십시오. 터치나 이벤트가 발생하면 자동으로 밝아지거나 켜집니다.</translation>
+        <translation>주행을 시작한 뒤 지정한 시간이 지나면 화면을 어둡게 하거나 끕니다. 화면을 터치하거나 표시해야 할 이벤트가 발생하면 다시 밝아집니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1304"/>
@@ -1585,7 +1625,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1315"/>
         <source>Sets the minimum battery charge value.</source>
-        <translation>최소 배터리 충전 값을 설정합니다.</translation>
+        <translation>배터리 충전 제어를 사용할 때 충전을 시작하는 잔량 기준입니다. 최대 충전 잔량보다 낮게 설정합니다.</translation>
     </message>
 </context>
 <context>
@@ -1598,7 +1638,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1374"/>
         <source>Sets the maximum battery charge value.</source>
-        <translation>최대 배터리 충전 값을 설정합니다.</translation>
+        <translation>배터리 충전 제어를 사용할 때 충전을 멈추는 잔량 기준입니다. 최소 충전 잔량과의 차이만큼 충전이 반복되는 빈도가 달라집니다.</translation>
     </message>
 </context>
 <context>
@@ -1611,7 +1651,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1433"/>
         <source>Sets the maximum number of recording files. Check file size and max recording count to not exceed your storage.</source>
-        <translation>최대 녹화 파일 수를 설정합니다. 파일 크기 및 최대 기록 수가 저장소 용량을 초과하지 않도록 확인하십시오.</translation>
+        <translation>자동 화면 녹화가 보관하는 파일 수의 상한입니다. 녹화 화질이 높을수록 파일당 용량이 커지므로 저장 공간과 함께 고려하세요.</translation>
     </message>
 </context>
 <context>
@@ -1624,7 +1664,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1492"/>
         <source>Set the recording quality. Low/Mid/high definition/high definition/ultra-high definition.</source>
-        <translation>녹화 품질을 설정합니다. 저화질/중화질/고화질/초고화질.</translation>
+        <translation>화면 녹화 파일의 화질입니다. 높게 설정할수록 작은 글씨가 선명해지고 파일당 저장 용량이 늘어납니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1550"/>
@@ -1657,7 +1697,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1560"/>
         <source>Set the monitoring mode. In the case of preference/prevention of sleepiness and sleepiness prevention, you can send a warning message faster by adjusting (lowering) the threshold value below.</source>
-        <translation>모니터링 모드를 설정합니다. 졸음 예방을 선호하는 경우 아래 임계값을 조정(낮춤)하여 경고 메시지를 더 빠르게 보낼 수 있습니다. 화면에서 모니터링 아이콘을 클릭하여 기본모드/졸음방지 모드를 바꿀 수 있습니다. 기본배경:기본모드, 초록배경:졸음방지모드, 졸음방지 모드에서 3회 이상 경고가 울릴경우, 졸음을 쫓기 위한 음악(베타파)이 자동 재생됩니다. 재생은 음악이 끝나면 자동으로 종료되며, 화면을 터치해서도 끌 수 있습니다.</translation>
+        <translation>운전자 모니터링에서 사용할 감시 모드를 고릅니다. 졸음 방지 모드에서는 아래의 인식 기준에 따라 눈 감김 경고 시점이 달라질 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1618"/>
@@ -1680,7 +1720,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1624"/>
         <source>Adjust the reference value for the eye detection range. Set the reference value for the value that suits you. When you close your eyes, you should set it lower than the distracted Eyes value. Default: 0.75</source>
-        <translation>눈 감지 범위의 기준 값을 조정합니다. 자신에게 맞는 값의 기준 값을 설정합니다. 눈을 감을 때 Distracted Eyes 값보다 낮게 설정해야 합니다. 기본값: 0.75</translation>
+        <translation>주시 이탈 상태를 판정할 때 사용하는 눈 인식 기준입니다. 기본값은 0.75입니다. 같은 운전 자세에서도 카메라 위치와 조명에 따라 인식값이 달라질 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -1693,7 +1733,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1687"/>
         <source>Adjust the eye recognition reference value. Lower the value when the recognition rate is low. Default: 0.5</source>
-        <translation>눈 인식 기준 값을 조정합니다. 인식률이 낮을 때 값을 낮춥니다. 기본값: 0.5</translation>
+        <translation>일반 상태에서 눈을 인식하는 데 사용하는 기준입니다. 기본값은 0.5입니다. 운전자의 눈을 놓치는 경우 이 값이 인식 결과에 영향을 줍니다.</translation>
     </message>
 </context>
 <context>
@@ -1706,7 +1746,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1750"/>
         <source>Adjust the recognition value for the degree of blinking. When you close your eyes, check BlinkProb and lower the value. Default: 0.5</source>
-        <translation>깜박이는 정도에 대한 인식 값을 조정합니다. 눈을 감은 상태에서 BlinkProb를 확인하고 해당값보다 낮춥니다. 기본값: 0.5</translation>
+        <translation>눈 감김 또는 깜박임을 판단하는 인식 기준입니다. 기본값은 0.5입니다. 디버그 화면의 BlinkProb 값과 관련됩니다.</translation>
     </message>
 </context>
 <context>
@@ -1719,7 +1759,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1814"/>
         <source>Set the cruise start mode. OP mode/dist+curve/dist only/curve only/one-way 1 lane/safetycam deceleration Only. op mode:no button speed control, dist+curve:use button speed control in the inter-vehicle distance and curve section, dist only:curve only:curve one-way speed only, one-way speed control</source>
-        <translation>크루즈 시작 모드를 설정합니다. OP 기본/차간+커브/차간거리/커브/편도1차/안전구간 감속. OP 기본: 버튼 속도 제어 없음, 차간+커브: 차간 거리와 커브 구간에서 버튼 속도 제어 사용, 차간거리:차간거리에만 버튼속도제어 사용, 커브:커브 구간에서만 버튼속도 제어 사용, 편도1차: 차간+커브 버튼속도제어 및 차량을 우측으로 치우치게 설정, 안전구간 감속: 안전구간에서만 버튼 속도조절 사용</translation>
+        <translation>크루즈를 켰을 때 처음 선택되는 속도 조절 모드입니다. 순정은 OPKR의 추가 버튼식 속도 조절을 사용하지 않습니다. 거리와 커브는 두 조건을 함께 사용하고, 거리 또는 커브 모드는 해당 조건만 사용합니다. 안전구간 모드는 카메라 등 단속구간 감속에 초점을 둡니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1872"/>
@@ -1762,7 +1802,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1886"/>
         <source>On/Off lane change(push (-) btn till Off value) and set the lane changeable speed. This value can be kph or mph.</source>
-        <translation>차선 변경 가능 속도를 설정합니다. 이 값은 kph 또는 mph 입니다.</translation>
+        <translation>방향지시등을 사용해 차선 변경 보조를 시작할 수 있는 최소 속도입니다. 화면의 km/h 또는 mph 설정을 따릅니다. 값을 내려 ‘끔’으로 설정하면 이 기능을 끕니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1944"/>
@@ -1780,7 +1820,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1950"/>
         <source>Set the delay time after turn signal operation before lane change.</source>
-        <translation>차선 변경 전 방향 지시등 작동 후 지연 시간을 설정합니다.</translation>
+        <translation>방향지시등을 켠 뒤 차선 변경 보조를 시작하기까지 기다리는 시간입니다. 차선 변경에 필요한 나머지 조건도 충족해야 합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2008"/>
@@ -1823,7 +1863,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2022"/>
         <source>Adjust the position of the vehicle in the curve section. (-value: move the car to the left, +value: move the car to the right)</source>
-        <translation>커브 구간에서 차량의 위치를 조정합니다(-값: 차량을 왼쪽으로 이동, +값: 차량을 오른쪽으로 이동)</translation>
+        <translation>왼쪽 커브에서 주행 경로를 옆으로 이동시킵니다. 음수는 왼쪽, 양수는 오른쪽으로 움직입니다. 0이면 이 항목의 보정을 적용하지 않습니다.</translation>
     </message>
 </context>
 <context>
@@ -1836,7 +1876,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2081"/>
         <source>Adjust the position of the vehicle in the curve section. (-value: move the car to the left, +value: move the car to the right)</source>
-        <translation>커브 구간에서 차량의 위치를 조정합니다(-값: 차량을 왼쪽으로 이동, +값: 차량을 오른쪽으로 이동)</translation>
+        <translation>오른쪽 커브에서 주행 경로를 옆으로 이동시킵니다. 음수는 왼쪽, 양수는 오른쪽으로 움직입니다. 0이면 이 항목의 보정을 적용하지 않습니다.</translation>
     </message>
 </context>
 <context>
@@ -1849,7 +1889,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2141"/>
         <source>On the straight path, adjust the SteerAngle zero to zero the current steering angle. ex) Set it to 0.5 degrees Celsius for a straight line, and -0.5 degrees Celsius for -0.5 degrees Celsius.</source>
-        <translation>직선 경로에서 스티어링 각도를 조정하여 현재 스티어링 각도를 0으로 설정합니다. ex) 직선 주행시 스티어링 각도가 0.5이면 0.5로 설정하여 0으로 맞추고, -0.5도이면 -0.5도로 설정하여 0으로 맞춥니다. 앵글센서와 스티어링 각도 차이가 많이 나는 경우는 조향각 센서를 초기화 하는게 바람직합니다.</translation>
+        <translation>차가 직진할 때 센서에 남는 조향각을 도 단위로 보정합니다. 예를 들어 곧게 직진하는데 센서가 +0.5°를 읽으면 +0.5°를 입력합니다.</translation>
     </message>
 </context>
 <context>
@@ -1862,7 +1902,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2204"/>
         <source>During safetycam deceleration, it decelerates by compensating for the difference between GPS speed and real speed.</source>
-        <translation>안전구간 감속 중 GPS 속도와 실제 속도 사이의 차이를 보상하여 감속합니다.(ex. 10% 시 50구간이면 55까지 크루즈속도를 설정함, +-는 그대로 +-, c는 OSM임의속도제한용)</translation>
+        <translation>카메라 구간에서 감속할 때 목표속도에 적용할 보정값입니다. 양수는 제한속도보다 높은 쪽, 음수는 낮은 쪽으로 목표를 조정합니다. 보정 방법에 따라 비율, 고정값 또는 사용자 지정 표를 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -1903,7 +1943,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2361"/>
         <source>Sets the automatic RES condition. When the brake is released/operated when the accelerator pedal is operated.</source>
-        <translation>자동RES 조건을 설정합니다. 가속페달조작시 / 브레이크해제시.</translation>
+        <translation>자동 RES를 시도할 계기를 고릅니다. 브레이크 페달을 놓았을 때 또는 가속 페달을 밟았을 때 중에서 선택하며, 자동 RES가 켜져 있어야 합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2419"/>
@@ -1926,7 +1966,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2425"/>
         <source>Adjust the automatic RES allowance time. Automatic RES operates only within the set time after the cruise is released.</source>
-        <translation>자동RES 허용 시간을 설정합니다. 자동RES는 크루즈가 해제된 후 설정된 시간 내에만 작동합니다.</translation>
+        <translation>크루즈가 풀린 뒤 자동 RES를 시도할 수 있는 시간 범위입니다. 설정한 시간이 지나면 자동 복귀를 시도하지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2481"/>
@@ -1944,7 +1984,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2489"/>
         <source>Set the automatic engage speed.</source>
-        <translation>자동 인게이지 속도를 설정합니다.</translation>
+        <translation>자동 활성화 옵션이 켜져 있을 때 작동을 허용하는 차량 속도 기준입니다. 차량의 크루즈 대기 상태 등 다른 활성화 조건도 충족해야 합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2545"/>
@@ -1967,7 +2007,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2555"/>
         <source>Reduce or increase the deceleration start distance during deceleration of the safety section (+ value: deceleration start from a long distance, -value: deceleration start at a short distance) = interpolation value X interpolation value X reduction/increase ratio according to difference between current speed and cam speed.</source>
-        <translation>안전구간 감속시 감속시작거리를 줄이거나 늘립니다(+값: 원거리부터 감속시작, -값: 단거리부터 감속시작) = 보간값 X 보간값 X 현재속도와 캠속도의 차이에 따른 감속/감속비.</translation>
+        <translation>단속구간에 다가갈 때 감속을 시작하는 거리를 조정합니다. 높이면 더 먼 곳에서, 낮추면 카메라에 더 가까워졌을 때 감속을 시작합니다. 실제 시작 거리는 현재 속도와 구간 제한속도 차이에 따라 달라집니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2611"/>
@@ -2037,7 +2077,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2857"/>
         <source>Sets the CameraOffset value. (+value:Move Left, -value:Move Right)</source>
-        <translation>CameraOffset 값을 설정합니다. (+값:왼쪽으로 이동, -값:오른쪽으로 이동)</translation>
+        <translation>카메라 위치에 따른 좌우 편차를 보정합니다. 값을 늘리면 주행 위치가 왼쪽으로, 줄이면 오른쪽으로 이동합니다.</translation>
     </message>
 </context>
 <context>
@@ -2050,7 +2090,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2920"/>
         <source>Sets the PathOffset value. (+value:Move left, -value:Move right)</source>
-        <translation>PathOffset 값을 설정합니다. (+값:왼쪽으로 이동, -value:오른쪽으로 이동)</translation>
+        <translation>계산된 주행 경로를 좌우로 이동합니다. 양수는 왼쪽, 음수는 오른쪽이며 0이면 경로에 추가 보정을 적용하지 않습니다.</translation>
     </message>
 </context>
 <context>
@@ -2089,7 +2129,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3179"/>
         <source>Adjust the SteerActuatorDelay value.</source>
-        <translation>SteerActuatorDelay 값을 조정합니다.</translation>
+        <translation>조향 명령을 보낸 뒤 차량이 반응하기까지 걸리는 시간을 모델에 반영합니다. 값이 커지면 제어기는 조향 반응이 더 늦게 따라온다고 가정합니다.</translation>
     </message>
 </context>
 <context>
@@ -2102,7 +2142,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3305"/>
         <source>Adjust the SteerLimitTimer value.</source>
-        <translation>SteerLimitTimer 값을 조정합니다.</translation>
+        <translation>조향 출력이 한계에 걸린 상태를 일정 시간 관찰할 때 사용하는 값입니다. 임계 시간에 도달하면 제어기가 조향 한계 상태를 판단하는 데 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -2115,7 +2155,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3368"/>
         <source>Adjust the TireStiffnessFactor value.</source>
-        <translation>TireStiffnessFactor 값을 조정합니다.</translation>
+        <translation>차량 모델이 가정하는 타이어의 횡방향 강성 배율입니다. 조향에 따라 차가 얼마나 회전할지 계산하는 데 사용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -2210,7 +2250,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3881"/>
         <source>Set the steering control method(PID/INDI/LQR/TORQUE). Reboot Required.</source>
-        <translation>조향제어방법(PID/INDI/LQR/TORQUE)을 설정합니다. 재부팅이 필요합니다.</translation>
+        <translation>OPKR이 조향을 제어할 방식을 선택합니다. PID, INDI, LQR, TORQUE 중 고른 뒤 C2를 재부팅하면 해당 방식이 적용됩니다. 방식마다 아래의 튜닝 항목이 달라집니다.</translation>
     </message>
 </context>
 <context>
@@ -2444,7 +2484,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5034"/>
         <source>Adjust the inter-vehicle distance (TR) according to the cruise gap. TR refers to the time in seconds of collision with the car in front, and the larger it becomes, the farther it is from the car in front.</source>
-        <translation>크루즈 갭에 따라 차량 간 거리(TR)를 조정하십시오. TR은 앞차와 충돌한 시간(초 단위)을 말하며, 크기가 커질수록 앞차와의 거리가 멀어집니다.</translation>
+        <translation>크루즈 차간거리 단계별 시간 간격을 초 단위로 조정합니다. 같은 속도에서는 값이 클수록 앞차와 유지하려는 거리가 길어집니다.</translation>
     </message>
 </context>
 <context>
@@ -2457,7 +2497,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5252"/>
         <source>Use DynamicTR and assign it to the corresponding gap and adjust TR by speed below.</source>
-        <translation>다이나믹TR 사용 및 해당 갭에 할당하고 아래 속도로 TR을 조절합니다.</translation>
+        <translation>차간거리 단계 중 속도별 시간 간격을 적용할 단계를 선택합니다. 실제 속도별 시간 간격은 아래의 동적 TR 표에서 설정합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5310"/>
@@ -2587,7 +2627,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5803"/>
         <source>Device alert you a alarm to detach the EON when ignition off.(NO Alert/KOR/ENG)</source>
-        <translation>시동이 꺼지면 장치를 분리하도록 알림을 보냅니다.(없음/한국어/영어)</translation>
+        <translation>시동을 끈 뒤 C2를 챙기도록 음성으로 알려줍니다. 한국어, 영어, 알림 끔 중에서 고를 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5861"/>
@@ -2615,7 +2655,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5869"/>
         <source>Select the navigation you want to use.(None/iNavi/Waze/TMapE/WazeE)</source>
-        <translation>사용할 네비게이션을 선택합니다.(없음/아이나비/웨이즈/외부티맵/외부웨이즈), 외부 티맵이나 외부 웨이즈의 경우 OPKR Connect 어플과 함께 별도 단말기로 실행해야 합니다.</translation>
+        <translation>OPKR에 카메라와 제한속도 정보를 제공할 내비게이션을 고릅니다. C2의 새 설정은 내장 아이나비 에어가 기본입니다. TMapE와 WazeE는 OPKR Connect가 설치된 별도 기기에서 정보를 받습니다. ‘없음’을 고르면 내비 앱 연동을 사용하지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5925"/>
@@ -2658,7 +2698,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5935"/>
         <source>Set API server to OPKR/Comma/User&apos;s</source>
-        <translation>API 서버를 OPKR/Comma/사용자로 설정</translation>
+        <translation>장치 등록과 온라인 서비스를 연결할 API 서버를 선택합니다. OPKR, comma 또는 직접 지정한 서버를 고를 수 있습니다. 서버에 따라 등록·업로드 등 온라인 서비스의 이용 가능 여부가 달라집니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5966"/>
@@ -2696,7 +2736,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6067"/>
         <source>Set Your API server URL or IP</source>
-        <translation>API 서버 URL 또는 IP 설정</translation>
+        <translation>API 서버 선택에서 사용자 서버를 골랐을 때 연결할 주소입니다. 서버 URL 또는 IP를 입력합니다. 공유기 주소를 고르는 항목이 아니므로 운영 중인 API 서버 주소를 입력해야 합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6083"/>
@@ -2787,7 +2827,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6310"/>
         <source>Select SafetyCam SignType (Circle/Rectangle)</source>
-        <translation>안전구간표지판 타입(원/사각) 선택</translation>
+        <translation>OPKR 주행 화면에 보이는 안전구간 제한속도 표지의 모양을 원형 또는 사각형으로 바꿉니다. 적용되는 제한속도 값과 감속 설정에는 영향을 주지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6368"/>
@@ -2838,7 +2878,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6442"/>
         <source>None, Vision+OSM, Vision Only, OSM Only</source>
-        <translation>미사용, 비전+OSM, 비전전용, OSM전용</translation>
+        <translation>커브를 미리 감지해 속도를 줄일 때 사용할 정보입니다. Vision은 카메라가 인식한 주행 경로, OSM은 지도 도로의 굽은 정도를 사용합니다. 둘을 함께 사용하거나 한 가지만 사용할 수 있습니다. 없음은 이 기능을 끕니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6500"/>
@@ -2984,7 +3024,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6812"/>
         <source>Set LaneWidth (default:3.7)</source>
-        <translation>차선 폭 설정(기본값: 3.7m)</translation>
+        <translation>제어에서 참조할 기본 차로 폭입니다. 기본값은 3.7m입니다. 차량 실제 폭이나 지도에 표시되는 도로 폭을 변경하는 항목과는 용도가 다릅니다.</translation>
     </message>
 </context>
 <context>
@@ -3038,7 +3078,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6945"/>
         <source>Date/Time/StreetName</source>
-        <translation>날짜/시간/거리</translation>
+        <translation>주행 화면 상단에 표시할 정보를 고릅니다. 날짜, 시간 또는 도로명을 표시할 수 있습니다. 도로명은 해당 정보가 들어오는 곳에서 표시됩니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7003"/>
@@ -3122,7 +3162,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7354"/>
         <source>Set Max RPM for animated rpm value.</source>
-        <translation>최대 RPM 애니메이션 값을 설정합니다.</translation>
+        <translation>화면에 표시하는 RPM 애니메이션의 눈금 상한입니다. RPM 표시 옵션이 켜져 있을 때 적용됩니다. 차량의 엔진 회전 제한에는 영향이 없습니다.</translation>
     </message>
 </context>
 <context>
@@ -3192,7 +3232,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8008"/>
         <source>Car starts to stop under the value.</source>
-        <translation>차간거리가 해당값 이하로 되면 차가 멈추기 시작합니다.</translation>
+        <translation>앞차와의 거리가 설정한 기준보다 짧아질 때 정지 판단에 사용하는 거리 값입니다. 앞차를 감지하는 조건에서 사용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3205,7 +3245,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8071"/>
         <source>High values make early stopping and starting, but might be not comfortable. Low values are the opposite.</source>
-        <translation>값이 높으면 가감속 수치 변화가 빨라 이른 가감속이 가능할수도 있지만 사용에 불편할 수 있습니다. 낮은 값은 그 반대입니다.</translation>
+        <translation>가변 크루즈가 출발과 정지 상황에 반응하는 정도입니다. 값이 높으면 더 일찍 반응하고, 낮으면 반응이 늦어집니다. 가변 크루즈를 켰을 때 적용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3231,7 +3271,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="147"/>
         <source>It uses the automatic departure function when stopping while using SCC.</source>
-        <translation>SCC 사용 중 정지 시 자동 출발 기능을 사용합니다.</translation>
+        <translation>순정 SCC로 앞차를 따라 정차한 뒤 앞차가 출발하면 OPKR이 재출발 요청을 보냅니다. 차량이 지원하고 앞차가 계속 감지될 때 사용할 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -3244,7 +3284,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="159"/>
         <source>Use the cruise button while using SCC to assist in acceleration and deceleration.</source>
-        <translation>SCC를 사용하는 동안 가속과 감속을 보조하기 위해 크루즈 버튼 입력을 사용합니다. 크루즈 설정속도를 이용한 차간거리조절, 커브감속, 안전구간 감속 기능 등을 사용시에 반드시 켜야 합니다.</translation>
+        <translation>순정 SCC가 켜져 있을 때 OPKR이 크루즈 버튼 명령으로 설정 속도를 조절합니다. 차간거리, 커브, 단속구간 중 어떤 정보를 사용할지는 크루즈 모드에서 선택합니다.</translation>
     </message>
 </context>
 <context>
@@ -3257,7 +3297,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="171"/>
         <source>For a quick start when stopping, the cruise gap will be changed to 1 step, and after departure, it will return to the original cruise gap according to certain conditions.</source>
-        <translation>정차 시 빠른 출발을 위해 크루즈 갭은 1단계로 변경되며 출발 후에는 일정 조건에 따라 원래 크루즈 갭으로 복귀합니다.</translation>
+        <translation>정차 중에는 재출발을 돕기 위해 차간거리를 1단계로 낮춥니다. 출발 후 조건이 충족되면 이전에 선택한 단계로 돌아갑니다.</translation>
     </message>
 </context>
 <context>
@@ -3270,7 +3310,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="183"/>
         <source>If the cruise button status is standby (CRUISE indication only and speed is not specified) in the Disengagement state, activate the automatic Engagement.</source>
-        <translation>크루즈 버튼 상태가 대기 상태(CRUISE 표시만 있고 속도가 지정되지 않음)인 경우 자동 인게이지를 활성화합니다.</translation>
+        <translation>차량 계기판에 CRUISE만 표시되는 대기 상태에서 OPKR이 자동으로 활성화를 시도합니다. 자동 활성화 속도 등 필요한 조건이 충족되어야 합니다.</translation>
     </message>
 </context>
 <context>
@@ -3283,7 +3323,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="195"/>
         <source>If the brake is applied while using the SCC and the standby mode is changed (CANCEL is not applicable), set it back to the previous speed when the brake pedal is released/accelerated pedal is operated. It operates when the cruise speed is set and the vehicle speed is more than 30 km/h or the car in front is recognized.</source>
-        <translation>SCC를 사용하는 동안 브레이크를 밟고 대기 모드를 변경한 경우(CANCEL버튼으로 크루즈 취소한 경우는 실행되지 않음) 브레이크 페달을 놓거나 가속 페달을 작동할 때 SCC를 재 설정합니다. 차량 속도가 30km/h를 넘거나 앞차가 인식될 때 작동합니다.</translation>
+        <translation>순정 SCC 사용 중 브레이크로 크루즈가 대기 상태가 되면 이전 설정 속도로 복귀를 시도합니다. 브레이크 해제나 가속 페달 조작 등 선택 조건을 따릅니다. CANCEL 버튼으로 해제한 경우에는 적용하지 않습니다.</translation>
     </message>
 </context>
 <context>
@@ -3309,7 +3349,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="219"/>
         <source>If a car is detected in the rear, it will be displayed on the screen.</source>
-        <translation>후방에서 차량이 감지되면 화면에 표시됩니다.</translation>
+        <translation>차량의 후측방 센서가 다른 차량을 감지하면 OPKR 화면에 표시합니다. 차량에서 후측방 감지 정보가 들어와야 합니다.</translation>
     </message>
 </context>
 <context>
@@ -3400,7 +3440,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="308"/>
         <source>Automatically record/stop the screen while driving. Recording begins after departure, and recording ends when the vehicle stops.</source>
-        <translation>주행 중에 자동으로 화면을 녹화/정지합니다. 출발 후 녹화가 시작되고 차량이 정지하면 녹화가 종료됩니다.</translation>
+        <translation>차량이 출발하면 C2의 화면을 자동으로 녹화하고, 정차하면 녹화를 끝냅니다. 파일의 화질과 보관 개수는 화면 녹화 설정에서 조정합니다.</translation>
     </message>
 </context>
 <context>
@@ -3426,7 +3466,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="337"/>
         <source>It automatically runs a hotspot when booting.</source>
-        <translation>부팅 시 핫스팟이 자동으로 실행됩니다.</translation>
+        <translation>C2가 부팅할 때 Wi-Fi 핫스팟을 자동으로 켭니다. 다른 기기를 C2의 핫스팟에 연결할 때 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3439,7 +3479,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="349"/>
         <source>If the current speed exceeds the set speed, synchronize the set speed with the current speed.</source>
-        <translation>현재 속도가 설정 속도를 초과할 경우 설정 속도를 현재 속도와 동기화합니다.</translation>
+        <translation>현재 차량 속도가 크루즈 설정 속도를 넘으면 설정 속도를 현재 속도에 맞춰 올립니다. 가속 페달로 설정 속도보다 빠르게 주행할 때 적용될 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -3476,7 +3516,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="412"/>
         <source>Display logs for long tuning debugs instead of variable cruise logs on the screen.</source>
-        <translation>화면에 가변 크루즈 로그 대신 롱 튜닝 디버깅을 위한 로그를 표시합니다.</translation>
+        <translation>주행 화면에 가변 크루즈 로그 대신 가감속 제어 튜닝용 로그를 표시합니다. 제어 상태 조사에 사용하는 화면 옵션입니다.</translation>
     </message>
 </context>
 <context>
@@ -3489,7 +3529,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="424"/>
         <source>Create a Prebuilt file and speed up booting. When this function is turned on, the booting speed is accelerated using the cache, and if you press the update button in the menu after modifying the code, or if you rebooted with the &apos;gi&apos; command in the command window, remove it automatically and compile it.</source>
-        <translation>Prebuilt 파일을 만들고 부팅 속도를 높입니다. 이 기능을 켜면 캐시를 이용해 부팅 속도가 빨라지며, 코드를 수정한 뒤 메뉴에서 업데이트 버튼을 누르거나 명령창에서 &apos;gi&apos; 명령으로 재부팅한 경우 자동으로 삭제하고 컴파일합니다.</translation>
+        <translation>이미 컴파일한 실행 파일을 사용해 부팅 시간을 줄입니다. 코드를 바꾸고도 화면이나 동작이 그대로라면 업데이트 메뉴 또는 C2의 gi 명령을 통해 다시 빌드해야 변경이 반영됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3549,7 +3589,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="484"/>
         <source>Automatically execute the navigation (waze) when switching to the driving screen after booting.</source>
-        <translation>부팅 후 주행 화면으로 전환 시 내비게이션을 자동으로 실행합니다. 실행 후 일정시간 이후 다시 주행화면으로 돌아옵니다.</translation>
+        <translation>부팅 후 주행 화면으로 전환하고 차량 정보가 준비되면 선택한 내비게이션을 자동으로 실행합니다. 잠시 뒤 OPKR 화면으로 돌아와 내비를 백그라운드에서 유지합니다. ‘내비게이션 선택’에서 아이나비 또는 웨이즈를 골라야 동작합니다.</translation>
     </message>
 </context>
 <context>
@@ -3575,7 +3615,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="508"/>
         <source>Display the UI related to live tuning on the screen. Various tuning values can be adjusted live on the driving screen. It is reflected in the parameter when adjusting, and the value is maintained even after turning off the toggle and rebooting.</source>
-        <translation>실시간 튜닝과 관련된 UI를 화면에 표시합니다. 주행 화면에서 다양한 튜닝 값을 실시간으로 조정할 수 있습니다. 조정 시 파라미터에 반영되며, 토글을 끄고 재부팅한 후에도 값이 유지됩니다.</translation>
+        <translation>주행 화면에서 조향 등 지원되는 튜닝 값을 조정할 수 있게 합니다. 조정한 값은 파라미터에 저장되어 패널을 끄거나 재부팅해도 유지됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3588,7 +3628,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="527"/>
         <source>If there is an update after the boot, run Git Pull automatically and reboot.</source>
-        <translation>부팅 후 업데이트가 있을 경우 Git Pull을 자동으로 실행하고 재부팅합니다.</translation>
+        <translation>부팅할 때 Git 원격 저장소의 업데이트를 확인합니다. 새 코드가 있으면 받아 온 뒤 재부팅합니다. 원격 저장소에 접속하려면 인터넷이 필요합니다.</translation>
     </message>
 </context>
 <context>
@@ -3614,7 +3654,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="551"/>
         <source>Display the error on the EON screen when a process error occurs while driving or off-road.</source>
-        <translation>주행 중 또는 오프로드에서 프로세스 오류가 발생할 경우 장치 화면에 오류를 표시합니다.</translation>
+        <translation>주행 중이나 정차 중 OPKR 프로세스 오류가 발생하면 C2 화면에 진단 정보를 표시합니다. 반복되는 오류의 원인을 확인할 때 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3627,7 +3667,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="568"/>
         <source>When decelerating the safety section, use the safety speed from the vehicle navigation system (limited to some vehicles with the corresponding data).</source>
-        <translation>안전 구간에서 감속 시 차량 내비게이션의 안전 속도를 사용합니다.(해당 데이터가 있는 일부 차량에 한함). 순정안전구간 감속 기능 사용시 반드시 설정속도(MAX)를 제한속도보다 같거나 높게 설정하여야 합니다. ex)100구간인데 100미만으로 설정시 60으로 인식됩니다. 100구간에서는 반드시 100이상으로 설정하세요. 30구간인 경우는 69까지만 설정해야지 70으로 인식되지 않습니다. 40은 79까지, 50은 89까지, 60은 99까지 입니다.</translation>
+        <translation>단속구간 감속에 차량 순정 내비가 보내는 제한속도를 사용합니다. 해당 속도 정보를 차량에서 읽을 수 있는 모델에서 적용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3666,7 +3706,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="604"/>
         <source>Use GoogleMap when you search a destination.</source>
-        <translation>목적지를 검색할 때 구글 지도를 사용합니다.</translation>
+        <translation>Mapbox 목적지 검색에 Google 검색 서비스를 사용합니다. Mapbox 설정과 Google API 키를 등록해야 하며 검색할 때 인터넷 접속이 필요합니다.</translation>
     </message>
 </context>
 <context>
@@ -3679,7 +3719,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="616"/>
         <source>This enables OSM.</source>
-        <translation>OSM을 활성화합니다.</translation>
+        <translation>OpenStreetMap 도로 데이터를 사용합니다. 온라인 조회 또는 미리 설치한 오프라인 OSM 데이터가 있어야 합니다. 카메라 안내용 아이나비 데이터와는 별도로 관리됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3692,7 +3732,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="628"/>
         <source>This enables OSM speedlimit.</source>
-        <translation>OSM 속도 제한을 활성화합니다.</translation>
+        <translation>OSM에 기록된 도로 제한속도를 사용합니다. OSM 도로 데이터가 필요하며 제한속도가 없거나 오래된 구간도 있습니다. 실제 도로 표지를 기준으로 확인하세요.</translation>
     </message>
 </context>
 <context>
@@ -3796,7 +3836,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="724"/>
         <source>This is for C2 users with Comma Power.</source>
-        <translation>콤마 파워를 가진 C2 사용자를 위한 것입니다.</translation>
+        <translation>C2를 Comma Power에 연결한 차량에서 사용하는 전원 옵션입니다. 시동을 끈 뒤에도 전원이 공급되는 구성에서 기기의 종료 동작에 사용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3900,7 +3940,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="820"/>
         <source>Show Animated RPM</source>
-        <translation>애니메이션 RPM 표시</translation>
+        <translation>주행 화면에 엔진 회전수(RPM)를 애니메이션으로 표시합니다. 차량에서 회전수 정보를 받아야 하며 눈금의 상한은 별도 설정에서 조정합니다.</translation>
     </message>
 </context>
 <context>
@@ -3913,7 +3953,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="832"/>
         <source>Show stop line on the screen.</source>
-        <translation>화면에 정지선을 표시합니다.</translation>
+        <translation>차가 감지한 정지선을 주행 화면에 표시합니다. 정지선 표시 기능이며 실제 정지를 제어하려면 관련 주행 제어 기능이 별도로 동작해야 합니다.</translation>
     </message>
 </context>
 <context>
@@ -3952,7 +3992,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="868"/>
         <source>Use 0.3 sec delay to enter setting menu. This is to prevent being touched in setting menu when you use external program(Mixplorer, etc)</source>
-        <translation>0.3초 지연을 사용하여 설정 메뉴로 들어갑니다. 외부 프로그램(Mixplor 등)을 사용할 때 설정 메뉴에서 터치되는 것을 방지하기 위한 것입니다.</translation>
+        <translation>설정 버튼을 약 0.3초 누른 뒤 설정을 열도록 바꿉니다. 내비나 파일 관리자 같은 다른 앱을 사용할 때 우연히 설정 창이 열리는 일을 줄입니다.</translation>
     </message>
 </context>
 <context>
@@ -3965,7 +4005,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="880"/>
         <source>Seems regarding process stability. This uses resource.</source>
-        <translation>장치 프로세스 안정성에 관한 것 같습니다. 이 기능은 리소스를 사용합니다.</translation>
+        <translation>OPKR 프로세스의 실행 안정화를 위한 보조 기능입니다. 활성화하면 추가 시스템 자원을 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3978,7 +4018,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="892"/>
         <source>Local only OSM. This will download DBs from online. Much storage is required. If your storage is not enough, Compiling occurs every boot time.</source>
-        <translation>로컬 전용 OSM. 온라인에서 DB를 다운로드합니다. 많은 스토리지가 필요합니다. 저장 공간이 충분하지 않으면 부팅 시마다 컴파일이 발생합니다. 이경우 기능을 끄십시오.</translation>
+        <translation>인터넷 없이 OSM을 쓰도록 로컬 지도 데이터베이스를 설치합니다. 처음 받거나 갱신할 때는 인터넷이 필요하고, 설치에는 여유 저장 공간이 필요합니다. 아이나비 에어의 지도나 카메라 데이터에는 적용되지 않습니다.</translation>
     </message>
 </context>
 <context>
@@ -3991,7 +4031,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="904"/>
         <source>Use the deceleration feature on the speed bump. It&apos;s an indirect control method. It can be decelerated directly in long control control, but for versatility, indirect control for now.</source>
-        <translation>과속방지턱에서 감속기능을 사용합니다. 롱컨트롤제어에서는 직접적으로 감속가능하나 범용성을 위하여 현재는 간접제어방식(크루즈버튼)으로 합니다.</translation>
+        <translation>선택한 내비가 앞쪽 과속방지턱을 인식했을 때 OPKR이 크루즈 목표속도를 줄이는 기능입니다. 내비 연동이 켜져 있고 방지턱 정보가 들어온 경우에만 동작합니다.</translation>
     </message>
 </context>
 <context>
@@ -4030,7 +4070,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="940"/>
         <source>Use Chime for Resume. This can notify for you to get start while not using SCC.</source>
-        <translation>SCC 사용중이 아닐 때 앞차가 출발하거나 신호가 녹색신호로 바뀔때 알림을 보냅니다.</translation>
+        <translation>앞차가 출발해 RES를 시도할 조건이 되면 알림음을 냅니다. 순정 SCC를 사용하지 않는 상황에서도 앞차 출발에 대한 안내로 쓸 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -4043,7 +4083,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8130"/>
         <source>Set Your External Device IP to get useful data.</source>
-        <translation>외부 장치 IP를 설정하여 장치로부터 유용한 데이터(네비 등)를 받아올수 있게 합니다.</translation>
+        <translation>TMapE·WazeE처럼 외부 기기 연동을 선택했을 때, OPKR Connect가 실행되는 휴대폰 또는 외부 단말의 로컬 IP를 입력합니다. 내장 아이나비 에어에는 필요하지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8147"/>
@@ -4071,7 +4111,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8169"/>
         <source>Off Event notification, Screen and Sound of Device. You can enable this touching Left-Top Box like a button on onroad screen.</source>
-        <translation>운전 중 화면 및 소리를 선택적으로 끕니다. 좌측 상단 박스를 터치하면 알림 메세지가 나타나고 기능을 실행하며 다시 박스를 터치하면 꺼집니다.(토글기능)</translation>
+        <translation>주행 화면 왼쪽 위 상태 칸을 눌러 방해 금지 모드를 전환할 수 있게 합니다. 모드가 켜져 있으면 기기 화면과 소리, 이벤트 표시를 제한합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8227"/>
@@ -4117,7 +4157,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="964"/>
         <source>Cruise Set with RoadLimitSpeed(Ext Navi)</source>
-        <translation>크루즈 세팅 속도를 도로제한속도+Offset 값을 넘지 않도록 설정합니다.</translation>
+        <translation>지원하는 외부 내비에서 현재 도로 제한속도를 받으면 크루즈 설정속도를 그 값에 맞추는 옵션입니다. 안전구간 카메라에 접근할 때만 감속하는 설정과 별개입니다.</translation>
     </message>
 </context>
 <context>
@@ -4130,7 +4170,7 @@
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8548"/>
         <source>CruiseSet with RoadLimitSpeed Offset Value. This will add offset to navi road limit speed.</source>
-        <translation>크루즈속도를 도로제한속도에 오프셋 값을 더해 최대 제한 속도를 설정합니다.</translation>
+        <translation>도로 제한속도를 크루즈 설정에 사용할 때 적용할 보정값입니다. 양수는 내비 제한속도에 더하고, 음수는 뺍니다. 바로 위의 도로 제한속도 연동 옵션이 켜져 있어야 사용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -4143,7 +4183,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="976"/>
         <source>Run OPKR Debug Mode</source>
-        <translation>OPKR 디버그 모드를 실행합니다.</translation>
+        <translation>문제 진단용 추가 정보를 표시합니다. 내비 로그를 확인하는 등 오류를 조사할 때 켜고, 일반 주행에서 추가 정보가 필요하지 않으면 꺼 두세요.</translation>
     </message>
 </context>
 <context>
@@ -4156,7 +4196,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="993"/>
         <source>MAX Speed can be adjusted by 5. Cruise Set Speed will be set as same with MAX quickly.</source>
-        <translation>MAX 스피드를 5씩 증감합니다. 크루즈 스피드도 다른 조건이 없다면 같이 동기화 됩니다.</translation>
+        <translation>크루즈 최고 설정 속도를 5 단위로 조정할 수 있게 합니다. 가변 크루즈가 사용하는 목표 상한을 빠르게 바꿀 때 사용합니다.</translation>
     </message>
 </context>
 </TS>

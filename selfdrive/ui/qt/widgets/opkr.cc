@@ -7,12 +7,16 @@
 #include <QNetworkReply>
 
 #include <QProcess>
+#include <QRegularExpression>
+#include <QTemporaryDir>
+#include <QDir>
 #include <QAction>
 #include <QMenu>
 #include <QDateTime>
 #include <QVBoxLayout>
 
 #include "selfdrive/common/params.h"
+#include "selfdrive/hardware/hw.h"
 
 #include "selfdrive/ui/qt/api.h"
 #include "selfdrive/ui/qt/offroad/settings.h"
@@ -356,153 +360,125 @@ void CPresetWidget::refresh( int nID )
 
 
 
+static const QString openpilot_path = "/data/openpilot";
+
+static bool run_git(const QString &repo, const QStringList &args, QByteArray *output = nullptr) {
+  QProcess git;
+  git.start("git", QStringList{"-C", repo} + args);
+  if (!git.waitForFinished() || git.exitStatus() != QProcess::NormalExit || git.exitCode() != 0) {
+    return false;
+  }
+  if (output) *output = git.readAllStandardOutput();
+  return true;
+}
+
+static bool commit_supports_c2(const QString &repo, const QString &commit) {
+  QByteArray boot;
+  if (!run_git(repo, {"show", commit + ":launch_chffrplus.sh"}, &boot) ||
+      !boot.contains("/EON") || !boot.contains("selfdrive/hardware/eon/neos.py")) {
+    return false;
+  }
+
+  QByteArray target;
+  if (run_git(repo, {"show", commit + ":selfdrive/hardware/eon/opkr_target"}, &target)) {
+    return target.trimmed() == "C2";
+  }
+
+  // Before the target file was added, the C2 build shipped the Android iNavi integration.
+  QByteArray logcat;
+  return run_git(repo, {"show", commit + ":selfdrive/logcatd/logcatd_android.cc"}, &logcat) &&
+         logcat.contains("OPKR_INAVI_PROBE") &&
+         run_git(repo, {"cat-file", "-e", commit + ":selfdrive/assets/addon/apk/com.thinkware.inaviair.apk"});
+}
+
+static void reboot_after_branch_change() {
+  QFile::remove(openpilot_path + "/prebuilt");
+  QFile compiling("/data/opkr_compiling");
+  if (compiling.open(QIODevice::WriteOnly)) compiling.close();
+  QProcess::execute("reboot", {});
+}
+
 SwitchOpenpilot::SwitchOpenpilot() : ButtonControl(tr("Change Repo/Branch"), "", tr("Change to another open pilot code. You can change it by entering ID/repository/branch.")) {
-  QObject::connect(this, &ButtonControl::clicked, [=]() {
-    if (text() == tr("CHANGE")) {
-      QString userid = InputDialog::getText(tr("First: Input the Git ID."), this, "github.com/<ID>/<Repository>.git -b <Branch>", false, 1, "openpilotkr");
-      if (userid.length() > 0) {
-        getUserID(userid);
-        QString repoid = InputDialog::getText(tr("Second: Input the repository."), this, "github.com/"+userid+"/<Repository>.git -b <Branch>", false, 1, "openpilot");
-        if (repoid.length() > 0) {
-          getRepoID(repoid);
-          QString branchid = InputDialog::getText(tr("Last: Input the branch name."), this, "github.com/"+userid+"/"+repoid+".git -b <Branch>", false, 1, "OPKR");
-          if (branchid.length() > 0) {
-            getBranchID(branchid);
-            githubbranch = branchid;
-            QString cmd0 = tr("This will download the branch and takes a little time.") + "\n" + QString::fromStdString("https://github.com/") + githubid + QString::fromStdString("/") + githubrepo + QString::fromStdString(".git\n") + tr("Branch: ") + githubbranch;
-            if (ConfirmationDialog::confirm(cmd0, this)) {
-              setText(tr("DONE"));
-              setEnabled(true);
-              QString time_format = "yyyyMMddHHmmss";
-              QDateTime a = QDateTime::currentDateTime();
-              QString as = a.toString(time_format);
-              QString cmd1 = "mv /data/openpilot /data/openpilot_" + as;
-              QString tcmd = "git clone --progress -b " + githubbranch + " --single-branch https://github.com/" + githubid + "/" + githubrepo + ".git /data/openpilot";
-              QString cmd3 = "rm -f /data/openpilot_" + as + "/prebuilt";
-              QString cmd4 = "touch /data/opkr_compiling";
-              QProcess::execute("pkill -f thermald");
-              QProcess::execute(cmd1);
-              QProcess::execute(cmd3);
-              QProcess::execute(cmd4);
-              textMsgProcess = new QProcess(this);
-              outbox = new QMessageBox(this);
-              outbox->setStyleSheet("QLabel{min-width:800px; font-size: 50px;}");
-              QObject::connect(textMsgProcess, SIGNAL(readyReadStandardOutput()), this, SLOT(printMsg()));
-              QObject::connect(textMsgProcess, SIGNAL(readyReadStandardError()), this, SLOT(printMsg()));
-              QObject::connect(textMsgProcess, SIGNAL(finished(int, QProcess::ExitStatus)), this, SLOT(processFinished(int, QProcess::ExitStatus)));
-              executeProgram(tcmd);
-            }
-          }
-        }
-      }
-    } else {
-      refresh();
+  QObject::connect(this, &ButtonControl::clicked, [this]() {
+    const QString user = InputDialog::getText(tr("First: Input the Git ID."), this, "github.com/<ID>/<Repository>.git -b <Branch>", false, 1, "openpilotkr");
+    if (user.isEmpty()) return;
+    const QString repo = InputDialog::getText(tr("Second: Input the repository."), this, "github.com/" + user + "/<Repository>.git -b <Branch>", false, 1, "openpilot");
+    if (repo.isEmpty()) return;
+    const QString branch = InputDialog::getText(tr("Last: Input the branch name."), this, "github.com/" + user + "/" + repo + ".git -b <Branch>", false, 1, Hardware::EON() ? "OPKR_C2" : "OPKR");
+    if (branch.isEmpty()) return;
+    static const QRegularExpression github_name("^[A-Za-z0-9_.-]+$");
+    if (!github_name.match(user).hasMatch() || !github_name.match(repo).hasMatch() ||
+        !run_git(openpilot_path, {"check-ref-format", "refs/heads/" + branch})) {
+      ConfirmationDialog::alert(tr("Check the GitHub owner, repository, and branch."), this);
+      return;
     }
+    const QString url = "https://github.com/" + user + "/" + repo + ".git";
+    if (!ConfirmationDialog::confirm(tr("This will download the branch and takes a little time.") + "\n" +
+                                     url + "\n" + tr("Branch: ") + branch, this)) return;
+
+    QTemporaryDir candidate("/data/openpilot_candidate_XXXXXX");
+    if (!candidate.isValid()) {
+      ConfirmationDialog::alert(tr("Could not prepare a temporary installation directory."), this);
+      return;
+    }
+    candidate_path = candidate.path();
+    candidate.setAutoRemove(false);
+    setEnabled(false);
+    textMsgProcess = new QProcess(this);
+    outbox = new QMessageBox(this);
+    outbox->setStyleSheet("QLabel{min-width:800px; font-size: 50px;}");
+    connect(textMsgProcess, &QProcess::readyReadStandardOutput, this, &SwitchOpenpilot::printMsg);
+    connect(textMsgProcess, &QProcess::readyReadStandardError, this, &SwitchOpenpilot::printMsg);
+    connect(textMsgProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, &SwitchOpenpilot::processFinished);
+    connect(textMsgProcess, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+      if (error == QProcess::FailedToStart) processFinished(-1, QProcess::CrashExit);
+    });
+    textMsgProcess->start("git", {"clone", "--progress", "--no-checkout", "--branch", branch,
+                                 "--single-branch", "--", url, candidate_path});
   });
-  refresh();
+  setText(tr("CHANGE"));
 }
 
 void SwitchOpenpilot::printMsg() {
-  QByteArray datao;
-  QByteArray datae;
-  datao = textMsgProcess->readAllStandardOutput();
-  datae = textMsgProcess->readAllStandardError();
-  QString texto = QString::fromLocal8Bit(datao);
-  QString texte = QString::fromLocal8Bit(datae);
-  outdata = texto+texte;
-  outbox->setText(outdata.right(200));
+  const auto output = textMsgProcess->readAllStandardOutput() + textMsgProcess->readAllStandardError();
+  outbox->setText(QString::fromLocal8Bit(output).right(200));
   outbox->show();
 }
 
-void SwitchOpenpilot::executeProgram(const QString &tcmd) {
-  QString program = QString(tcmd);
-  textMsgProcess->start(program);
-  textMsgProcess->waitForStarted();
-}
-
 void SwitchOpenpilot::processFinished(int exitCode, QProcess::ExitStatus exitStatus) {
-  if(exitStatus == QProcess::NormalExit) {
-    QProcess::execute("chmod -R g-rwx /data/openpilot");
-    QProcess::execute("chmod -R o-rwx /data/openpilot");
-    QProcess::execute("chmod 755 /data/openpilot");
-    QProcess::execute("chmod 755 /data/openpilot/cereal");
-    QProcess::execute("reboot");
-  }
-}
-
-void SwitchOpenpilot::refresh() {
-  setText(tr("CHANGE"));
+  outbox->hide();
+  outbox->deleteLater();
+  textMsgProcess->deleteLater();
   setEnabled(true);
-}
 
-void SwitchOpenpilot::getUserID(const QString &userid) {
-  HttpRequest *request = new HttpRequest(this, false);
-  QObject::connect(request, &HttpRequest::requestDone, [=](const QString &resp, bool success) {
-    if (success) {
-      if (!resp.isEmpty()) {
-        githubid = userid;
-      } else {
-        ConfirmationDialog::alert(userid + tr(" The ID does not exist. Return to the input window, press the cancel button, and try again from the beginning."), this);
-      }
+  QString error;
+  if (exitStatus != QProcess::NormalExit || exitCode != 0) {
+    error = tr("Could not download the selected branch.");
+  } else if (!run_git(candidate_path, {"symbolic-ref", "--quiet", "HEAD"})) {
+    error = tr("Could not check out the selected branch.");
+  } else if (Hardware::EON() && !commit_supports_c2(candidate_path, "HEAD")) {
+    error = tr("This branch does not have a verified C2 build target.");
+  } else if (!run_git(candidate_path, {"reset", "--hard", "HEAD"})) {
+    error = tr("Could not check out the selected branch.");
+  } else {
+    QDir dir;
+    const QString backup = openpilot_path + "_" + QDateTime::currentDateTime().toString("yyyyMMddHHmmsszzz");
+    if (!dir.rename(openpilot_path, backup)) {
+      error = tr("Could not move the current installation.");
+    } else if (!dir.rename(candidate_path, openpilot_path)) {
+      const bool restored = dir.rename(backup, openpilot_path);
+      error = restored ? tr("Could not install the selected branch.") :
+                         tr("Could not restore the current installation. Backup: %1").arg(backup);
     } else {
-      if (request->timeout()) {
-        ConfirmationDialog::alert(tr("The requested time has exceeded."), this);
-      } else {
-        ConfirmationDialog::alert(tr("The ID does not exist. Return to the input window, press the cancel button, and try again from the beginning."), this);
-      }
+      reboot_after_branch_change();
+      return;
     }
+  }
 
-    refresh();
-    request->deleteLater();
-  });
-  request->sendRequest("https://github.com/" + userid);
+  QDir(candidate_path).removeRecursively();
+  ConfirmationDialog::alert(error, this);
 }
 
-void SwitchOpenpilot::getRepoID(const QString &repoid) {
-  HttpRequest *request = new HttpRequest(this, false);
-  QObject::connect(request, &HttpRequest::requestDone, [=](const QString &resp, bool success) {
-    if (success) {
-      if (!resp.isEmpty()) {
-        githubrepo = repoid;
-      } else {
-        ConfirmationDialog::alert(repoid + tr(" The repository does not exist. Return to the input window, press the cancel button, and try again from the beginning."), this);
-      }
-    } else {
-      if (request->timeout()) {
-        ConfirmationDialog::alert(tr("The requested time has exceeded."), this);
-      } else {
-        ConfirmationDialog::alert(tr("The Repository does not exist. Return to the input window, press the cancel button, and try again from the beginning."), this);
-      }
-    }
-
-    refresh();
-    request->deleteLater();
-  });
-  request->sendRequest("https://github.com/" + githubid + "/" + repoid);
-}
-
-void SwitchOpenpilot::getBranchID(const QString &branchid) {
-  HttpRequest *request = new HttpRequest(this, false);
-  QObject::connect(request, &HttpRequest::requestDone, [=](const QString &resp, bool success) {
-    if (success) {
-      if (!resp.isEmpty()) {
-        githubbranch = branchid;
-      } else {
-        ConfirmationDialog::alert(branchid + tr(" The branch does not exist. Press the cancel button and try again from the beginning."), this);
-      }
-    } else {
-      if (request->timeout()) {
-        ConfirmationDialog::alert(tr("The requested time has exceeded."), this);
-      } else {
-        ConfirmationDialog::alert(tr("The Branch does not exist. Return to the input window, press the cancel button, and try again from the beginning."), this);
-      }
-    }
-
-    refresh();
-    request->deleteLater();
-  });
-  request->sendRequest("https://github.com/" + githubid + "/" + githubrepo + "/tree/" + branchid);
-}
 
 GitHash::GitHash() : AbstractControl(tr("Commit (Local/Remote)"), "", "") {
 
@@ -722,11 +698,25 @@ BranchSelectCombo::BranchSelectCombo() : AbstractControl("", "", "")
 
   QObject::connect(&combobox, static_cast<void(QComboBox::*)(int)>(&QComboBox::activated), [=](int index)
   {
-    combobox.itemData(combobox.currentIndex());
-    branch_name1 = combobox.currentText();
+    branch_name1 = combobox.itemText(index);
     QString current_branch1 = QString::fromStdString(params.get("GitBranch"));
     if (combobox.currentIndex() != 0 && branch_name1 != current_branch1) {
       if (ConfirmationDialog::confirm(tr("Now will checkout the branch") +", <" + branch_name1 + ">. " + tr("The device will be rebooted if completed."), this)) {
+        if (Hardware::EON()) {
+          // Check out the exact commit inspected when the list was populated.
+          const QString commit = combobox.itemData(index).toString();
+          if (commit.isEmpty() || !commit_supports_c2(openpilot_path, commit)) {
+            ConfirmationDialog::alert(tr("This branch does not have a verified C2 build target."), this);
+          } else if (!run_git(openpilot_path, {"remote", "set-branches", "--add", "origin", branch_name1}) ||
+                     !run_git(openpilot_path, {"checkout", "-B", branch_name1, commit})) {
+            ConfirmationDialog::alert(tr("Could not check out the selected branch."), this);
+          } else {
+            run_git(openpilot_path, {"branch", "--set-upstream-to=origin/" + branch_name1, branch_name1});
+            reboot_after_branch_change();
+          }
+          combobox.setCurrentIndex(0);
+          return;
+        }
         QString cmd1 = "git -C /data/openpilot remote set-branches --add origin " + branch_name1;
         QString tcmd1 = "git -C /data/openpilot fetch --progress origin";
         QProcess::execute("pkill -f thermald");
@@ -769,27 +759,49 @@ void BranchSelectCombo::executeProgram1(const QString &tcmd1) {
 void BranchSelectCombo::processFinished1(int exitCode, QProcess::ExitStatus exitStatus) {
   QString cmd2 = "git -C /data/openpilot checkout --track origin/" + branch_name1;
   QString cmd3 = "git -C /data/openpilot checkout " + branch_name1;
-  if(exitStatus == QProcess::NormalExit) {
-    QProcess::execute(cmd2);
-    QProcess::execute(cmd3);
+  if (exitStatus == QProcess::NormalExit && exitCode == 0 &&
+      (QProcess::execute(cmd2) == 0 || QProcess::execute(cmd3) == 0)) {
     std::system("/data/openpilot/selfdrive/assets/addon/script/git_reset.sh");
   }
 }
 
 void BranchSelectCombo::refresh() {
-  QProcess::execute("git -C /data/openpilot remote prune origin");
-  QProcess::execute("git -C /data/openpilot fetch origin");
   combobox.clear();
   combobox.addItem(tr("Select Branch you want to change"));
-  std::system("git -C /data/openpilot ls-remote --refs | grep refs/heads | awk -F '/' '{print $3}' > /data/branches");
-  QFile branchlistfile("/data/branches");
-  if (branchlistfile.open(QIODevice::ReadOnly)) {
-    QTextStream carname(&branchlistfile);
-    while (!carname.atEnd()) {
-      QString line = carname.readLine();
-      combobox.addItem(line);
+
+  if (Hardware::EON()) {
+    if (!run_git(openpilot_path, {"fetch", "--no-tags", "--prune", "origin",
+                                "+refs/heads/*:refs/remotes/origin/*"})) return;
+    QByteArray refs;
+    if (!run_git(openpilot_path, {"for-each-ref", "--format=%(objectname) %(refname)",
+                                  "refs/remotes/origin/"}, &refs)) return;
+    const QByteArray prefix = " refs/remotes/origin/";
+    for (const auto &line : refs.split('\n')) {
+      const int offset = line.indexOf(prefix);
+      if (offset < 0) continue;
+      const QString branch = QString::fromUtf8(line.mid(offset + prefix.size()));
+      const QString commit = QString::fromLatin1(line.left(offset));
+      if (!branch.isEmpty() && branch != "HEAD" && commit_supports_c2(openpilot_path, commit)) {
+        combobox.addItem(branch, commit);
+      }
     }
-    branchlistfile.close();
+    return;
+  }
+
+  QProcess remote;
+  remote.start("git", {"-C", "/data/openpilot", "ls-remote", "--heads", "origin"});
+  if (!remote.waitForFinished() || remote.exitStatus() != QProcess::NormalExit || remote.exitCode() != 0) {
+    return;
+  }
+
+  const QByteArray prefix = "\trefs/heads/";
+  for (const auto &line : remote.readAllStandardOutput().split('\n')) {
+    const int offset = line.indexOf(prefix);
+    if (offset < 0) continue;
+    const QString branch = QString::fromUtf8(line.mid(offset + prefix.size())).trimmed();
+    if (!branch.isEmpty()) {
+      combobox.addItem(branch);
+    }
   }
 }
 
