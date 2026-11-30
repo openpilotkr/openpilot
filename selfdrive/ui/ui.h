@@ -19,6 +19,8 @@
 #include "selfdrive/common/params.h"
 #include "selfdrive/common/util.h"
 
+inline constexpr const char *NAVER_SAFE_DRIVE = "am start -a android.intent.action.VIEW -d nmap://navigation?appname=ai.comma.openpilot com.nhn.android.nmap";
+
 #define COLOR_BLACK nvgRGBA(0, 0, 0, 255)
 #define COLOR_BLACK_ALPHA(x) nvgRGBA(0, 0, 0, x)
 #define COLOR_WHITE nvgRGBA(255, 255, 255, 255)

@@ -542,30 +542,32 @@ static void update_status(UIState *s) {
   auto &scene = s->scene;
   const auto frame = s->sm->frame;
   if (scene.started && !scene.navi_on_boot && frame - scene.started_frame > 5*UI_FREQ) {
-    const bool navi_available = scene.navi_select == 2 ||
-                                (scene.navi_select == 3 && scene.deviceState.getConnectName() != "---");
     const bool preview = s->is_OpenpilotViewEnabled && !scene.ignition;
+    const bool navi_available = scene.navi_select == 2 ||
+                                (scene.navi_select == 6 && Hardware::EON() && preview) ||
+                                (scene.navi_select == 3 && scene.deviceState.getConnectName() != "---");
     const bool controls_ready = params.getBool("ControlsReady") && !params.get("CarParams").empty();
     if (params.getBool("OpkrRunNaviOnBoot") && navi_available && (preview || controls_ready)) {
       scene.navi_on_boot = true;
       const char *command = scene.navi_select == 2 ?
                             "am start com.thinkware.inaviair/com.thinkware.inaviair.UIActivity" :
+                            scene.navi_select == 6 ? NAVER_SAFE_DRIVE :
                             "am start com.waze/com.waze.MainActivity";
       if (std::system(command) == 0) {
         scene.navi_started_frame = frame;
         scene.map_is_running = true;
         scene.map_on_top = true;
         scene.map_on_overlay = false;
-        params.putBool("OpkrMapEnable", true);
+        if (scene.navi_select != 6) params.putBool("OpkrMapEnable", true);
       }
     }
   }
 
   // Give navigation time to initialize, then return to the OPKR driving screen.
   if (scene.started && !scene.move_to_background && scene.navi_started_frame != 0 &&
-      frame - scene.navi_started_frame >= 15*UI_FREQ) {
+      frame - scene.navi_started_frame >= (scene.navi_select == 6 ? 45 : 15)*UI_FREQ) {
     scene.move_to_background = true;
-    if (scene.map_is_running && scene.map_on_top && params.getBool("OpkrMapEnable") &&
+    if (scene.map_is_running && scene.map_on_top && (scene.navi_select == 6 || params.getBool("OpkrMapEnable")) &&
         std::system("am start --activity-task-on-home com.opkr.maphack/com.opkr.maphack.MainActivity") == 0) {
       scene.map_on_top = false;
       scene.map_on_overlay = true;

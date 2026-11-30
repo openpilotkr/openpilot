@@ -1368,13 +1368,56 @@ static void bb_ui_draw_UI(UIState *s) {
 }
 
 // show speedlimit value
+static void draw_naver_signs(UIState *s, int center_x, int center_y) {
+  const uint64_t received = s->sm->rcv_time("liveNaviData");
+  if (received == 0 || nanos_since_boot() - received > 3000000000ULL || !s->sm->valid("liveNaviData")) return;
+  const auto alerts = (*s->sm)["liveNaviData"].getLiveNaviData();
+  const float camera_distance = alerts.getNaverCameraDistance();
+  const float bump_distance = alerts.getNaverSpeedBumpDistance();
+  const int camera_limit = alerts.getNaverCameraSpeedLimit();
+  const int right_x = center_x + 228;
+  nvgTextAlign(s->vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+
+  const auto draw_distance = [s, center_y](int x, float distance) {
+    char text[32];
+    if (s->scene.is_metric) {
+      if (distance < 1000) snprintf(text, sizeof(text), "%.0fm", distance);
+      else snprintf(text, sizeof(text), "%.2fkm", distance / 1000);
+    } else {
+      if (distance * 3.28084 < 1000) snprintf(text, sizeof(text), "%.0fft", distance * 3.28084);
+      else snprintf(text, sizeof(text), "%.2fmi", distance / 1609.344);
+    }
+    const Rect label{x - 110, center_y + 122, 220, 70};
+    ui_fill_rect(s->vg, label, COLOR_BLACK_ALPHA(160), 20);
+    ui_draw_rect(s->vg, label, COLOR_WHITE_ALPHA(200), 6, 20);
+    ui_draw_text(s, label.centerX(), label.centerY(), text, 68, COLOR_WHITE, "sans-bold");
+  };
+
+  if (camera_distance > 0) {
+    const Rect sign{center_x - 85, center_y - 85, 170, 170};
+    ui_fill_rect(s->vg, sign, COLOR_WHITE_ALPHA(220), 85);
+    ui_draw_rect(s->vg, sign, COLOR_RED_ALPHA(220), 16, 85);
+    const std::string label = camera_limit > 0 ? std::to_string(camera_limit) : "CAM";
+    ui_draw_text(s, center_x, center_y, label.c_str(), camera_limit > 0 ? 120 : 58, COLOR_BLACK, "sans-bold");
+    draw_distance(center_x, camera_distance);
+  }
+  if (bump_distance > 0) {
+    ui_draw_image(s, {right_x - 85, center_y - 85, 170, 170}, "speed_bump", 1.0f);
+    draw_distance(right_x, bump_distance);
+  }
+}
+
 static void draw_safetysign(UIState *s) {
   const int diameter = 185;
   const int diameter2 = 170;
   const int diameter3 = 202;
   int s_center_x = bdr_s + 305 + (s->scene.display_maxspeed_time>0 ? 184 : 0);
   const int s_center_y = bdr_s + 100;
-  
+  if (s->scene.navi_select == 6) {
+    draw_naver_signs(s, s_center_x, s_center_y);
+    return;
+  }
+
   int d_center_x = s_center_x;
   const int d_center_y = s_center_y + 155;
   const int d_width = 220;
@@ -1670,11 +1713,11 @@ static void ui_draw_vision_header(UIState *s) {
     }
     if ((s->scene.navi_select > 0 && s->scene.navi_select < 4) || s->scene.mapbox_running) {
       draw_safetysign(s);
-    } else if (s->scene.navi_select > 3 && (s->scene.mapSign != 20 && s->scene.mapSign != 21)) {
+    } else if (s->scene.navi_select == 6 || ((s->scene.navi_select == 4 || s->scene.navi_select == 5) && (s->scene.mapSign != 20 && s->scene.mapSign != 21))) {
       draw_safetysign(s);
     }
     draw_compass(s);
-    if (s->scene.navi_select > 0 || s->scene.mapbox_running) {
+    if ((s->scene.navi_select > 0 && s->scene.navi_select != 7) || s->scene.mapbox_running) {
       draw_navi_button(s);
     }
     if (s->scene.end_to_end) {

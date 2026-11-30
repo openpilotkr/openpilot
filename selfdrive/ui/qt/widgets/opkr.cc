@@ -5746,7 +5746,7 @@ void GetOffAlert::refresh() {
   }
 }
 
-OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("Select the navigation you want to use.(None/iNavi/Waze/TMapE/WazeE)"), "../assets/offroad/icon_shell.png") {
+OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("Select an installed navigation app for OPKR. Naver Map alerts appear in Driving Camera Preview."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -5775,42 +5775,29 @@ OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("
   hlayout->addWidget(&btnminus);
   hlayout->addWidget(&btnplus);
 
-  QObject::connect(&btnminus, &QPushButton::clicked, [=]() {
-    auto str = QString::fromStdString(params.get("OPKRNaviSelect"));
-    int value = str.toInt();
-    value = value - 1;
-    if (value <= -1) {
-      value = 5;
-    } else if (value == 1) {
-      value = 0;
-    }
-    QString values = QString::number(value);
-    params.put("OPKRNaviSelect", values.toStdString());
+  const std::vector<int> options = Hardware::EON() ? std::vector<int>{0, 2, 6, 7} : std::vector<int>{0, 2, 7};
+  const auto select = [this, options](int step) {
+    const auto current = std::find(options.begin(), options.end(), params.getInt("OPKRNaviSelect", 0));
+    const int count = options.size();
+    const int index = current == options.end() ? 0 : std::distance(options.begin(), current);
+    params.put("OPKRNaviSelect", std::to_string(options[(index + step + count) % count]));
     refresh();
-  });
-  QObject::connect(&btnplus, &QPushButton::clicked, [=]() {
-    auto str = QString::fromStdString(params.get("OPKRNaviSelect"));
-    int value = str.toInt();
-    value = value + 1;
-    if (value >= 6) {
-      value = 0;
-    } else if (value == 1) {
-      value = 2;
-    }
-    QString values = QString::number(value);
-    params.put("OPKRNaviSelect", values.toStdString());
-    refresh();
-  });
+  };
+  QObject::connect(&btnminus, &QPushButton::clicked, [select]() { select(-1); });
+  QObject::connect(&btnplus, &QPushButton::clicked, [select]() { select(1); });
   refresh();
 }
 
 void OPKRNaviSelect::refresh() {
   QString option = QString::fromStdString(params.get("OPKRNaviSelect"));
-  if (option == "0") {label.setText(tr("None"));
-  } else if (option == "1" || option == "2") {label.setText(tr("iNavi"));
-  } else if (option == "3") {label.setText(tr("Waze"));
-  } else if (option == "4") {label.setText(tr("TMapE"));
-  } else if (option == "5") {label.setText(tr("WazeE"));
+  if (option == "1" || option == "2") {
+    label.setText(tr("iNavi"));
+  } else if (option == "6" && Hardware::EON()) {
+    label.setText(tr("Naver Map"));
+  } else if (option == "7") {
+    label.setText(tr("External Navigation"));
+  } else {
+    label.setText(option == "0" || option.isEmpty() ? tr("None") : tr("Select navigation"));
   }
 }
 

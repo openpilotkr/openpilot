@@ -2680,14 +2680,26 @@
 <context>
     <name>OPKRNaviSelect</name>
     <message>
+        <source>Naver Map</source>
+        <translation>네이버지도</translation>
+    </message>
+    <message>
+        <source>External Navigation</source>
+        <translation>외부내비 연동</translation>
+    </message>
+    <message>
+        <source>Select navigation</source>
+        <translation>내비게이션 선택</translation>
+    </message>
+    <message>
         <location filename="../qt/widgets/opkr.cc" line="5869"/>
         <source>Navigation Select</source>
         <translation>네비게이션 선택</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5869"/>
-        <source>Select the navigation you want to use.(None/iNavi/Waze/TMapE/WazeE)</source>
-        <translation>OPKR에 카메라와 제한속도 정보를 제공할 내비게이션을 고릅니다. C2의 새 설정은 내장 아이나비 에어가 기본입니다. TMapE와 WazeE는 OPKR Connect가 설치된 별도 기기에서 정보를 받습니다. ‘없음’을 고르면 내비 앱 연동을 사용하지 않습니다.</translation>
+        <source>Select an installed navigation app for OPKR. Naver Map alerts appear in Driving Camera Preview.</source>
+        <translation>설치된 내비게이션을 고릅니다. 네이버지도를 선택하면 드라이빙 카메라 미리보기에서 과속카메라와 방지턱 안내를 확인할 수 있습니다. 외부내비 연동은 추후 작업을 위한 선택 항목입니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5925"/>
@@ -3621,7 +3633,7 @@
     <message>
         <location filename="../qt/widgets/opkr.h" line="484"/>
         <source>Automatically execute the navigation (waze) when switching to the driving screen after booting.</source>
-        <translation>부팅 후 주행 화면으로 전환하고 차량 정보가 준비되면 선택한 내비게이션을 자동으로 실행합니다. 잠시 뒤 OPKR 화면으로 돌아와 내비를 백그라운드에서 유지합니다. ‘내비게이션 선택’에서 아이나비 또는 웨이즈를 골라야 동작합니다.</translation>
+        <translation>부팅 후 주행 화면으로 전환하고 차량 정보가 준비되면 선택한 내비게이션을 자동으로 실행합니다. 잠시 뒤 OPKR 화면으로 돌아와 내비를 백그라운드에서 유지합니다. 아이나비는 주행 화면에서, 네이버지도는 드라이빙 카메라 미리보기에서 자동으로 실행됩니다.</translation>
     </message>
 </context>
 <context>

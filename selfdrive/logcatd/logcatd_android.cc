@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <cmath>
 #include <cassert>
@@ -121,11 +122,46 @@ static void advance_inavi_distances(InaviAlert &alert, float speed, uint64_t pre
   if (alert.bump_distance > 0) alert.bump_distance = std::max(1.0f, alert.bump_distance - travelled);
 }
 
-static bool is_inavi_process(int pid) {
+struct NaverAlert {
+  int camera_distance = 0;
+  int camera_limit = 0;
+  int bump_distance = 0;
+};
+
+static NaverAlert parse_naver_alert(const char *message) {
+  NaverAlert alert;
+  std::istringstream input(message);
+  std::string guide, count, entry;
+  if (!(input >> guide >> count) || guide != "guide" || count.compare(0, 13, "safety_count=") != 0) return {};
+
+  int accepted = 0;
+  while (accepted++ < 8 && input >> entry) {
+    char type[24];
+    int distance, limit = 0, consumed = 0;
+    if (std::sscanf(entry.c_str(), "%23[a-zA-Z]=%6d%n", type, &distance, &consumed) != 2 || distance <= 0) continue;
+    if (entry[consumed] == ',') {
+      int end = 0;
+      if (std::sscanf(entry.c_str() + consumed, ",%4d%n", &limit, &end) != 1) continue;
+      consumed += end;
+    }
+    if (entry[consumed] != '\0') continue;
+    if (std::strcmp(type, "SpeedBump") == 0 && distance <= 1000 &&
+        (alert.bump_distance == 0 || distance < alert.bump_distance)) {
+      alert.bump_distance = distance;
+    } else if ((std::strcmp(type, "SpeedCam") == 0 || std::strcmp(type, "SectionSpeedCam") == 0) &&
+               distance <= 50000 && (alert.camera_distance == 0 || distance < alert.camera_distance)) {
+      alert.camera_distance = distance;
+      alert.camera_limit = limit >= 10 && limit <= 150 ? limit : 0;
+    }
+  }
+  return alert;
+}
+
+static bool is_navigation_process(int pid, const char *package) {
   if (pid <= 0) return false;
   std::ifstream cmdline("/proc/" + std::to_string(pid) + "/cmdline");
   std::string name;
-  return std::getline(cmdline, name, '\0') && name == "com.thinkware.inaviair";
+  return std::getline(cmdline, name, '\0') && name == package;
 }
 
 static float inavi_travel_speed(const SubMaster &sm, uint64_t now) {
@@ -163,7 +199,7 @@ int main() {
   long  tv_nsec;
   float tv_nsec2;
   bool  sBump = false;
-  int   naviSel = std::stoi(Params().get("OPKRNaviSelect"));
+  int   naviSel = Params().getInt("OPKRNaviSelect", 2);
   bool  OPKR_Debug = Params().getBool("OPKRDebug");
   bool  is_metric = Params().getBool("IsMetric");
 
@@ -178,6 +214,7 @@ int main() {
   constexpr int inavi_log_poll_ms = 200;
   constexpr int inavi_distance_update_ms = 50;
   uint64_t next_inavi_log_poll = 0;
+  uint64_t last_naver_log_ns = 0;
   std::unique_ptr<SubMaster> motion;
   if (naviSel == 2) {
     motion.reset(new SubMaster({"carState", "deviceState", "gpsLocationExternal"}));
@@ -220,6 +257,25 @@ int main() {
       last_log_time.tv_sec = entry.tv_sec;
       last_log_time.tv_nsec = entry.tv_nsec;
 
+      if (naviSel == 6) {
+        if (std::strcmp(entry.tag, "OPKR_NAVER_GUIDE") == 0 &&
+            is_navigation_process(entry.pid, "com.nhn.android.nmap")) {
+          const auto now = std::time(nullptr);
+          const uint64_t log_ns = entry.tv_sec * 1000000000ULL + entry.tv_nsec;
+          if (log_ns != last_naver_log_ns && entry.tv_sec <= now && now - entry.tv_sec < 3) {
+            last_naver_log_ns = log_ns;
+            const auto alert = parse_naver_alert(entry.message);
+            MessageBuilder msg;
+            auto data = msg.initEvent().initLiveNaviData();
+            data.setNaverCameraDistance(alert.camera_distance);
+            data.setNaverCameraSpeedLimit(alert.camera_limit);
+            data.setNaverSpeedBumpDistance(alert.bump_distance);
+            pm.send("liveNaviData", msg);
+          }
+        }
+        continue;
+      }
+
       if (motion) {
         if (std::strcmp(entry.tag, "OPKR_INAVI_PROBE") != 0) continue;
         timespec wall_time;
@@ -227,7 +283,7 @@ int main() {
         const uint64_t wall_ns = wall_time.tv_sec * 1000000000ULL + wall_time.tv_nsec;
         const uint64_t log_ns = entry.tv_sec * 1000000000ULL + entry.tv_nsec;
         if (log_ns == inavi_log_ns || log_ns > wall_ns ||
-            wall_ns - log_ns >= inavi_freshness_ns || !is_inavi_process(entry.pid)) continue;
+            wall_ns - log_ns >= inavi_freshness_ns || !is_navigation_process(entry.pid, "com.thinkware.inaviair")) continue;
 
         inavi_alert = parse_inavi_alert(entry.message);
         inavi_log_ns = log_ns;
