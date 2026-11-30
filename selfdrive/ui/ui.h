@@ -156,6 +156,7 @@ typedef struct UIScene {
   bool map_is_running = false;
   bool move_to_background = false;
   bool navi_on_boot = false;
+  uint64_t navi_started_frame = 0;
 
   float gpsAccuracyUblox;
   float altitudeUblox;

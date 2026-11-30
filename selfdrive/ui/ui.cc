@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 #include "selfdrive/common/util.h"
 #include "selfdrive/common/watchdog.h"
@@ -519,6 +520,9 @@ static void update_status(UIState *s) {
     if (s->scene.started) {
       s->status = STATUS_DISENGAGED;
       s->scene.started_frame = s->sm->frame;
+      s->scene.navi_on_boot = false;
+      s->scene.move_to_background = false;
+      s->scene.navi_started_frame = 0;
       s->wide_camera = Hardware::TICI() ? Params().getBool("EnableWideCamera") : false;
     }
     // Invisible until we receive a calibration message.
@@ -532,34 +536,37 @@ static void update_status(UIState *s) {
 
   Params params;
 
-  //opkr navi on boot
-  if (!s->scene.navi_on_boot && (s->sm->frame - s->scene.started_frame > 5*UI_FREQ)) {
-    const bool navi_available = s->scene.navi_select == 2 ||
-                                (s->scene.navi_select == 3 && s->scene.deviceState.getConnectName() != "---");
-    if (params.getBool("OpkrRunNaviOnBoot") && params.getBool("ControlsReady") &&
-        !params.get("CarParams").empty() && navi_available) {
-      s->scene.navi_on_boot = true;
-      s->scene.map_is_running = true;
-      s->scene.map_on_top = true;
-      s->scene.map_on_overlay = false;
-      params.putBool("OpkrMapEnable", true);
-      if (s->scene.navi_select == 2) {
-        system("am start com.thinkware.inaviair/com.thinkware.inaviair.UIActivity");
-      } else if (s->scene.navi_select == 3) {
-        system("am start com.waze/com.waze.MainActivity");
+  // Start the selected Android navigation app once per on-road session.
+  auto &scene = s->scene;
+  const auto frame = s->sm->frame;
+  if (scene.started && !scene.navi_on_boot && frame - scene.started_frame > 5*UI_FREQ) {
+    const bool navi_available = scene.navi_select == 2 ||
+                                (scene.navi_select == 3 && scene.deviceState.getConnectName() != "---");
+    const bool preview = s->is_OpenpilotViewEnabled && !scene.ignition;
+    const bool controls_ready = params.getBool("ControlsReady") && !params.get("CarParams").empty();
+    if (params.getBool("OpkrRunNaviOnBoot") && navi_available && (preview || controls_ready)) {
+      scene.navi_on_boot = true;
+      const char *command = scene.navi_select == 2 ?
+                            "am start com.thinkware.inaviair/com.thinkware.inaviair.UIActivity" :
+                            "am start com.waze/com.waze.MainActivity";
+      if (std::system(command) == 0) {
+        scene.navi_started_frame = frame;
+        scene.map_is_running = true;
+        scene.map_on_top = true;
+        scene.map_on_overlay = false;
+        params.putBool("OpkrMapEnable", true);
       }
-    } else if (s->sm->frame - s->scene.started_frame > 20*UI_FREQ) {
-      s->scene.navi_on_boot = true;
     }
   }
-  if (!s->scene.move_to_background && (s->sm->frame - s->scene.started_frame > 20*UI_FREQ)) {
-    if (params.getBool("OpkrRunNaviOnBoot") && params.getBool("OpkrMapEnable") && params.getBool("ControlsReady") && (params.get("CarParams").size() > 0)) {
-      s->scene.move_to_background = true;
-      s->scene.map_on_top = false;
-      s->scene.map_on_overlay = true;
-      system("am start --activity-task-on-home com.opkr.maphack/com.opkr.maphack.MainActivity");
-    } else if (s->sm->frame - s->scene.started_frame > 30*UI_FREQ) {
-      s->scene.move_to_background = true;
+
+  // Give navigation time to initialize, then return to the OPKR driving screen.
+  if (scene.started && !scene.move_to_background && scene.navi_started_frame != 0 &&
+      frame - scene.navi_started_frame >= 15*UI_FREQ) {
+    scene.move_to_background = true;
+    if (scene.map_is_running && scene.map_on_top && params.getBool("OpkrMapEnable") &&
+        std::system("am start --activity-task-on-home com.opkr.maphack/com.opkr.maphack.MainActivity") == 0) {
+      scene.map_on_top = false;
+      scene.map_on_overlay = true;
     }
   }
 

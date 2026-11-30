@@ -18,8 +18,9 @@ android_packages = ("com.android.carrierconfig", "com.opkr.maphack", "com.mixplo
 INAVI_PACKAGE = "com.thinkware.inaviair"
 INAVI_ACTIVITY = INAVI_PACKAGE + "/com.thinkware.inaviair.UIActivity"
 INAVI_SETUP_PENDING = Path("/data/inavi_setup_pending")
-INAVI_POINT_DATA = Path("/sdcard/Android/data") / INAVI_PACKAGE / "files/inaviair/mapdata/point"
-INAVI_SETUP_TIMEOUT = 60
+INAVI_DATA = Path("/sdcard/Android/data") / INAVI_PACKAGE / "files/inaviair"
+INAVI_STARTUP_CONFIG = Path("/data/user/0") / INAVI_PACKAGE / "no_backup/opkr-inavi-startup-301458.json"
+INAVI_SETUP_TIMEOUT = 120
 
 
 def get_installed_apks():
@@ -95,37 +96,40 @@ def migrate_gmd_navigation_button():
     cloudlog.warning("Could not migrate GMD navigation button: %s", err)
 
 
-def inavi_safety_data_present():
+def inavi_data_present():
   try:
-    return all((INAVI_POINT_DATA / name).stat().st_size > 0
-               for name in ("newguidepoint.mdc", "camera_exc.txt"))
+    return INAVI_STARTUP_CONFIG.stat().st_size > 0 and all(
+      (INAVI_DATA / name).stat().st_size > 0
+      for name in ("mapdata/point/newguidepoint.mdc", "mapdata/point/camera_exc.txt",
+                   "downxml/FullMapVerFile.xml")
+    )
   except OSError:
     return False
 
 
-def prepare_inavi_safety_data(spinner):
+def prepare_inavi_downloads(spinner):
   # The marker survives the intermediate reboots made by the APK installer.
   if not INAVI_SETUP_PENDING.is_file():
     return
 
   try:
-    if inavi_safety_data_present():
+    if inavi_data_present():
       INAVI_SETUP_PENDING.unlink()
       return
 
     connectivity = subprocess.check_output(["/system/bin/dumpsys", "connectivity"],
                                            encoding="utf-8", timeout=5)
     if not re.search(r"^Active default network:\s*\d+\s*$", connectivity, re.MULTILINE):
-      cloudlog.info("iNavi initial safety download deferred until the C2 is online")
+      cloudlog.info("iNavi initial map and safety download deferred until the C2 is online")
       return
 
-    spinner.update("iNavi: opening initial setup and safety data download")
+    spinner.update("iNavi: preparing maps and safety data")
     time.sleep(1)
     # The spinner must yield the screen to any mandatory first-launch app dialogs.
     spinner.close()
     subprocess.run(["pm", "enable", INAVI_PACKAGE], check=True, timeout=5,
                    stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-    launch = subprocess.check_output(["am", "start", "-n", INAVI_ACTIVITY],
+    launch = subprocess.check_output(["am", "start", "-n", INAVI_ACTIVITY, "--ez", "opkr_prepare_maps", "true"],
                                      stderr=subprocess.STDOUT, encoding="utf-8", timeout=10)
     if "Error:" in launch or "Exception" in launch:
       cloudlog.warning("iNavi initial launch failed: %s", launch.strip())
@@ -133,15 +137,15 @@ def prepare_inavi_safety_data(spinner):
 
     deadline = time.monotonic() + INAVI_SETUP_TIMEOUT
     while time.monotonic() < deadline:
-      if inavi_safety_data_present():
+      if inavi_data_present():
         INAVI_SETUP_PENDING.unlink()
-        cloudlog.info("iNavi initial safety data files are present")
+        cloudlog.info("iNavi initial map, safety data and startup configuration are present")
         return
       time.sleep(1)
 
     cloudlog.warning("iNavi initial download pending; continuing C2 startup")
   except (OSError, subprocess.SubprocessError) as error:
-    cloudlog.warning("Could not prepare iNavi safety data: %s", error)
+    cloudlog.warning("Could not prepare iNavi downloads: %s", error)
 
 
 # *** external functions ***
@@ -180,7 +184,7 @@ def update_apks(show_spinner=False, prepare_inavi=False):
       if app == INAVI_PACKAGE and not success:
         cloudlog.warning("iNavi installation failed; keeping the existing navigation apps")
         continue
-      if app == INAVI_PACKAGE and installed[app] is None:
+      if app == INAVI_PACKAGE and not inavi_data_present():
         try:
           INAVI_SETUP_PENDING.touch()
         except OSError as error:
@@ -236,7 +240,7 @@ def update_apks(show_spinner=False, prepare_inavi=False):
 
   if spinner is not None:
     if inavi_ready and prepare_inavi:
-      prepare_inavi_safety_data(spinner)
+      prepare_inavi_downloads(spinner)
     spinner.close()
   return inavi_ready
 
