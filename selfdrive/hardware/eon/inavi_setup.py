@@ -13,17 +13,24 @@ from selfdrive.swaglog import cloudlog
 
 PACKAGE = "com.thinkware.inaviair"
 ACTIVITY = PACKAGE + "/.UIActivity"
+PERMISSION_INTRO = "com.inaviair.activities.ActyPermClause"
+TERMS_ACTIVITY = "com.inaviair.activities.setting.ActySettingClause"
 PENDING = Path("/data/inavi_setup_pending")
 COMPLETE = Path("/data/inavi_setup_complete")
+PERMISSIONS_CONFIGURED = Path("/data/inavi_android_permissions_v2")
 DATA = Path("/sdcard/Android/data") / PACKAGE / "files/inaviair"
 CONFIG = Path("/data/user/0") / PACKAGE / "no_backup/opkr-inavi-startup-301458.json"
-LOCATION_MODE = "3"  # Android 6 high accuracy (GPS and network location).
+# Android 6 derives High accuracy from the two enabled providers.
+HIGH_ACCURACY_PROVIDERS = ("network", "gps")
+PLACEHOLDER_PHONE = "010-0000-0000"
 REQUIRED_TERMS = ("서비스 및 위치정보 이용약관", "개인정보 수집", "만 14세 이상")
 SAFE_VIEW = PACKAGE + ":id/cl_main_safe_view"
-PERMISSION_HOSTS = ("com.android.packageinstaller", "com.google.android.packageinstaller")
+PERMISSION_HOSTS = ("com.android.packageinstaller", "com.google.android.packageinstaller",
+                    "com.android.permissioncontroller", "com.google.android.permissioncontroller")
+SETTINGS_PACKAGE = "com.android.settings"
 REQUIRED_PERMISSIONS = (
   "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "READ_PHONE_STATE",
-  "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+  "READ_CONTACTS", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
 )
 
 
@@ -45,35 +52,81 @@ def data_present():
     return False
 
 
+def permissions_ready():
+  package = android("dumpsys", "package", PACKAGE)
+  granted = set(re.findall(r"android\.permission\.(\w+):\s*granted=true\b", package.stdout))
+  missing = set(REQUIRED_PERMISSIONS) - granted
+  if missing:
+    cloudlog.warning("iNavi runtime permissions still missing: %s", ", ".join(sorted(missing)))
+  return package.returncode == 0 and not missing
+
+
+def location_ready():
+  providers = android("settings", "get", "secure", "location_providers_allowed")
+  enabled = {provider.strip() for provider in providers.stdout.strip().split(",")}
+  return providers.returncode == 0 and set(HIGH_ACCURACY_PROVIDERS).issubset(enabled)
+
+
 def settings_ready():
-  location = android("settings", "get", "secure", "location_mode")
   overlay = android("appops", "get", PACKAGE, "SYSTEM_ALERT_WINDOW")
-  return (location.returncode == 0 and location.stdout.strip() == LOCATION_MODE and
-          overlay.returncode == 0 and re.search(r"SYSTEM_ALERT_WINDOW\s*:\s*allow\b", overlay.stdout) is not None)
+  return (overlay.returncode == 0 and re.search(r"SYSTEM_ALERT_WINDOW\s*:\s*allow\b", overlay.stdout) is not None
+          and location_ready())
 
 
 def configure_android():
   android("pm", "enable", PACKAGE)
   for permission in REQUIRED_PERMISSIONS:
-    android("pm", "grant", PACKAGE, "android.permission." + permission)
+    result = android("pm", "grant", PACKAGE, "android.permission." + permission)
+    if result.returncode or "Error:" in result.stdout or "Exception" in result.stdout:
+      cloudlog.warning("iNavi could not pregrant %s, will handle the Android permission screen", permission)
   android("appops", "set", PACKAGE, "SYSTEM_ALERT_WINDOW", "allow")
-  android("settings", "put", "secure", "location_mode", LOCATION_MODE)
-  if not settings_ready():
-    cloudlog.warning("iNavi setup could not verify high accuracy or overlay permission")
+  if not location_ready():
+    for provider in HIGH_ACCURACY_PROVIDERS:
+      android("settings", "put", "secure", "location_providers_allowed", "+" + provider)
+  if settings_ready() and permissions_ready():
+    PERMISSIONS_CONFIGURED.touch()
+    return True
+  cloudlog.warning("iNavi Android permissions or settings could not be verified yet")
+  return False
+
+
+def window_component(line):
+  match = re.search(r"\bu\d+\s+(\w+(?:\.\w+)+)(?:/([\w.$]+))?(?=\s|})", line)
+  if match is None:
+    return "", ""
+  package, activity = match.group(1), match.group(2) or ""
+  return package, package + activity if activity.startswith(".") else activity
 
 
 def focused_window():
-  result = android("dumpsys", "window", "windows")
-  match = re.search(r"mCurrentFocus=Window\{[^\n]*\bu\d+\s+([\w.]+)(?:/([\w.$]+))?(?:[ }])", result.stdout)
-  return (match.group(1), match.group(2) or "") if match else ("", "")
+  windows = android("dumpsys", "window", "windows").stdout
+  current = re.search(r"^\s*mCurrentFocus=(.*)$", windows, re.MULTILINE)
+  if current:
+    package, activity = window_component(current.group(1))
+    if package:
+      # A separately focused permission dialog must retain its own package.
+      if package != PACKAGE or activity:
+        return package, activity
+
+  focused = re.search(r"^\s*mFocusedApp=(.*)$", windows, re.MULTILINE)
+  if focused:
+    package, activity = window_component(focused.group(1))
+    if package:
+      return package, activity
+
+  activities = android("dumpsys", "activity", "activities").stdout
+  resumed = re.search(r"^\s*(?:mResumedActivity|topResumedActivity)\s*[:=](.*)$", activities, re.MULTILINE)
+  return window_component(resumed.group(1)) if resumed else ("", "")
 
 
 def foreground():
   return focused_window()[0]
 
+
 def snapshot(path):
   path.unlink(missing_ok=True)
-  result = android("uiautomator", "dump", str(path), timeout=9)
+  # Marshmallow's dump can wait up to ten seconds for the window to settle.
+  result = android("uiautomator", "dump", str(path), timeout=14)
   if result.returncode == 0 and path.is_file():
     return ET.parse(path).getroot()
   return None
@@ -102,6 +155,30 @@ def tap(node, owner):
   return android("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)).returncode == 0
 
 
+def tap_intro_fallback():
+  # The bundled 03.05.64 activity places its only action at the bottom of its
+  # content frame. Read that frame instead of assuming the C2 orientation.
+  windows = android("dumpsys", "window", "windows").stdout
+  focus = re.search(r"^\s*mCurrentFocus=Window\{(\w+)[^\n]*", windows, re.MULTILINE)
+  if focus is None or window_component(focus.group()) != (PACKAGE, PERMISSION_INTRO):
+    return False
+  window = re.search(r"^\s*Window #\d+ Window\{" + re.escape(focus.group(1)) +
+                     r"\b[^\n]*\n((?:[ \t]+[^\n]*\n)*?)(?=\s*Window #|\s*mCurrentFocus=|\Z)",
+                     windows, re.MULTILINE)
+  if window is None:
+    return False
+  frame = re.search(r"(?:\bmContentFrame|\bcontent)\s*=\s*(\[\d+,\d+\]\[\d+,\d+\])", window.group(1))
+  if frame is None:
+    return False
+  node = ET.Element("node", bounds=frame.group(1))
+  rect = bounds(node)
+  if rect is None or focused_window() != (PACKAGE, PERMISSION_INTRO):
+    return False
+  x1, y1, x2, y2 = rect
+  y = y2 - max(1, (y2 - y1) // 30)
+  return android("input", "tap", str((x1 + x2) // 2), str(y)).returncode == 0
+
+
 def terms_step(tree, nodes, selected):
   """Select only the required items and submit through the normal app screen."""
   parents = {child: parent for parent in tree.iter("node") for child in parent}
@@ -114,19 +191,32 @@ def terms_step(tree, nodes, selected):
     box = None
     while row is not None and box is None:
       box = find(row.iter("node"), suffix="ivRightImage")
+      if box is not None:
+        break
       row = parents.get(row)
     if box is None:
       continue
     if box.get("selected") == "true" or box.get("checked") == "true":
       selected.add(index)
-    elif index not in selected and tap(box, PACKAGE):
-      selected.add(index)
-      return
+    elif index not in selected:
+      checkbox = find(row.iter("node"), suffix="rlRightImage")
+      if tap(checkbox if checkbox is not None else box, PACKAGE):
+        selected.add(index)
+        return
 
   phone = find(nodes, suffix="edtPhoneNumber")
-  if phone is not None and phone.get("text", "").strip() in ("", "전화번호 입력"):
+  current = phone.get("text", "").strip() if phone is not None else ""
+  if phone is not None and not re.fullmatch(r"01\d-\d{3,4}-\d{4}", current):
+    existing = current if re.fullmatch(r"[0-9-]{1,16}", current) else ""
+    digits = existing.replace("-", "")
+    phone_number = PLACEHOLDER_PHONE
+    if re.fullmatch(r"01\d{8,9}", digits):
+      phone_number = f"{digits[:3]}-{digits[3:-4]}-{digits[-4:]}"
     if tap(phone, PACKAGE) and foreground() == PACKAGE:
-      android("input", "text", "01000000000")
+      if existing:
+        android("input", "keyevent", "KEYCODE_MOVE_END", *("KEYCODE_DEL",) * len(existing))
+      if foreground() == PACKAGE:
+        android("input", "text", phone_number)
       if foreground() == PACKAGE:
         android("input", "keyevent", "KEYCODE_ENTER")
     return
@@ -146,21 +236,30 @@ def terms_step(tree, nodes, selected):
               x, str(y1 + (y2 - y1) // 4), "350")
 
 
-def setup_screen(tree, owner, selected):
+def setup_screen(tree, owner, selected, activity=""):
+  if owner == PACKAGE and activity == PERMISSION_INTRO:
+    nodes = [node for node in tree.iter("node") if node.get("package") == PACKAGE]
+    button = find(nodes, suffix="tvOKText")
+    if button is None:
+      button = find(nodes, text="확인")
+    if button is not None and focused_window() == (PACKAGE, PERMISSION_INTRO):
+      tap(button, PACKAGE)
+    elif button is None:
+      tap_intro_fallback()
+    return "app-permission-intro"
+
   nodes = [node for node in tree.iter("node") if node.get("package") == owner]
   text = " ".join(node.get("text", "") for node in nodes)
   if owner in PERMISSION_HOSTS:
     if "아이나비" not in text and "iNavi" not in text and "INAVI" not in text:
       return "waiting"
-    optional = any(word in text.lower() for word in ("contacts", "주소록", "연락처"))
-    buttons = ("permission_deny_button", "DENY", "거부") if optional else ("permission_allow_button", "ALLOW", "허용")
-    control = find(nodes, suffix=buttons[0])
-    if control is None:
-      control = find(nodes, text=buttons[1])
-    if control is None:
-      control = find(nodes, text=buttons[2])
-    if optional or any(word in text.lower() for word in
-                       ("phone", "전화", "files", "파일", "storage", "저장", "location", "위치")):
+    if any(word in text.lower() for word in ("phone", "전화", "files", "파일", "storage", "저장",
+                                             "contacts", "주소록", "연락처", "location", "위치")):
+      control = find(nodes, suffix="permission_allow_button")
+      if control is None:
+        control = find(nodes, text="ALLOW")
+      if control is None:
+        control = find(nodes, text="허용")
       tap(control, owner)
     return "permissions"
 
@@ -169,30 +268,74 @@ def setup_screen(tree, owner, selected):
   if "다운로드가 완료되었습니다" in text and "재실행" in text:
     tap(find(nodes, text="확인"), PACKAGE)
     return "restarting"
-  if "앱 접근 권한" in text or "서비스 이용을 위한 권한 안내" in text:
-    tap(find(nodes, text="확인"), PACKAGE)
-    return "permissions"
-  if "서비스 이용약관" in text and (find(nodes, suffix="clauseAllAgree") is not None or
-                                   "동의 및 사용" in text):
+  normalized = " ".join(text.split())
+  if "앱 접근 권한" in normalized or "서비스 이용을 위한 권한 안내" in normalized:
+    button = find(nodes, suffix="tvOKText")
+    tap(button if button is not None else find(nodes, text="확인"), PACKAGE)
+    return "app-permission-intro"
+  if activity == TERMS_ACTIVITY or ("서비스 이용약관" in normalized and
+                                    ("동의 및 사용" in normalized or find(nodes, suffix="clauseAllAgree") is not None)):
     terms_step(tree, nodes, selected)
     return "terms"
   if "확인(동의 후 시작하기)" in text:
     tap(find(nodes, text="확인(동의 후 시작하기)"), PACKAGE)
     return "starting"
-  if "높은 정확도" in text or "다른 앱 위에 그리기" in text or "미니팝업안내" in text:
-    configure_android()
-    if settings_ready():
-      # The requested settings are already enabled. Dismiss the detour to Android Settings.
-      tap(find(nodes, text="아니요"), PACKAGE)
-    return "permissions"
+  if "다른 앱 위에 그리기" in text or "미니팝업안내" in text:
+    tap(find(nodes, text="예"), PACKAGE)
+    return "overlay-settings"
+  if "높은 정확도" in text:
+    tap(find(nodes, text="예"), PACKAGE)
+    return "location-settings"
   if any(node.get("resource-id") == SAFE_VIEW and bounds(node) for node in nodes):
     return "safe"
   return "waiting"
 
 
+def android_settings_step(tree, step):
+  nodes = [node for node in tree.iter("node") if node.get("package") == SETTINGS_PACKAGE]
+  text = " ".join(" ".join(node.get("text", "").split()) for node in nodes).lower()
+  if step == "overlay-settings" and any(title in text for title in
+      ("draw over other apps", "drawing over other apps", "다른 앱 위에")):
+    if not any(label in text for label in ("아이나비", "inavi")):
+      return
+    switch = find(nodes, suffix="switch_widget")
+    if switch is None:
+      switch = next((node for node in nodes if node.get("class") == "android.widget.Switch" and bounds(node)), None)
+    if switch is None:
+      return
+    if switch.get("checked") != "true":
+      tap(switch, SETTINGS_PACKAGE)
+      return
+  elif step == "location-settings" and any(title in text for title in ("location mode", "위치 모드")):
+    high_accuracy = find(nodes, text="High accuracy")
+    if high_accuracy is None:
+      high_accuracy = find(nodes, text="높은 정확도")
+    if high_accuracy is None:
+      return
+    if not location_ready():
+      tap(high_accuracy, SETTINGS_PACKAGE)
+      return
+  else:
+    return
+
+  if foreground() == SETTINGS_PACKAGE:
+    android("input", "keyevent", "KEYCODE_BACK")
+
+
 def online():
   result = android("dumpsys", "connectivity")
-  return re.search(r"^Active default network:\s*\d+\s*$", result.stdout, re.MULTILINE) is not None
+  return result.returncode == 0 and re.search(r"^[ \t]*Active default network:[ \t]*\d+[ \t]*$", result.stdout,
+                                              re.MULTILINE) is not None
+
+
+def wait_for_network():
+  deadline = time.monotonic() + 20
+  while not online():
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+      return False
+    time.sleep(min(2, remaining))
+  return True
 
 
 def launch_setup():
@@ -215,13 +358,14 @@ def finish_setup():
 
 
 def prepare_downloads(spinner):
-  if not PENDING.is_file() and data_present():
-    return
-
   try:
+    if not PENDING.is_file() and data_present():
+      if not PERMISSIONS_CONFIGURED.is_file():
+        configure_android()
+      return
     PENDING.touch()
     configure_android()
-    if not online():
+    if not wait_for_network():
       cloudlog.info("iNavi setup pending until C2 is online")
       return
 
@@ -234,24 +378,42 @@ def prepare_downloads(spinner):
     last_step = ""
     selected = set()
     relaunched = False
+    unreadable_window = None
     with tempfile.TemporaryDirectory(prefix="opkr-inavi-", dir="/data/local/tmp") as directory:
       # Android's shell command writes the dump as the process that launched it.
       path = Path(directory) / "screen.xml"
       while time.monotonic() < min(idle_deadline, maximum_deadline):
         owner, activity = focused_window()
+        settings_open = owner == SETTINGS_PACKAGE and last_step in ("overlay-settings", "location-settings")
+        should_read = settings_open or owner in (PACKAGE, *PERMISSION_HOSTS)
         try:
-          tree = snapshot(path) if owner == PACKAGE or owner in PERMISSION_HOSTS else None
+          tree = snapshot(path) if should_read else None
         except (ET.ParseError, subprocess.TimeoutExpired):
           tree = None
-        step = setup_screen(tree, owner, selected) if tree is not None else "waiting"
+        if tree is not None:
+          unreadable_window = None
+          if settings_open:
+            android_settings_step(tree, last_step)
+            step = last_step
+          else:
+            step = setup_screen(tree, owner, selected, activity)
+        else:
+          step = "waiting"
+          if owner == PACKAGE and activity == PERMISSION_INTRO and tap_intro_fallback():
+            step = "app-permission-intro"
+          if should_read and unreadable_window != (owner, activity):
+            unreadable_window = (owner, activity)
+            cloudlog.warning("iNavi could not read setup window %s/%s, retrying", owner, activity)
         if owner == PACKAGE and activity.endswith(".FullDownActivity") and step == "waiting":
           step = "downloading"
         if step != "waiting" and step != last_step:
           cloudlog.info("iNavi first setup stage %s", step)
           last_step = step
+          idle_deadline = time.monotonic() + 150
         if step == "downloading":
           idle_deadline = time.monotonic() + 150
-        if step == "safe" and data_present() and settings_ready():
+        if step == "safe" and data_present() and settings_ready() and permissions_ready():
+          PERMISSIONS_CONFIGURED.touch()
           cloudlog.info("iNavi offline maps, safety data and Safety Driving ready; rebooting")
           finish_setup()
           return
