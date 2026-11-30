@@ -78,6 +78,7 @@ private:
 
   Params params;
   QFileSystemWatcher *fs_watch;
+  bool git_busy = false;
 
 signals:
   void closeSettings();

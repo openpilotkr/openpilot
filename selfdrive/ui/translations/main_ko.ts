@@ -658,6 +658,14 @@
 <context>
     <name>SoftwarePanel</name>
     <message>
+        <source>Installing update</source>
+        <translation>업데이트 설치 중</translation>
+    </message>
+    <message>
+        <source>Could not install the update.</source>
+        <translation>업데이트를 설치하지 못했습니다.</translation>
+    </message>
+    <message>
         <location filename="../qt/offroad/settings.cc" line="292"/>
         <source>Git Remote</source>
         <translation>Git 주소</translation>
@@ -1011,6 +1019,18 @@
 <context>
     <name>CGitGroup</name>
     <message>
+        <source>Git Reset failed.</source>
+        <translation>Git 리셋에 실패했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not read the local Git history.</source>
+        <translation>기기에 저장된 Git 기록을 읽지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>GitPull Restore failed.</source>
+        <translation>GitPull 복구에 실패했습니다.</translation>
+    </message>
+    <message>
         <location filename="../qt/widgets/opkr.cc" line="191"/>
         <source>Git Branch Change</source>
         <translation>Git 리포지토리/브랜치</translation>
@@ -1339,6 +1359,18 @@
 </context>
 <context>
     <name>BranchSelectCombo</name>
+    <message>
+        <source>Changing branch</source>
+        <translation>브랜치 전환 중</translation>
+    </message>
+    <message>
+        <source>Reloading branches</source>
+        <translation>브랜치 목록 새로고침 중</translation>
+    </message>
+    <message>
+        <source>Could not load branches.</source>
+        <translation>브랜치 목록을 불러오지 못했습니다.</translation>
+    </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="711"/>
         <source>RELOAD</source>
@@ -4197,6 +4229,45 @@
         <location filename="../qt/widgets/opkr.h" line="993"/>
         <source>MAX Speed can be adjusted by 5. Cruise Set Speed will be set as same with MAX quickly.</source>
         <translation>크루즈 최고 설정 속도를 5 단위로 조정할 수 있게 합니다. 가변 크루즈가 사용하는 목표 상한을 빠르게 바꿀 때 사용합니다.</translation>
+    </message>
+</context>
+<context>
+    <name>GitProgressDialog</name>
+    <message>
+        <source>Preparing Git operation…</source>
+        <translation>Git 작업을 준비하는 중…</translation>
+    </message>
+    <message>
+        <source>Connecting to Git and downloading…</source>
+        <translation>Git에 연결하고 다운로드하는 중…</translation>
+    </message>
+    <message>
+        <source>Verifying the Git revision…</source>
+        <translation>커밋과 기기 호환성을 확인하는 중…</translation>
+    </message>
+    <message>
+        <source>Applying changes…</source>
+        <translation>변경 사항을 적용하는 중…</translation>
+    </message>
+    <message>
+        <source>Checkout failed. Overwriting with the remote branch…</source>
+        <translation>일반 전환에 실패하여 원격 브랜치로 덮어쓰는 중…</translation>
+    </message>
+    <message>
+        <source>Rebooting the device…</source>
+        <translation>기기를 재부팅하는 중…</translation>
+    </message>
+    <message>
+        <source>This branch does not have a verified C2 build target.</source>
+        <translation>이 브랜치에서 C2 호환 코드를 확인할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The Git revision changed. Reload and try again.</source>
+        <translation>Git 커밋이 바뀌었습니다. 새로고침 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Another Git operation is running.</source>
+        <translation>다른 Git 작업이 진행 중입니다.</translation>
     </message>
 </context>
 </TS>

@@ -297,49 +297,45 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   versionLbl = new LabelControl(tr("Fork"));
   lastUpdateLbl = new LabelControl(tr("Last Update Check"), "", "");
   updateBtn = new ButtonControl(tr("Check for Updates"), "");
-  connect(updateBtn, &ButtonControl::clicked, [=]() {
-    if (params.getBool("IsOffroad")) {
-      fs_watch->addPath(QString::fromStdString(params.getParamPath("LastUpdateTime")));
-      fs_watch->addPath(QString::fromStdString(params.getParamPath("UpdateFailedCount")));
-    }
-    std::system("/data/openpilot/selfdrive/assets/addon/script/gitcommit.sh");
-    std::system("date '+%F %T' > /data/params/d/LastUpdateTime");
-    QString last_ping = QString::fromStdString(params.get("LastAthenaPingTime"));
-    QString desc = "";
-    QString commit_local = QString::fromStdString(Params().get("GitCommit").substr(0, 10));
-    QString commit_remote = QString::fromStdString(Params().get("GitCommitRemote").substr(0, 10));
-    QString empty = "";
-    desc += tr("LOCAL: %1  REMOTE: %2%3%4 ").arg(commit_local, commit_remote, empty, empty);
-    if (!last_ping.length()) {
-      desc += tr("Network connection is missing or unstable. Check the connection.");
-      ConfirmationDialog::alert(desc, this);
-    } else if (commit_local == commit_remote) {
-      desc += tr("Local and remote match. No update required.");
-      ConfirmationDialog::alert(desc, this);
-    } else {
-      if (QFileInfo::exists("/data/OPKR_Updates.txt")) {
-        QFileInfo fileInfo;
-        fileInfo.setFile("/data/OPKR_Updates.txt");
-        const std::string txt = util::read_file("/data/OPKR_Updates.txt");
-        if (UpdateInfoDialog::confirm(desc + "\n" + QString::fromStdString(txt), this)) {
-          if (ConfirmationDialog::confirm(tr("Device will be updated and rebooted. Do you want to proceed?"), this)) {std::system("/data/openpilot/selfdrive/assets/addon/script/gitpull.sh");}
-        }
-      } else {
-        QString cmd1 = "wget https://raw.githubusercontent.com/openpilotkr/openpilot/"+QString::fromStdString(params.get("GitBranch"))+"/OPKR_Updates.txt -O /data/OPKR_Updates.txt";
-        QProcess::execute(cmd1);
-        QTimer::singleShot(2000, []() {});
-        if (QFileInfo::exists("/data/OPKR_Updates.txt")) {
-          QFileInfo fileInfo;
-          fileInfo.setFile("/data/OPKR_Updates.txt");
-          const std::string txt = util::read_file("/data/OPKR_Updates.txt");
-          if (UpdateInfoDialog::confirm(desc + "\n" + QString::fromStdString(txt), this)) {
-            if (ConfirmationDialog::confirm(tr("Device will be updated and rebooted. Do you want to proceed?"), this)) {std::system("/data/openpilot/selfdrive/assets/addon/script/gitpull.sh");}
-          }
-        }
+  connect(updateBtn, &ButtonControl::clicked, this, [this]() {
+    git_busy = true;
+    updateBtn->setEnabled(false);
+    const QString title = tr("Check for Updates");
+    GitProgressDialog::run(this, title, {"check"},
+                          [this](bool success, const QByteArray &output, const QString &error, bool visible) {
+      const QStringList lines = QString::fromUtf8(output).split('\n');
+      git_busy = false;
+      if (!success || lines.size() < 4) {
+        updateBtn->setEnabled(true);
+        if (visible) ConfirmationDialog::alert(tr("failed to fetch update") + "\n" + error, this);
+        return;
       }
-    }
-  });
+      params.put("GitCommitRemote", lines[2].toStdString());
+      params.put("LastUpdateTime", QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss").toStdString());
+      updateLabels();
+      if (!visible) return;
 
+      const QString summary = tr("LOCAL: %1  REMOTE: %2%3%4 ").arg(lines[1].left(10), lines[2].left(10), "", "");
+      if (lines[1] == lines[2]) {
+        ConfirmationDialog::alert(summary + "\n" + tr("Local and remote match. No update required."), this);
+        return;
+      }
+      const QString notes = lines.mid(3).join('\n').trimmed();
+      if ((!notes.isEmpty() && !UpdateInfoDialog::confirm(summary + "\n" + notes.toHtmlEscaped(), this)) ||
+          !ConfirmationDialog::confirm(summary + "\n" + tr("Device will be updated and rebooted. Do you want to proceed?"), this)) {
+        return;
+      }
+
+      git_busy = true;
+      updateBtn->setEnabled(false);
+      GitProgressDialog::run(this, tr("Installing update"), {"update", GitProgressDialog::target(), lines[0], lines[1], lines[2]},
+                             [this](bool applied, const QByteArray &, const QString &detail, bool visible) {
+        git_busy = false;
+        updateLabels();
+        if (!applied && visible) ConfirmationDialog::alert(tr("Could not install the update.") + "\n" + detail, this);
+      });
+    });
+  });
 
   auto uninstallBtn = new ButtonControl(tr("Uninstall %1").arg(getBrand()), tr("UNINSTALL"));
   connect(uninstallBtn, &ButtonControl::clicked, [&]() {
@@ -368,11 +364,13 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
 
   addItem(uninstallBtn);
   fs_watch = new QFileSystemWatcher(this);
+  const auto update_time = QString::fromStdString(params.getParamPath("LastUpdateTime"));
+  if (QFileInfo::exists(update_time)) fs_watch->addPath(update_time);
   QObject::connect(fs_watch, &QFileSystemWatcher::fileChanged, [=](const QString path) {
     if (path.contains("UpdateFailedCount") && std::atoi(params.get("UpdateFailedCount").c_str()) > 0) {
       lastUpdateLbl->setText(tr("failed to fetch update"));
       updateBtn->setText(tr("CHECK"));
-      updateBtn->setEnabled(true);
+      updateBtn->setEnabled(!git_busy);
     } else if (path.contains("LastUpdateTime")) {
       updateLabels();
     }
@@ -393,8 +391,8 @@ void SoftwarePanel::updateLabels() {
   versionLbl->setText("OPKR");
   lastUpdateLbl->setText(lastUpdate);
   updateBtn->setText(tr("CHECK"));
-  updateBtn->setEnabled(true);
-  gitRemoteLbl->setText(QString::fromStdString(params.get("GitRemote").substr(19)));
+  updateBtn->setEnabled(!git_busy);
+  gitRemoteLbl->setText(QString::fromStdString(params.get("GitRemote")).mid(19));
   gitBranchLbl->setText(QString::fromStdString(params.get("GitBranch")));
   gitCommitLbl->setText(QString::fromStdString(params.get("GitCommit")).left(10));
   osVersionLbl->setText(QString::fromStdString(Hardware::get_os_version()).trimmed());

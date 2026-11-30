@@ -205,6 +205,19 @@ function launch {
   ln -sfn $(pwd) /data/pythonpath
   export PYTHONPATH="$PWD:$PWD/pyextra"
 
+  # Skip the build only for the same clean revision that built successfully.
+  if [ -f /data/opkr_compiling ]; then
+    rm -f "$BASEDIR/prebuilt"
+  elif [ -f "$BASEDIR/prebuilt" ]; then
+    if ! head=$(git -C "$BASEDIR" rev-parse HEAD) ||
+       [ "$(cat "$BASEDIR/prebuilt")" != "$head" ] ||
+       [ "$(cat /data/params/d/PutPrebuiltOn 2>/dev/null)" != 1 ] ||
+       ! changes=$(git -C "$BASEDIR" status --porcelain --untracked-files=normal) ||
+       [ -n "$changes" ]; then
+      rm -f "$BASEDIR/prebuilt"
+    fi
+  fi
+
   # hardware specific init
   if [ -f /EON ]; then
     two_init

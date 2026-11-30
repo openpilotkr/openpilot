@@ -102,8 +102,29 @@ def build(spinner: Spinner, dirty: bool = False, show_build_file: bool = False) 
     f.unlink()
 
 
+def clean_revision():
+  try:
+    status = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=BASEDIR)
+    if not status:
+      return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=BASEDIR).strip()
+  except (OSError, subprocess.CalledProcessError):
+    pass
+  return None
+
+
 if __name__ == "__main__" and not PREBUILT:
+  revision = clean_revision()
   show_build_file = prepare_build_spinner()
   with Spinner() as spinner:
     spinner.update_progress(0, 100)
     build(spinner, is_dirty(), show_build_file=show_build_file)
+  Path("/data/opkr_compiling").unlink(missing_ok=True)
+
+  # A later reboot may reuse this build only while the checkout still matches.
+  flag = Path("/data/params/d/PutPrebuiltOn")
+  if revision is not None and revision == clean_revision() and (not flag.is_file() or flag.read_text().strip() == "1"):
+    marker = Path(BASEDIR) / "prebuilt"
+    try:
+      marker.write_bytes(revision + b"\n")
+    except OSError:
+      cloudlog.exception("could not record prebuilt revision")

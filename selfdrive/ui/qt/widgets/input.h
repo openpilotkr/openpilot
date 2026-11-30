@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include <QDialog>
 #include <QLabel>
 #include <QLineEdit>
@@ -90,15 +92,36 @@ public:
   static bool confirm(const QString &prompt_text, QWidget *parent);
 };
 
-// Git Pull Cancel
+class QProgressBar;
+
+class GitProgressDialog : public QDialogBase {
+  Q_OBJECT
+
+public:
+  using Completion = std::function<void(bool, const QByteArray &, const QString &, bool)>;
+  static void run(QWidget *parent, const QString &title, const QStringList &args, Completion completion);
+  static QString target();
+
+  void reject() override;
+
+private:
+  GitProgressDialog(const QString &title, QWidget *parent);
+  void readProgress(const QByteArray &data);
+  QLabel *stage;
+  QLabel *detail;
+  QProgressBar *progress;
+  QByteArray pending;
+  QString errorDetail;
+};
+
+// Git Pull Restore
 class GitPullCancel : public QDialogBase {
   Q_OBJECT
 
 public:
-  explicit GitPullCancel(const QString &confirm_text,
-                            const QString &cancel_text, QWidget* parent);
-  static bool confirm(QWidget *parent);
+  static QString select(const QStringList &commits, QWidget *parent);
 
 private:
-  Params params;
+  GitPullCancel(const QStringList &commits, QWidget *parent);
+  QString selection;
 };

@@ -3,6 +3,9 @@
 #include <QPushButton>
 #include <QButtonGroup>
 #include <QProcess>
+#include <QProgressBar>
+#include <QPointer>
+#include <QRegularExpression>
 
 #include "selfdrive/hardware/hw.h"
 #include "selfdrive/ui/qt/util.h"
@@ -408,68 +411,141 @@ bool UpdateInfoDialog::confirm(const QString &prompt_text, QWidget *parent) {
   return d.exec();
 }
 
-// Git Pull Cancel
+GitProgressDialog::GitProgressDialog(const QString &title, QWidget *parent) : QDialogBase(parent) {
+  setWindowModality(Qt::WindowModal);
+  setWindowFlag(Qt::WindowCloseButtonHint, false);
+  auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(120, 80, 120, 80);
+  layout->addStretch();
+  auto *heading = new QLabel(title, this);
+  heading->setStyleSheet("font-size: 65px; font-weight: bold;");
+  layout->addWidget(heading);
+  stage = new QLabel(tr("Preparing Git operation…"), this);
+  stage->setStyleSheet("font-size: 48px;");
+  layout->addWidget(stage);
+  progress = new QProgressBar(this);
+  progress->setRange(0, 0);
+  progress->setMinimumHeight(45);
+  layout->addWidget(progress);
+  detail = new QLabel(this);
+  detail->setTextFormat(Qt::PlainText);
+  detail->setWordWrap(true);
+  detail->setStyleSheet("font-size: 36px;");
+  layout->addWidget(detail);
+  layout->addStretch();
+}
 
-GitPullCancel::GitPullCancel(const QString &confirm_text, const QString &cancel_text,
-                               QWidget *parent) : QDialogBase(parent) {
-  QStringList commit_list = QString::fromStdString(params.get("GitCommits")).split("\n");
-  QFrame *container = new QFrame(this);
-  container->setStyleSheet("QFrame { background-color: #1B1B1B; }");
-  QVBoxLayout *main_layout = new QVBoxLayout(container);
-  main_layout->setContentsMargins(32, 32, 32, 32);
+void GitProgressDialog::reject() {
+  if (parentWidget() && !parentWidget()->isVisible()) QDialogBase::reject();
+}
 
-  QLabel *title = new QLabel(tr("Select a commit you want to go back and then press Ok to apply"), this);
+QString GitProgressDialog::target() {
+  return Hardware::EON() ? "c2" : "any";
+}
+
+void GitProgressDialog::readProgress(const QByteArray &data) {
+  pending += data;
+  pending.replace('\r', '\n');
+  int newline;
+  while ((newline = pending.indexOf('\n')) >= 0) {
+    const QString line = QString::fromLocal8Bit(pending.left(newline)).trimmed();
+    pending.remove(0, newline + 1);
+    if (line.isEmpty()) continue;
+    if (line.startsWith("OPKR_GIT_")) {
+      progress->setRange(0, 0);
+      detail->clear();
+      errorDetail.clear();
+      if (line == "OPKR_GIT_FETCH") stage->setText(tr("Connecting to Git and downloading…"));
+      else if (line == "OPKR_GIT_VALIDATE") stage->setText(tr("Verifying the Git revision…"));
+      else if (line == "OPKR_GIT_APPLY") stage->setText(tr("Applying changes…"));
+      else if (line == "OPKR_GIT_FORCE") stage->setText(tr("Checkout failed. Overwriting with the remote branch…"));
+      else if (line == "OPKR_GIT_REBOOT") stage->setText(tr("Rebooting the device…"));
+      else if (line == "OPKR_GIT_INCOMPATIBLE") errorDetail = tr("This branch does not have a verified C2 build target.");
+      else if (line == "OPKR_GIT_STALE") errorDetail = tr("The Git revision changed. Reload and try again.");
+      continue;
+    }
+    detail->setText(line.right(240));
+    if (line.contains("fatal:", Qt::CaseInsensitive) || line.contains("error:", Qt::CaseInsensitive) ||
+        (errorDetail.isEmpty() && !line.contains('%'))) {
+      errorDetail = line.right(300);
+    }
+    static const QRegularExpression percent("(\\d{1,3})%");
+    const auto match = percent.match(line);
+    if (match.hasMatch()) {
+      progress->setRange(0, 100);
+      progress->setValue(qBound(0, match.captured(1).toInt(), 100));
+    }
+  }
+}
+
+void GitProgressDialog::run(QWidget *parent, const QString &title, const QStringList &args, Completion completion) {
+  static QPointer<GitProgressDialog> active;
+  if (active) {
+    completion(false, {}, tr("Another Git operation is running."), parent->isVisible());
+    return;
+  }
+  auto *dialog = new GitProgressDialog(title, parent);
+  active = dialog;
+  auto *process = new QProcess(dialog);
+  connect(process, &QProcess::readyReadStandardError, dialog, [dialog, process]() {
+    dialog->readProgress(process->readAllStandardError());
+  });
+  const auto finish = [dialog, process, completion](bool success, const QString &processError) {
+    process->disconnect(dialog);
+    dialog->readProgress(process->readAllStandardError() + '\n');
+    const bool visible = dialog->isVisible() && dialog->parentWidget()->isVisible();
+    const QString error = processError.isEmpty() ? dialog->errorDetail : processError;
+    const QByteArray output = process->readAllStandardOutput();
+    dialog->hide();
+    active.clear();
+    dialog->deleteLater();
+    completion(success, output, error, visible);
+  };
+  connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), dialog,
+          [finish](int code, QProcess::ExitStatus status) { finish(code == 0 && status == QProcess::NormalExit, {}); });
+  connect(process, &QProcess::errorOccurred, dialog, [process, finish](QProcess::ProcessError error) {
+    if (error == QProcess::FailedToStart) finish(false, process->errorString());
+  });
+  setMainWindow(dialog);
+  process->start("/usr/bin/bash", QStringList{"/data/openpilot/selfdrive/assets/addon/script/git_ui.sh"} + args);
+}
+
+GitPullCancel::GitPullCancel(const QStringList &commits, QWidget *parent) : QDialogBase(parent) {
+  auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(60, 60, 60, 60);
+  auto *title = new QLabel(tr("Select a commit you want to go back and then press Ok to apply"), this);
   title->setStyleSheet("font-size: 50px; font-weight: bold; color: #AEFF82;");
-  main_layout->addWidget(title, 0, Qt::AlignTop);
-
-  QListWidget *listWidget = new QListWidget();
-  for (QString contents : commit_list) {
-    listWidget->addItem(contents);
+  layout->addWidget(title);
+  auto *list = new QListWidget;
+  list->setStyleSheet("font-size: 45px; color: #FFFFFF;");
+  for (const auto &entry : commits) {
+    const QString hash = entry.section(',', 0, 0);
+    auto *item = new QListWidgetItem(hash.left(10) + entry.mid(hash.size()), list);
+    item->setData(Qt::UserRole, hash);
   }
-  listWidget->setStyleSheet("font-size: 45px; font-weight: light; color: #FFFFFF;");
-  main_layout->addWidget(new ScrollView(listWidget, this), 1);
+  layout->addWidget(new ScrollView(list, this), 1);
 
-  // Ok + Cancel buttons
-  QHBoxLayout *btn_layout = new QHBoxLayout();
-  btn_layout->setSpacing(30);
-  main_layout->addLayout(btn_layout);
-
-  if (confirm_text.length()) {
-    QPushButton* confirm_btn = new QPushButton(confirm_text);
-    btn_layout->addWidget(confirm_btn);
-    QObject::connect(confirm_btn, &QPushButton::clicked, [=]() {
-      int num = listWidget->currentRow();
-      if (num != -1) {
-        QString str = listWidget->currentItem()->text();
-        QStringList hash = str.split(",");
-        if (ConfirmationDialog::confirm(tr("This will run below command: git reset --hard ") + hash[0], this)) {
-          QString cmd0 = "git reset --hard " + hash[0];
-          QProcess::execute("pkill -f thermald");
-          QProcess::execute("rm -f /data/openpilot/prebuilt");
-          QProcess::execute("touch /data/opkr_compiling");
-          QProcess::execute("git clean -d -f -f");
-          QProcess::execute(cmd0);
-          QProcess::execute("reboot");
-        }
-      } else {
-        ConfirmationDialog::alert(tr("No selection."), this);
-      }
-    });
-  }
-
-  if (cancel_text.length()) {
-    QPushButton* cancel_btn = new QPushButton(cancel_text);
-    btn_layout->addWidget(cancel_btn);
-    QObject::connect(cancel_btn, &QPushButton::clicked, this, &GitPullCancel::reject);
-  }
-
-  QVBoxLayout *outer_layout = new QVBoxLayout(this);
-  outer_layout->setContentsMargins(30, 30, 30, 30);
-  outer_layout->addWidget(container);
+  auto *buttons = new QHBoxLayout;
+  layout->addLayout(buttons);
+  auto *ok = new QPushButton(tr("Ok"), this);
+  auto *cancel = new QPushButton(tr("Cancel"), this);
+  buttons->addWidget(ok);
+  buttons->addWidget(cancel);
+  ok->setEnabled(false);
+  connect(list, &QListWidget::currentItemChanged, this, [ok](QListWidgetItem *item) { ok->setEnabled(item != nullptr); });
+  connect(ok, &QPushButton::clicked, this, [this, list]() {
+    const auto *item = list->currentItem();
+    if (!item) return;
+    const QString hash = item->data(Qt::UserRole).toString();
+    if (ConfirmationDialog::confirm(tr("This will run below command: git reset --hard ") + hash.left(10), this)) {
+      selection = hash;
+      accept();
+    }
+  });
+  connect(cancel, &QPushButton::clicked, this, &GitPullCancel::reject);
 }
 
-bool GitPullCancel::confirm(QWidget *parent) {
-  auto d = GitPullCancel(tr("Ok"), tr("Cancel"), parent);
-  return d.exec();
+QString GitPullCancel::select(const QStringList &commits, QWidget *parent) {
+  GitPullCancel dialog(commits, parent);
+  return dialog.exec() == QDialog::Accepted ? dialog.selection : QString();
 }
-

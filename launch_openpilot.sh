@@ -1,24 +1,13 @@
 #!/usr/bin/bash
 
-# prebuilt recreate
-if [ -f "/data/opkr_compiling" ]; then
-    rm -f /data/opkr_compiling
-    rm -f /data/openpilot/prebuilt
-else
-    if [ -f "/data/params/d/PutPrebuiltOn" ]; then
-        PREBUILT_CHECK=$(cat /data/params/d/PutPrebuiltOn)
-        if [[ "$PREBUILT_CHECK" == "1" && ! -f "/data/openpilot/prebuilt" ]]; then
-            touch /data/openpilot/prebuilt
-        fi
-    fi
-fi
-
 ALIAS_CHECK=$(/usr/bin/grep gitpull /system/comma/home/.bash_profile)
 # GET_PROP1=$(getprop persist.sys.locale)
 # GET_PROP2=$(getprop persist.sys.local)
 GET_PROP_ATZ=$(getprop persist.sys.timezone)
+GET_PROP_STZ="Asia/Seoul"
 if [ -f "/data/params/d/OPKRTimeZone" ]; then
     GET_PROP_STZ=$(cat /data/params/d/OPKRTimeZone)
+    GET_PROP_STZ="${GET_PROP_STZ:-Asia/Seoul}"
 fi
 
 if [ "$ALIAS_CHECK" == "" ]; then
@@ -35,7 +24,7 @@ fi
 #     setprop persist.sys.local ko-KR
 # fi
 if [ "$GET_PROP_STZ" != "" ] && [ "$GET_PROP_ATZ" != "$GET_PROP_STZ" ]; then
-    setprop persist.sys.timezone $GET_PROP_STZ
+    setprop persist.sys.timezone "$GET_PROP_STZ"
 fi
 
 if [ ! -f "/system/fonts/KaiGenGothicKR-Normal.ttf" ]; then
