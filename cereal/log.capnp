@@ -1757,6 +1757,7 @@ struct LiveNaviData {
   roadLimitSpeed @29 :Int32;
   isHighway @30 :Bool;
   isTunnel @31 :Bool;
+  speedBumpDistance @32 :Float32;  # Independent of the camera distance when both are present.
 
   mapValid @8 :Bool;
   mapEnable @9 :Int32;

@@ -1,17 +1,19 @@
 #include <sys/time.h>
 #include <sys/resource.h>
 
-#include <android/log.h>
 #include <log/logger.h>
 #include <log/logprint.h>
 
 #include "cereal/messaging/messaging.h"
 #include "selfdrive/common/util.h"
+#include "selfdrive/common/timing.h"
 #include "selfdrive/common/params.h"
 
+#include <algorithm>
+#include <memory>
 #include <string>
 #include <cmath>
-#include <chrono>
+#include <cassert>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -71,12 +73,15 @@ static bool is_inavi_camera(int sign) {
 
 struct InaviAlert {
   int camera = 0;
-  int road_sign = 0;
-  int distance = 0;
+  float distance = 0;
   int limit = 0;
+  float bump_distance = 0;
+
+  bool active() const { return camera != 0 || bump_distance > 0; }
 };
 
 static InaviAlert parse_inavi_alert(const char *message) {
+  InaviAlert alert;
   int sign = 0, distance = 0, limit = 0, section_time, consumed = 0;
   long long event_id;
   if (std::sscanf(message, "v1 primary=%5d,%6d,%4d,%6d,%11lld%n",
@@ -87,10 +92,11 @@ static InaviAlert parse_inavi_alert(const char *message) {
     // The in-app distance formatter uses meters and divides by 1000 for km.
     if (is_inavi_camera(sign) && distance > 0 && distance <= 50000 &&
         limit >= 20 && limit <= 150) {
-      return {sign, 0, distance, limit};
-    }
-    if (sign == 107 && distance > 0 && distance <= 1000) {
-      return {0, sign, distance, 0};
+      alert.camera = sign;
+      alert.distance = distance;
+      alert.limit = limit;
+    } else if (sign == 107 && distance > 0 && distance <= 1000) {
+      alert.bump_distance = distance;
     }
   } else {
     if (std::strncmp(message, "v1 ", 3) != 0) return {};
@@ -101,9 +107,18 @@ static InaviAlert parse_inavi_alert(const char *message) {
   if (std::sscanf(message + consumed, " secondary=%5d,%6d%n", &sign, &distance, &secondary_end) == 2 &&
       (message[consumed + secondary_end] == '\0' || message[consumed + secondary_end] == '\n') &&
       sign == 107 && distance > 0 && distance <= 1000) {
-    return {0, sign, distance, 0};
+    alert.bump_distance = alert.bump_distance > 0 ? std::min(alert.bump_distance, float(distance)) : distance;
   }
-  return {};
+  return alert;
+}
+
+static void advance_inavi_distances(InaviAlert &alert, float speed, uint64_t previous, uint64_t now, uint64_t projection_end) {
+  const uint64_t end = std::min(now, projection_end);
+  if (end <= previous) return;
+  const float travelled = speed * (end - previous) * 1e-9;
+  // Only a new guide sample can tell us that the alert was passed or cancelled.
+  if (alert.distance > 0) alert.distance = std::max(1.0f, alert.distance - travelled);
+  if (alert.bump_distance > 0) alert.bump_distance = std::max(1.0f, alert.bump_distance - travelled);
 }
 
 static bool is_inavi_process(int pid) {
@@ -111,6 +126,35 @@ static bool is_inavi_process(int pid) {
   std::ifstream cmdline("/proc/" + std::to_string(pid) + "/cmdline");
   std::string name;
   return std::getline(cmdline, name, '\0') && name == "com.thinkware.inaviair";
+}
+
+static float inavi_travel_speed(const SubMaster &sm, uint64_t now) {
+  const auto fresh = [&sm, now](const char *service, uint64_t max_age) {
+    const auto received = sm.rcv_time(service);
+    return received > 0 && received <= now && now - received <= max_age && sm.valid(service);
+  };
+  float speed = 0;
+  if (fresh("carState", 250000000ULL)) {
+    auto car = sm["carState"].getCarState();
+    speed = car.getCanValid() ? car.getVEgo() : 0;
+  } else if (fresh("deviceState", 2000000000ULL) && !sm["deviceState"].getDeviceState().getStarted() &&
+             fresh("gpsLocationExternal", 1500000000ULL)) {
+    const auto gps = sm["gpsLocationExternal"].getGpsLocationExternal();
+    if (gps.getFlags() & 1) speed = gps.getSpeed();
+  }
+  return std::isfinite(speed) && speed >= 0 && speed <= 100 ? speed : 0;
+}
+
+static void publish_inavi(PubMaster &pm, const InaviAlert &alert, uint64_t timestamp) {
+  MessageBuilder msg;
+  auto data = msg.initEvent().initLiveNaviData();
+  data.setSpeedLimit(alert.limit);
+  data.setSafetySignCam(alert.camera);
+  data.setSafetySign(alert.bump_distance > 0 ? 107 : 0);
+  data.setSafetyDistance(alert.camera ? alert.distance : alert.bump_distance);
+  data.setSpeedBumpDistance(alert.bump_distance);
+  data.setTs(timestamp);
+  pm.send("liveNaviData", msg);
 }
 
 int main() {
@@ -129,7 +173,14 @@ int main() {
   ExitHandler do_exit;
   PubMaster pm({"liveNaviData"});
   LiveNaviDataResult res;
-  auto last_inavi_update = std::chrono::steady_clock::time_point{};
+  constexpr uint64_t inavi_freshness_ns = 3000000000ULL;
+  constexpr uint64_t inavi_projection_ns = 750000000ULL;
+  std::unique_ptr<SubMaster> motion;
+  if (naviSel == 2) {
+    motion.reset(new SubMaster({"carState", "deviceState", "gpsLocationExternal"}));
+  }
+  InaviAlert inavi_alert;
+  uint64_t inavi_log_ns = 0, inavi_sample_ns = 0, inavi_tick_ns = 0;
 
   log_time last_log_time = {};
   logger_list *logger_list = android_logger_list_alloc(ANDROID_LOG_RDONLY | ANDROID_LOG_NONBLOCK, 0, 0);
@@ -152,6 +203,7 @@ int main() {
    // struct logger *kernel_logger = android_logger_open(logger_list, (log_id_t)5); // LOG_ID_KERNEL
    // assert(kernel_logger);
 
+    bool inavi_received = false;
     while (!do_exit) {
       log_msg log_msg;
       int err = android_logger_list_read(logger_list, &log_msg);
@@ -162,6 +214,23 @@ int main() {
       if (err < 0) continue;
       last_log_time.tv_sec = entry.tv_sec;
       last_log_time.tv_nsec = entry.tv_nsec;
+
+      if (motion) {
+        if (std::strcmp(entry.tag, "OPKR_INAVI_PROBE") != 0) continue;
+        timespec wall_time;
+        clock_gettime(CLOCK_REALTIME, &wall_time);
+        const uint64_t wall_ns = wall_time.tv_sec * 1000000000ULL + wall_time.tv_nsec;
+        const uint64_t log_ns = entry.tv_sec * 1000000000ULL + entry.tv_nsec;
+        if (log_ns == inavi_log_ns || log_ns > wall_ns ||
+            wall_ns - log_ns >= inavi_freshness_ns || !is_inavi_process(entry.pid)) continue;
+
+        inavi_alert = parse_inavi_alert(entry.message);
+        inavi_log_ns = log_ns;
+        inavi_tick_ns = nanos_since_boot();
+        inavi_sample_ns = inavi_tick_ns - std::min(inavi_tick_ns, wall_ns - log_ns);
+        inavi_received = true;
+        continue;
+      }
 
       tv_nsec2 = entry.tv_nsec / 1000000;
       tv_nsec =  entry.tv_sec * 1000ULL + long(tv_nsec2); // per 1000 = 1s
@@ -258,19 +327,6 @@ int main() {
           res.waze_AlertId = 0;
           res.waze_AlertType = "";
           res.waze_AlertDistance = 0;
-        }
-      }
-      else if (naviSel == 2) {
-        const auto age = std::time(nullptr) - entry.tv_sec;
-        if (std::strcmp(entry.tag, "OPKR_INAVI_PROBE") == 0 && age >= 0 && age <= 3 &&
-            is_inavi_process(entry.pid)) {
-          const auto alert = parse_inavi_alert(entry.message);
-          res.safetySignCam = alert.camera;
-          res.safetySign = alert.road_sign;
-          res.safetyDistance = alert.distance;
-          res.speedLimit = alert.limit;
-          res.tv_sec = entry.tv_sec;
-          last_inavi_update = std::chrono::steady_clock::now() - std::chrono::seconds(age);
         }
       }
       else if( strcmp( entry.tag, "opkrspddist" ) == 0 )
@@ -455,21 +511,24 @@ int main() {
       pm.send("liveNaviData", msg);
     }
 
-    if (naviSel == 2 && (res.safetySignCam != 0 || res.safetySign != 0) &&
-        std::chrono::steady_clock::now() - last_inavi_update > std::chrono::seconds(3)) {
-      res.safetySign = 0;
-      res.safetyDistance = 0;
-      res.speedLimit = 0;
-      res.safetySignCam = 0;
-      res.tv_sec = std::time(nullptr);
-      MessageBuilder cleared;
-      cleared.initEvent().initLiveNaviData().setTs(res.tv_sec);
-      pm.send("liveNaviData", cleared);
+    if (motion) {
+      motion->update(0);
+      const uint64_t now = nanos_since_boot();
+      if (inavi_alert.active() && now - inavi_sample_ns >= inavi_freshness_ns) {
+        inavi_alert = {};
+        inavi_received = true;
+      }
+      if (inavi_alert.active() && !inavi_received) {
+        advance_inavi_distances(inavi_alert, inavi_travel_speed(*motion, now),
+                                inavi_tick_ns, now, inavi_sample_ns + inavi_projection_ns);
+      }
+      if (inavi_received || inavi_alert.active()) publish_inavi(pm, inavi_alert, inavi_log_ns / 1000000000ULL);
+      inavi_tick_ns = now;
     }
 
     android_logger_list_free(logger_list);
     logger_list = NULL;
-    util::sleep_for(500);
+    util::sleep_for(motion ? 50 : 500);
   }
 
   if (logger_list) {
