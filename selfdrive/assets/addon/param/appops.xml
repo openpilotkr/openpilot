@@ -187,17 +187,4 @@
 <op n="60" ns="WRITE_EXTERNAL_STORAGE" dm="0" t="1635674182615" pu="0" ac="1" />
 </uid>
 </pkg>
-<pkg n="com.waze">
-<uid n="10027" p="false">
-<op n="0" ns="COARSE_LOCATION" dm="0" />
-<op n="2" ns="GPS" dm="0" t="1635777675016" d="29080" ac="7" />
-<op n="11" ns="POST_NOTIFICATION" dm="0" t="1635674275180" pu="0" ac="8" />
-<op n="24" ns="SYSTEM_ALERT_WINDOW" m="0" />
-<op n="40" ns="WAKE_LOCK" dm="0" t="1635777644629" d="2" ac="4" />
-<op n="41" ns="MONITOR_LOCATION" dm="0" t="1635777675013" d="29083" ac="7" />
-<op n="42" ns="MONITOR_HIGH_POWER_LOCATION" dm="0" t="1635777675013" d="29083" ac="7" />
-<op n="59" ns="READ_EXTERNAL_STORAGE" dm="0" t="1635777645661" pu="0" ac="12" />
-<op n="60" ns="WRITE_EXTERNAL_STORAGE" dm="0" t="1635777645661" pu="0" ac="12" />
-</uid>
-</pkg>
 </app-ops>

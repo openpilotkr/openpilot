@@ -131,9 +131,6 @@ def update_apks(show_spinner=False, prepare_inavi=False):
       if app == "com.mixplorer":
         appops_set("com.mixplorer", "SU", "allow")
         pm_grant("com.mixplorer", "android.permission.READ_EXTERNAL_STORAGE")
-      if app == "com.waze":
-        pm_grant("com.waze", "android.permission.ACCESS_FINE_LOCATION")
-        pm_grant("com.waze", "android.permission.SYSTEM_ALERT_WINDOW")
       if app == "com.google.android.inputmethod.korean":
         pm_grant("com.google.android.inputmethod.korean", "android.permission.BIND_INPUT_METHOD")
         system("am start com.google.android.inputmethod.korean/com.google.android.apps.inputmethod.libs.framework.core.LauncherActivity")
