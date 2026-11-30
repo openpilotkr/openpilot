@@ -534,7 +534,10 @@ static void update_status(UIState *s) {
 
   //opkr navi on boot
   if (!s->scene.navi_on_boot && (s->sm->frame - s->scene.started_frame > 5*UI_FREQ)) {
-    if (params.getBool("OpkrRunNaviOnBoot") && params.getBool("ControlsReady") && (params.get("CarParams").size() > 0) && s->scene.deviceState.getConnectName() != "---") {
+    const bool navi_available = s->scene.navi_select == 2 ||
+                                (s->scene.navi_select == 3 && s->scene.deviceState.getConnectName() != "---");
+    if (params.getBool("OpkrRunNaviOnBoot") && params.getBool("ControlsReady") &&
+        !params.get("CarParams").empty() && navi_available) {
       s->scene.navi_on_boot = true;
       s->scene.map_is_running = true;
       s->scene.map_on_top = true;

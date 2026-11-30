@@ -69,23 +69,41 @@ static bool is_inavi_camera(int sign) {
   }
 }
 
-static bool parse_inavi_camera(const char *message, int &sign, int &distance, int &limit) {
-  int section_time, consumed = 0;
+struct InaviAlert {
+  int camera = 0;
+  int road_sign = 0;
+  int distance = 0;
+  int limit = 0;
+};
+
+static InaviAlert parse_inavi_alert(const char *message) {
+  int sign = 0, distance = 0, limit = 0, section_time, consumed = 0;
   long long event_id;
   if (std::sscanf(message, "v1 primary=%5d,%6d,%4d,%6d,%11lld%n",
-                  &sign, &distance, &limit, &section_time, &event_id, &consumed) != 5) {
-    return false;
+                  &sign, &distance, &limit, &section_time, &event_id, &consumed) == 5) {
+    const char end = message[consumed];
+    if (end != '\0' && end != ' ' && end != '\n') return {};
+
+    // The in-app distance formatter uses meters and divides by 1000 for km.
+    if (is_inavi_camera(sign) && distance > 0 && distance <= 50000 &&
+        limit >= 20 && limit <= 150) {
+      return {sign, 0, distance, limit};
+    }
+    if (sign == 107 && distance > 0 && distance <= 1000) {
+      return {0, sign, distance, 0};
+    }
+  } else {
+    if (std::strncmp(message, "v1 ", 3) != 0) return {};
+    consumed = 3;
   }
 
-  const char *suffix = message + consumed;
-  if (*suffix != '\0' && *suffix != ' ' &&
-      *suffix != '\n') {
-    return false;
+  int secondary_end = 0;
+  if (std::sscanf(message + consumed, " secondary=%5d,%6d%n", &sign, &distance, &secondary_end) == 2 &&
+      (message[consumed + secondary_end] == '\0' || message[consumed + secondary_end] == '\n') &&
+      sign == 107 && distance > 0 && distance <= 1000) {
+    return {0, sign, distance, 0};
   }
-
-  // The in-app distance formatter uses meters and divides by 1000 for km.
-  return is_inavi_camera(sign) && distance > 0 && distance <= 50000 &&
-         limit >= 20 && limit <= 150;
+  return {};
 }
 
 static bool is_inavi_process(int pid) {
@@ -246,11 +264,11 @@ int main() {
         const auto age = std::time(nullptr) - entry.tv_sec;
         if (std::strcmp(entry.tag, "OPKR_INAVI_PROBE") == 0 && age >= 0 && age <= 3 &&
             is_inavi_process(entry.pid)) {
-          int sign = 0, distance = 0, limit = 0;
-          const bool active = parse_inavi_camera(entry.message, sign, distance, limit);
-          res.safetySignCam = active ? sign : 0;
-          res.safetyDistance = active ? distance : 0;
-          res.speedLimit = active ? limit : 0;
+          const auto alert = parse_inavi_alert(entry.message);
+          res.safetySignCam = alert.camera;
+          res.safetySign = alert.road_sign;
+          res.safetyDistance = alert.distance;
+          res.speedLimit = alert.limit;
           res.tv_sec = entry.tv_sec;
           last_inavi_update = std::chrono::steady_clock::now() - std::chrono::seconds(age);
         }
@@ -437,8 +455,9 @@ int main() {
       pm.send("liveNaviData", msg);
     }
 
-    if (naviSel == 2 && res.safetySignCam != 0 &&
+    if (naviSel == 2 && (res.safetySignCam != 0 || res.safetySign != 0) &&
         std::chrono::steady_clock::now() - last_inavi_update > std::chrono::seconds(3)) {
+      res.safetySign = 0;
       res.safetyDistance = 0;
       res.speedLimit = 0;
       res.safetySignCam = 0;
