@@ -1376,9 +1376,16 @@ static void draw_safetysign(UIState *s) {
   char safetyDist[32];
   int safety_speed = s->scene.limitSpeedCamera;
   float safety_dist = s->scene.limitSpeedCameraDist;
-  float maxspeed = round(s->scene.controls_state.getVCruise());
-  //int safety_speed = s->scene.liveNaviData.opkrspeedlimit;
-  //float safety_dist = s->scene.liveNaviData.opkrspeedlimitdist;
+  const bool inavi_preview = s->is_OpenpilotViewEnabled && !s->scene.ignition && s->scene.navi_select == 2;
+  if (inavi_preview) {
+    // The driving-camera preview does not need a valid controlsState.
+    const auto received = s->sm->rcv_frame("liveNaviData");
+    const auto &navi = s->scene.liveNaviData;
+    const bool fresh_camera = received > 0 && s->sm->frame - received <= 3 * UI_FREQ &&
+                              navi.opkrspeedsign != 0 && navi.opkrspeedlimitdist > 0;
+    safety_speed = fresh_camera ? navi.opkrspeedlimit : 0;
+    safety_dist = fresh_camera ? navi.opkrspeedlimitdist : 0;
+  }
   int sl_opacity = 0;
   if (s->scene.sl_decel_off) {
     sl_opacity = 3;
@@ -1389,7 +1396,7 @@ static void draw_safetysign(UIState *s) {
   }
 
   snprintf(safetySpeed, sizeof(safetySpeed), "%d", safety_speed);
-  if (maxspeed != 255.0) {
+  if (safety_dist != 0) {
     if (s->scene.is_metric) {
       if (safety_dist < 1000) {
         snprintf(safetyDist, sizeof(safetyDist), "%.0fm", safety_dist);
@@ -1409,7 +1416,7 @@ static void draw_safetysign(UIState *s) {
     }
   }
 
-  if (safety_speed > 21) {
+  if (safety_speed > 21 || (inavi_preview && safety_speed >= 20)) {
     nvgTextAlign(s->vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
     if (s->scene.speedlimit_signtype) {
       ui_fill_rect(s->vg, rect_si, COLOR_WHITE_ALPHA(200/sl_opacity), 16.);
@@ -1443,7 +1450,7 @@ static void draw_safetysign(UIState *s) {
     }
 
     // waze safety type img
-    if (s->scene.liveNaviData.wazealertid == 1) {
+    if (inavi_preview || s->scene.liveNaviData.wazealertid == 1) {
       ui_draw_image(s, {s_center_x - diameter3/2 + 212, s_center_y - diameter3/2, diameter3, diameter3}, "speed_cam", 1.0f);
     } else if (s->scene.liveNaviData.wazealertid == 2) {
       ui_draw_image(s, {s_center_x - diameter3/2 + 212, s_center_y - diameter3/2, diameter3, diameter3}, "police_car", 1.0f);
