@@ -1,5 +1,6 @@
 """Prepare the bundled iNavi Air on C2 before the first drive."""
 
+import errno
 import os
 from pathlib import Path
 import re
@@ -50,8 +51,16 @@ REQUIRED_PERMISSIONS = (
 def android(command, *args, timeout=8):
   env = os.environ.copy()
   env.pop("LD_LIBRARY_PATH", None)
-  return subprocess.run(["/system/bin/" + command, *args], env=env, timeout=timeout,
-                        encoding="utf-8", errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+  argv = ["/system/bin/" + command, *args]
+  options = dict(env=env, timeout=timeout, encoding="utf-8", errors="replace",
+                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+  try:
+    return subprocess.run(argv, **options)
+  except OSError as error:
+    if error.errno != errno.ENOEXEC:
+      raise
+    # Some NEOS Android command wrappers (including appops) have no shebang.
+    return subprocess.run(["/system/bin/sh", *argv], **options)
 
 
 def data_present():

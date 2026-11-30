@@ -39,7 +39,7 @@ def manager_init() -> None:
   params.clear_all(ParamKeyType.CLEAR_ON_MANAGER_START)
 
   default_params: List[Tuple[str, Union[str, bytes]]] = [
-    ("CompletedTrainingVersion", "0"),
+    ("CompletedTrainingVersion", training_version if EON else "0"),
     ("HasAcceptedTerms", "0"),
     ("OpenpilotEnabledToggle", "1"),
     ("IsMetric", "1"),
@@ -257,6 +257,10 @@ def manager_init() -> None:
   for k, v in default_params:
     if params.get(k) is None:
       params.put(k, v)
+
+  # Finish setup on C2s initialized with the old first-boot placeholder.
+  if EON and params.get("CompletedTrainingVersion") == b"0":
+    params.put("CompletedTrainingVersion", training_version)
 
   # is this dashcam?
   if os.getenv("PASSIVE") is not None:
