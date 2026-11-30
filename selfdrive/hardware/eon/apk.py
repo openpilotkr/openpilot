@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+import re
 import subprocess
 import glob
 import hashlib
@@ -12,6 +14,13 @@ from common.spinner import Spinner
 import time
 
 android_packages = ("com.android.carrierconfig", "com.opkr.maphack", "com.mixplorer", "com.thinkware.inaviair", "com.waze", "com.google.android.inputmethod.korean", "com.gmd.hidesoftkeys", "com.android.chrome",)
+
+INAVI_PACKAGE = "com.thinkware.inaviair"
+INAVI_ACTIVITY = INAVI_PACKAGE + "/com.thinkware.inaviair.UIActivity"
+INAVI_SETUP_PENDING = Path("/data/inavi_setup_pending")
+INAVI_POINT_DATA = Path("/sdcard/Android/data") / INAVI_PACKAGE / "files/inaviair/mapdata/point"
+INAVI_SETUP_TIMEOUT = 60
+
 
 def get_installed_apks():
   dat = subprocess.check_output(["pm", "list", "packages", "-f"], encoding='utf8').strip().split("\n")
@@ -86,9 +95,58 @@ def migrate_gmd_navigation_button():
     cloudlog.warning("Could not migrate GMD navigation button: %s", err)
 
 
+def inavi_safety_data_present():
+  try:
+    return all((INAVI_POINT_DATA / name).stat().st_size > 0
+               for name in ("newguidepoint.mdc", "camera_exc.txt"))
+  except OSError:
+    return False
+
+
+def prepare_inavi_safety_data(spinner):
+  # The marker survives the intermediate reboots made by the APK installer.
+  if not INAVI_SETUP_PENDING.is_file():
+    return
+
+  try:
+    if inavi_safety_data_present():
+      INAVI_SETUP_PENDING.unlink()
+      return
+
+    connectivity = subprocess.check_output(["/system/bin/dumpsys", "connectivity"],
+                                           encoding="utf-8", timeout=5)
+    if not re.search(r"^Active default network:\s*\d+\s*$", connectivity, re.MULTILINE):
+      cloudlog.info("iNavi initial safety download deferred until the C2 is online")
+      return
+
+    spinner.update("iNavi: opening initial setup and safety data download")
+    time.sleep(1)
+    # The spinner must yield the screen to any mandatory first-launch app dialogs.
+    spinner.close()
+    subprocess.run(["pm", "enable", INAVI_PACKAGE], check=True, timeout=5,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    launch = subprocess.check_output(["am", "start", "-n", INAVI_ACTIVITY],
+                                     stderr=subprocess.STDOUT, encoding="utf-8", timeout=10)
+    if "Error:" in launch or "Exception" in launch:
+      cloudlog.warning("iNavi initial launch failed: %s", launch.strip())
+      return
+
+    deadline = time.monotonic() + INAVI_SETUP_TIMEOUT
+    while time.monotonic() < deadline:
+      if inavi_safety_data_present():
+        INAVI_SETUP_PENDING.unlink()
+        cloudlog.info("iNavi initial safety data files are present")
+        return
+      time.sleep(1)
+
+    cloudlog.warning("iNavi initial download pending; continuing C2 startup")
+  except (OSError, subprocess.SubprocessError) as error:
+    cloudlog.warning("Could not prepare iNavi safety data: %s", error)
+
+
 # *** external functions ***
 
-def update_apks(show_spinner=False):
+def update_apks(show_spinner=False, prepare_inavi=False):
   # install apks
   installed = get_installed_apks()
   inavi_ready = False
@@ -119,9 +177,14 @@ def update_apks(show_spinner=False):
       cloudlog.info("installing %s" % app)
 
       success = install_apk(apk_path)
-      if app == "com.thinkware.inaviair" and not success:
+      if app == INAVI_PACKAGE and not success:
         cloudlog.warning("iNavi installation failed; keeping the existing navigation apps")
         continue
+      if app == INAVI_PACKAGE and installed[app] is None:
+        try:
+          INAVI_SETUP_PENDING.touch()
+        except OSError as error:
+          cloudlog.warning("Could not save pending iNavi setup: %s", error)
       if not success:
         cloudlog.info("needing to uninstall %s" % app)
         system("pm uninstall %s" % app)
@@ -161,7 +224,7 @@ def update_apks(show_spinner=False):
 
       assert success
 
-    if app == "com.thinkware.inaviair":
+    if app == INAVI_PACKAGE:
       pm_grant(app, "android.permission.ACCESS_FINE_LOCATION")
       inavi_ready = True
 
@@ -172,6 +235,8 @@ def update_apks(show_spinner=False):
     system("pm uninstall com.mnsoft.mappyobn")
 
   if spinner is not None:
+    if inavi_ready and prepare_inavi:
+      prepare_inavi_safety_data(spinner)
     spinner.close()
   return inavi_ready
 

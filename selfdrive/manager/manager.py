@@ -35,6 +35,7 @@ def manager_init() -> None:
   # subprocess.call("./bootlog", cwd=os.path.join(BASEDIR, "selfdrive/loggerd"))
 
   params = Params()
+  was_onroad = EON and params.get_bool("IsOnroad")
   params.clear_all(ParamKeyType.CLEAR_ON_MANAGER_START)
 
   default_params: List[Tuple[str, Union[str, bytes]]] = [
@@ -265,7 +266,8 @@ def manager_init() -> None:
     raise Exception("Passive must be set to continue")
 
   if EON:
-    inavi_ready = update_apks(show_spinner=True)
+    use_inavi = params.get("OPKRNaviSelect") in (b"1", b"2")
+    inavi_ready = update_apks(show_spinner=True, prepare_inavi=use_inavi and not was_onroad)
     if inavi_ready and params.get("OPKRNaviSelect") == b"1":
       params.put("OPKRNaviSelect", "2")
   # Create folders needed for msgq
