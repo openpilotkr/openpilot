@@ -175,6 +175,9 @@ int main() {
   LiveNaviDataResult res;
   constexpr uint64_t inavi_freshness_ns = 3000000000ULL;
   constexpr uint64_t inavi_projection_ns = 750000000ULL;
+  constexpr int inavi_log_poll_ms = 200;
+  constexpr int inavi_distance_update_ms = 50;
+  uint64_t next_inavi_log_poll = 0;
   std::unique_ptr<SubMaster> motion;
   if (naviSel == 2) {
     motion.reset(new SubMaster({"carState", "deviceState", "gpsLocationExternal"}));
@@ -186,14 +189,16 @@ int main() {
   logger_list *logger_list = android_logger_list_alloc(ANDROID_LOG_RDONLY | ANDROID_LOG_NONBLOCK, 0, 0);
 
   while (!do_exit) {
-    // setup android logging
-    if (!logger_list) {
-      logger_list = android_logger_list_alloc_time(ANDROID_LOG_RDONLY | ANDROID_LOG_NONBLOCK, last_log_time, 0);
+    const uint64_t loop_time = nanos_since_boot();
+    if (!motion || loop_time >= next_inavi_log_poll) {
+      if (!logger_list) {
+        logger_list = android_logger_list_alloc_time(ANDROID_LOG_RDONLY | ANDROID_LOG_NONBLOCK, last_log_time, 0);
+      }
+      assert(logger_list);
+      struct logger *main_logger = android_logger_open(logger_list, LOG_ID_MAIN);
+      assert(main_logger);
+      next_inavi_log_poll = loop_time + inavi_log_poll_ms * 1000000ULL;
     }
-    assert(logger_list);
-
-    struct logger *main_logger = android_logger_open(logger_list, LOG_ID_MAIN);
-    assert(main_logger);
    // struct logger *radio_logger = android_logger_open(logger_list, LOG_ID_RADIO);
    // assert(radio_logger);
    // struct logger *system_logger = android_logger_open(logger_list, LOG_ID_SYSTEM);
@@ -204,7 +209,7 @@ int main() {
    // assert(kernel_logger);
 
     bool inavi_received = false;
-    while (!do_exit) {
+    while (logger_list && !do_exit) {
       log_msg log_msg;
       int err = android_logger_list_read(logger_list, &log_msg);
       if (err <= 0) break;
@@ -526,9 +531,19 @@ int main() {
       inavi_tick_ns = now;
     }
 
-    android_logger_list_free(logger_list);
-    logger_list = NULL;
-    util::sleep_for(motion ? 50 : 500);
+    if (logger_list) {
+      android_logger_list_free(logger_list);
+      logger_list = nullptr;
+    }
+    int sleep_ms = 500;
+    if (motion) {
+      const uint64_t now = nanos_since_boot();
+      const bool projecting = inavi_alert.active() && now - inavi_sample_ns < inavi_projection_ns;
+      const uint64_t until_poll_ns = next_inavi_log_poll > now ? next_inavi_log_poll - now : 0;
+      const int until_poll_ms = (until_poll_ns + 999999ULL) / 1000000ULL;
+      sleep_ms = projecting ? std::min(inavi_distance_update_ms, until_poll_ms) : until_poll_ms;
+    }
+    util::sleep_for(sleep_ms);
   }
 
   if (logger_list) {
