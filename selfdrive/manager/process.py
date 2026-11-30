@@ -4,7 +4,7 @@ import signal
 import struct
 import time
 import subprocess
-from typing import Optional, List, ValuesView
+from typing import Collection, Optional, List, ValuesView
 from abc import ABC, abstractmethod
 from multiprocessing import Process
 
@@ -284,7 +284,8 @@ class DaemonProcess(ManagerProcess):
     pass
 
 
-def ensure_running(procs: ValuesView[ManagerProcess], started: bool, driverview: bool=False, not_run: Optional[List[str]]=None) -> None:
+def ensure_running(procs: ValuesView[ManagerProcess], started: bool, driverview: bool=False,
+                   not_run: Optional[List[str]]=None, *, offroad_processes: Collection[str]=()) -> None:
   if not_run is None:
     not_run = []
 
@@ -297,7 +298,7 @@ def ensure_running(procs: ValuesView[ManagerProcess], started: bool, driverview:
       p.start()
     elif p.driverview and driverview:
       p.start()
-    elif started:
+    elif started or p.name in offroad_processes:
       p.start()
     else:
       p.stop(block=False)
