@@ -2,10 +2,12 @@
 
 #include <unistd.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 
 #include "selfdrive/common/util.h"
 #include "selfdrive/common/watchdog.h"
@@ -617,51 +619,55 @@ static void update_status(UIState *s) {
     s->scene.nDebugUi3 = params.getBool("DebugUi3");
     s->scene.forceGearD = params.getBool("JustDoGearD");
     s->scene.nOpkrBlindSpotDetect = params.getBool("OpkrBlindSpotDetect");
-    s->scene.laneless_mode = std::stoi(params.get("LanelessMode"));
-    s->scene.recording_count = std::stoi(params.get("RecordingCount"));
-    s->scene.recording_quality = std::stoi(params.get("RecordingQuality"));
+    s->scene.laneless_mode = params.getInt("LanelessMode", 2);
+    s->scene.recording_count = params.getInt("RecordingCount", 200);
+    s->scene.recording_quality = params.getInt("RecordingQuality", 1);
     s->scene.monitoring_mode = params.getBool("OpkrMonitoringMode");
-    s->scene.brightness = std::stoi(params.get("OpkrUIBrightness"));
-    s->scene.nVolumeBoost = std::stoi(params.get("OpkrUIVolumeBoost"));
-    s->scene.autoScreenOff = std::stoi(params.get("OpkrAutoScreenOff"));
-    s->scene.brightness_off = std::stoi(params.get("OpkrUIBrightnessOff"));
-    s->scene.cameraOffset = std::stoi(params.get("CameraOffsetAdj"));
-    s->scene.pathOffset = std::stoi(params.get("PathOffsetAdj"));
-    s->scene.pidKp = std::stoi(params.get("PidKp"));
-    s->scene.pidKi = std::stoi(params.get("PidKi"));
-    s->scene.pidKd = std::stoi(params.get("PidKd"));
-    s->scene.pidKf = std::stoi(params.get("PidKf"));
-    s->scene.torqueKp = std::stoi(params.get("TorqueKp"));
-    s->scene.torqueKf = std::stoi(params.get("TorqueKf"));
-    s->scene.torqueKi = std::stoi(params.get("TorqueKi"));
-    s->scene.torqueFriction = std::stoi(params.get("TorqueFriction"));
-    s->scene.torqueMaxLatAccel = std::stoi(params.get("TorqueMaxLatAccel"));
-    s->scene.indiInnerLoopGain = std::stoi(params.get("InnerLoopGain"));
-    s->scene.indiOuterLoopGain = std::stoi(params.get("OuterLoopGain"));
-    s->scene.indiTimeConstant = std::stoi(params.get("TimeConstant"));
-    s->scene.indiActuatorEffectiveness = std::stoi(params.get("ActuatorEffectiveness"));
-    s->scene.lqrScale = std::stoi(params.get("Scale"));
-    s->scene.lqrKi = std::stoi(params.get("LqrKi"));
-    s->scene.lqrDcGain = std::stoi(params.get("DcGain"));
-    s->scene.navi_select = std::stoi(params.get("OPKRNaviSelect"));
-    s->scene.radar_long_helper = std::stoi(params.get("RadarLongHelper"));
+    s->scene.brightness = params.getInt("OpkrUIBrightness", 0);
+    s->scene.nVolumeBoost = params.getInt("OpkrUIVolumeBoost", 0);
+    s->scene.autoScreenOff = params.getInt("OpkrAutoScreenOff", -2);
+    s->scene.brightness_off = params.getInt("OpkrUIBrightnessOff", 10);
+    s->scene.cameraOffset = params.getInt("CameraOffsetAdj", 60);
+    s->scene.pathOffset = params.getInt("PathOffsetAdj", 0);
+    s->scene.pidKp = params.getInt("PidKp", 25);
+    s->scene.pidKi = params.getInt("PidKi", 40);
+    s->scene.pidKd = params.getInt("PidKd", 150);
+    s->scene.pidKf = params.getInt("PidKf", 7);
+    s->scene.torqueKp = params.getInt("TorqueKp", 10);
+    s->scene.torqueKf = params.getInt("TorqueKf", 10);
+    s->scene.torqueKi = params.getInt("TorqueKi", 1);
+    s->scene.torqueFriction = params.getInt("TorqueFriction", 65);
+    s->scene.torqueMaxLatAccel = params.getInt("TorqueMaxLatAccel", 27);
+    s->scene.indiInnerLoopGain = params.getInt("InnerLoopGain", 35);
+    s->scene.indiOuterLoopGain = params.getInt("OuterLoopGain", 20);
+    s->scene.indiTimeConstant = params.getInt("TimeConstant", 14);
+    s->scene.indiActuatorEffectiveness = params.getInt("ActuatorEffectiveness", 20);
+    s->scene.lqrScale = params.getInt("Scale", 1500);
+    s->scene.lqrKi = params.getInt("LqrKi", 16);
+    s->scene.lqrDcGain = params.getInt("DcGain", 265);
+    s->scene.navi_select = params.getInt("OPKRNaviSelect", Hardware::EON() ? 2 : 0);
+    s->scene.radar_long_helper = params.getInt("RadarLongHelper", 2);
     s->scene.live_tune_panel_enable = params.getBool("OpkrLiveTunePanelEnable");
-    s->scene.top_text_view = std::stoi(params.get("TopTextView"));
-    s->scene.max_animated_rpm = std::stoi(params.get("AnimatedRPMMax"));
+    s->scene.top_text_view = params.getInt("TopTextView", 0);
+    s->scene.max_animated_rpm = params.getInt("AnimatedRPMMax", 3600);
     s->scene.show_error = params.getBool("ShowError");
     s->scene.speedlimit_signtype = params.getBool("OpkrSpeedLimitSignType");
     s->scene.sl_decel_off = params.getBool("SpeedLimitDecelOff");
-    s->scene.osm_enabled = params.getBool("OSMEnable") || params.getBool("OSMSpeedLimitEnable") || std::stoi(params.get("CurvDecelOption")) == 1 || std::stoi(params.get("CurvDecelOption")) == 3;
+    const int curve_decel = params.getInt("CurvDecelOption", 2);
+    s->scene.osm_enabled = params.getBool("OSMEnable") || params.getBool("OSMSpeedLimitEnable") ||
+                           curve_decel == 1 || curve_decel == 3;
     s->scene.animated_rpm = params.getBool("AnimatedRPM");
     s->scene.stop_line = params.getBool("ShowStopLine");
-    s->scene.lateralControlMethod = std::stoi(params.get("LateralControlMethod"));
-    s->scene.do_not_disturb_mode = std::stoi(params.get("DoNotDisturbMode"));
+    s->scene.lateralControlMethod = params.getInt("LateralControlMethod", 3);
+    s->scene.do_not_disturb_mode = params.getInt("DoNotDisturbMode", 0);
     s->scene.depart_chime_at_resume = params.getBool("DepartChimeAtResume");
     s->scene.OPKR_Debug = params.getBool("OPKRDebug");
-    s->scene.steer_max = std::stoi(params.get("SteerMaxAdj"));
+    s->scene.steer_max = params.getInt("SteerMaxAdj", 384);
 
     if (s->scene.autoScreenOff > 0) {
-      s->scene.nTime = s->scene.autoScreenOff * 60 * UI_FREQ;
+      constexpr int frames_per_minute = 60 * UI_FREQ;
+      const int minutes = std::min(s->scene.autoScreenOff, std::numeric_limits<int>::max() / frames_per_minute);
+      s->scene.nTime = minutes * frames_per_minute;
     } else if (s->scene.autoScreenOff == 0) {
       s->scene.nTime = 30 * UI_FREQ;
     } else if (s->scene.autoScreenOff == -1) {
@@ -671,7 +677,7 @@ static void update_status(UIState *s) {
     } else {
       s->scene.nTime = -1;
     }
-    s->scene.comma_stock_ui = std::stoi(params.get("CommaStockUI"));
+    s->scene.comma_stock_ui = params.getInt("CommaStockUI", 0);
     s->scene.opkr_livetune_ui = params.getBool("OpkrLiveTunePanelEnable");
     s->scene.batt_less = params.getBool("OpkrBattLess");
     s->scene.read_params_once = true;

@@ -3,7 +3,11 @@
 #include <dirent.h>
 #include <sys/file.h>
 
+#include <cerrno>
+#include <cctype>
 #include <csignal>
+#include <cstdlib>
+#include <limits>
 #include <unordered_map>
 
 #include "selfdrive/common/swaglog.h"
@@ -482,6 +486,29 @@ std::string Params::get(const std::string &key, bool block) {
     std::signal(SIGTERM, prev_handler_sigterm);
     return value;
   }
+}
+
+int Params::getInt(const std::string &key, int fallback) {
+  const std::string value = get(key);
+  if (value.empty()) {
+    return fallback;
+  }
+
+  char *end = nullptr;
+  errno = 0;
+  const long parsed = std::strtol(value.c_str(), &end, 10);
+  const bool valid_number = errno != ERANGE && end != value.c_str() &&
+                            parsed >= std::numeric_limits<int>::min() &&
+                            parsed <= std::numeric_limits<int>::max();
+  const char *limit = value.c_str() + value.size();
+  while (end != limit && std::isspace(static_cast<unsigned char>(*end))) {
+    ++end;
+  }
+  if (!valid_number || end != limit) {
+    LOGW("Invalid integer parameter %s, using default %d", key.c_str(), fallback);
+    return fallback;
+  }
+  return static_cast<int>(parsed);
 }
 
 std::map<std::string, std::string> Params::readAll() {

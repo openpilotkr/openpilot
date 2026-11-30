@@ -87,10 +87,10 @@ void MainWindow::openSettings() {
 
 void MainWindow::closeSettings() {
   if (QUIState::ui_state.scene.brightness_off == 100) {
-    QUIState::ui_state.scene.brightness_off = std::stoi(Params().get("OpkrUIBrightnessOff"));
+    QUIState::ui_state.scene.brightness_off = Params().getInt("OpkrUIBrightnessOff", 10);
   }
   if (QUIState::ui_state.scene.do_not_disturb_mode == 0) {
-    QUIState::ui_state.scene.do_not_disturb_mode = std::stoi(Params().get("DoNotDisturbMode"));
+    QUIState::ui_state.scene.do_not_disturb_mode = Params().getInt("DoNotDisturbMode", 0);
   }
   main_layout->setCurrentWidget(homeWindow);
 

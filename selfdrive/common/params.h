@@ -27,6 +27,7 @@ public:
 
   // helpers for reading values
   std::string get(const std::string &key, bool block = false);
+  int getInt(const std::string &key, int fallback);
   inline bool getBool(const std::string &key) {
     return get(key) == "1";
   }
