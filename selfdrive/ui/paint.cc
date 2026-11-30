@@ -1450,7 +1450,7 @@ static void draw_safetysign(UIState *s) {
     }
 
     // waze safety type img
-    if (inavi_preview || s->scene.liveNaviData.wazealertid == 1) {
+    if (s->scene.liveNaviData.wazealertid == 1) {
       ui_draw_image(s, {s_center_x - diameter3/2 + 212, s_center_y - diameter3/2, diameter3, diameter3}, "speed_cam", 1.0f);
     } else if (s->scene.liveNaviData.wazealertid == 2) {
       ui_draw_image(s, {s_center_x - diameter3/2 + 212, s_center_y - diameter3/2, diameter3, diameter3}, "police_car", 1.0f);
