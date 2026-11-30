@@ -56,8 +56,6 @@ CLateralControlGroup::CLateralControlGroup() : CGroupWidget( tr("Lateral Control
     refresh();
   });
 
-  main_layout->addLayout(hlayout);
-
   FramePID( CreateBoxLayout(LAT_PID) );
   FrameINDI( CreateBoxLayout(LAT_INDI) );
   FrameLQR( CreateBoxLayout(LAT_LQR) );

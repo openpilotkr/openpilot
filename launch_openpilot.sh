@@ -1,8 +1,11 @@
 #!/usr/bin/bash
 
 ALIAS_CHECK=$(/usr/bin/grep gitpull /system/comma/home/.bash_profile)
-# GET_PROP1=$(getprop persist.sys.locale)
-# GET_PROP2=$(getprop persist.sys.local)
+# Set the Android default on an unconfigured C2 before manager creates LanguageSetting.
+if [ -f /EON ] && [ ! -s /data/params/d/LanguageSetting ] &&
+   [ "$(getprop persist.sys.locale)" != "ko-KR" ]; then
+    setprop persist.sys.locale ko-KR
+fi
 GET_PROP_ATZ=$(getprop persist.sys.timezone)
 GET_PROP_STZ="Asia/Seoul"
 if [ -f "/data/params/d/OPKRTimeZone" ]; then
@@ -17,12 +20,6 @@ if [ "$ALIAS_CHECK" == "" ]; then
     mount -o remount,r /system
 fi
 
-# if [ "$GET_PROP1" != "ko-KR" ]; then
-#     setprop persist.sys.locale ko-KR
-# fi
-# if [ "$GET_PROP2" != "ko-KR" ]; then
-#     setprop persist.sys.local ko-KR
-# fi
 if [ "$GET_PROP_STZ" != "" ] && [ "$GET_PROP_ATZ" != "$GET_PROP_STZ" ]; then
     setprop persist.sys.timezone "$GET_PROP_STZ"
 fi

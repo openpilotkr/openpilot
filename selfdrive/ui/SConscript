@@ -58,7 +58,8 @@ qt_env.Program("qt/text", ["qt/text.cc"], LIBS=qt_libs)
 if arch == "aarch64":
   # Build this before the rest of openpilot on C2.
   spinner_libs = [common] + qt_env["LIBS"] + ["gui", "utils", "ui", "log"]
-  qt_env.Program("qt/spinner", ["qt/spinner.cc", "qt/qt_window.cc"], LIBS=spinner_libs)
+  spinner_window = qt_env.Object("qt/spinner_qt_window", "qt/qt_window.cc")
+  qt_env.Program("qt/spinner", ["qt/spinner.cc", spinner_window], LIBS=spinner_libs)
 else:
   qt_env.Program("qt/spinner", ["qt/spinner.cc"], LIBS=qt_libs)
 

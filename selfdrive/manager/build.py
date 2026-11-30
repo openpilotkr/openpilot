@@ -31,7 +31,7 @@ def prepare_build_spinner() -> bool:
     return False
 
   # The bundled C2 spinner predates the file-detail protocol.
-  env = os.environ.copy()
+  env = dict(os.environ, PWD=BASEDIR)
   env.pop("SCONS_PROGRESS", None)
   with Spinner(use_bundled=True) as spinner:
     spinner.update("Preparing build display...")
@@ -39,7 +39,7 @@ def prepare_build_spinner() -> bool:
 
 
 def build(spinner: Spinner, dirty: bool = False, show_build_file: bool = False) -> None:
-  env = os.environ.copy()
+  env = dict(os.environ, PWD=BASEDIR)
   env['SCONS_PROGRESS'] = "1"
   scons = subprocess.Popen(scons_command(), cwd=BASEDIR, env=env, stderr=subprocess.PIPE)
   assert scons.stderr is not None

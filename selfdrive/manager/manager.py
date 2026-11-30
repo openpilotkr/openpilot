@@ -231,7 +231,7 @@ def manager_init() -> None:
     ("OSMOfflineUse", "0"),
     ("StopAtStopSign", "0"),
     ("VarCruiseSpeedFactor", "10"),
-    ("LanguageSetting", "main_en"),
+    ("LanguageSetting", "main_ko" if EON else "main_en"),
     ("OPKRSpeedBump", "0"),
     ("OPKREarlyStop", "1"),
     ("DoNotDisturbMode", "0"),
