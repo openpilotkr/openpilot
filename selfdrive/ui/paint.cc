@@ -781,12 +781,25 @@ static void ui_draw_vision_speed(UIState *s) {
   }
 }
 
+static cereal::NaviSafetySupplement::Reader offline_navi_safety(const UIState *s) {
+  if (s->scene.navi_select == 2) {
+    const auto received = s->sm->rcv_time("naviSafetySupplement");
+    if (received != 0 && nanos_since_boot() - received < 1000000000ULL &&
+        s->sm->valid("naviSafetySupplement")) {
+      return (*s->sm)["naviSafetySupplement"].getNaviSafetySupplement();
+    }
+  }
+  return {};
+}
+
 static void ui_draw_vision_event(UIState *s) {
   const int viz_event_w = 220;
   const int viz_event_x = s->fb_w - (viz_event_w + bdr_s);
   const int viz_event_y = bdr_s;
 
-  if ((s->scene.liveNaviData.opkrroadsign == 107 || s->scene.liveNaviData.opkrspeedsign == 124 || s->scene.liveENaviData.eopkrsafetysign == 22) && s->scene.comma_stock_ui != 1) {
+  if ((s->scene.liveNaviData.opkrroadsign == 107 || s->scene.liveNaviData.opkrspeedsign == 124 ||
+       s->scene.liveENaviData.eopkrsafetysign == 22 || offline_navi_safety(s).getSpeedBumpDistance() > 0) &&
+      s->scene.comma_stock_ui != 1) {
     ui_draw_image(s, {s->fb_w/2 - 500/2, s->fb_h/2 - 450/2, 500, 450}, "speed_bump", 0.35f);
   }
 
@@ -1386,6 +1399,12 @@ static void draw_safetysign(UIState *s) {
     safety_speed = fresh_camera ? navi.opkrspeedlimit : 0;
     safety_dist = fresh_camera ? navi.opkrspeedlimitdist : 0;
   }
+  const auto offline = offline_navi_safety(s);
+  const bool offline_camera = (safety_speed < 20 || safety_dist <= 0) && offline.getCameraDistance() > 0;
+  if (offline_camera) {
+    safety_speed = offline.getCameraSpeedLimit();
+    safety_dist = offline.getCameraDistance();
+  }
   int sl_opacity = 0;
   if (s->scene.sl_decel_off) {
     sl_opacity = 3;
@@ -1416,7 +1435,7 @@ static void draw_safetysign(UIState *s) {
     }
   }
 
-  if (safety_speed > 21 || (inavi_preview && safety_speed >= 20)) {
+  if (safety_speed > 21 || ((inavi_preview || offline_camera) && safety_speed >= 20)) {
     nvgTextAlign(s->vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
     if (s->scene.speedlimit_signtype) {
       ui_fill_rect(s->vg, rect_si, COLOR_WHITE_ALPHA(200/sl_opacity), 16.);

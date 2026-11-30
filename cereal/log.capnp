@@ -1744,6 +1744,12 @@ struct LiveParametersData {
   roll @14 :Float32;
 }
 
+struct NaviSafetySupplement {
+  cameraSpeedLimit @0 :UInt16;
+  cameraDistance @1 :Float32;
+  speedBumpDistance @2 :Float32;
+}
+
 struct LiveNaviData {
   speedLimit @0 :Int32;
   safetyDistance @1 :Float32;
@@ -2016,6 +2022,7 @@ struct Event {
     liveNaviData @91 :LiveNaviData;
     liveMapData @92: LiveMapData;
     liveENaviData @93: LiveENaviData;
+    naviSafetySupplement @94 :NaviSafetySupplement;
 
     # navigation
     navInstruction @82 :NavInstruction;

@@ -92,4 +92,9 @@ if EnableExternalNavi:
     PythonProcess("navid", "selfdrive.navi.navi_external", persistent=True),
   ]
 
+if EON:
+  procs += [
+    PythonProcess("navi_safety", "selfdrive.navi.navi_safety", persistent=True),
+  ]
+
 managed_processes = {p.name: p for p in procs}
