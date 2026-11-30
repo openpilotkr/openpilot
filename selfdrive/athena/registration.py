@@ -10,7 +10,7 @@ from common.params import Params
 from common.spinner import Spinner
 from common.basedir import PERSIST
 from selfdrive.controls.lib.alertmanager import set_offroad_alert
-from selfdrive.hardware import HARDWARE
+from selfdrive.hardware import EON, HARDWARE
 from selfdrive.swaglog import cloudlog
 
 
@@ -24,6 +24,8 @@ def is_registered_device() -> bool:
 
 def register(show_spinner=False) -> str:
   params = Params()
+  if EON:
+    set_offroad_alert("Offroad_UnofficialHardware", False)
   params.put("SubscriberInfo", HARDWARE.get_subscriber_info())
 
   IMEI = params.get("IMEI", encoding='utf8')
@@ -96,7 +98,8 @@ def register(show_spinner=False) -> str:
 
   if dongle_id:
     params.put("DongleId", dongle_id)
-    set_offroad_alert("Offroad_UnofficialHardware", dongle_id == UNREGISTERED_DONGLE_ID)
+    if not EON:
+      set_offroad_alert("Offroad_UnofficialHardware", dongle_id == UNREGISTERED_DONGLE_ID)
   return dongle_id
 
 
