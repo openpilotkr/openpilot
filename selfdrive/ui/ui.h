@@ -419,7 +419,7 @@ typedef struct UIScene {
 } UIScene;
 
 enum class HudPreview {
-  None, All, RoadLimit, Camera, Section, CameraWithoutLimit, Bump, Signals, Disconnected,
+  None, All, RoadLimit, Camera, Section, Bump, Signals, Disconnected,
   WheelEngaged, WheelStandby, Buttons, MapButtons, AutoHold, GearPark, GearReverse, GearNeutral,
   GearDrive, GearManual, GearBrake, GearUnknown,
 };

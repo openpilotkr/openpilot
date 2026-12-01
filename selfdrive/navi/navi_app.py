@@ -12,6 +12,7 @@ import time
 DISCOVERY_PORTS = (7705, 17705, 17706)
 TCP_PORT = 7712
 GUIDANCE_TIMEOUT = 4.0
+CONTROL_GUIDANCE_TIMEOUT = 2.0
 SIGNAL_TIMEOUT = 3.0
 IDLE_TIMEOUT = 12.0
 MAX_LINE = 2 * 1024 * 1024  # Same limit as the C4 bridge, including route/image packets.
@@ -48,7 +49,7 @@ def safety(data):
     kind = number(data.get(prefix + "Type"), 0, 1000)
     distance = positive(data.get(prefix + "Dist"), 50000)
     limit = int(positive(data.get(prefix + "SpeedLimit"), 150))
-    if kind in CAMERA_TYPES and distance:
+    if kind in CAMERA_TYPES and distance and limit:
       cameras.append((distance, limit, kind in (2, 3, 4)))
     if kind == 22 and 0 < distance <= 1000:
       bumps.append(distance)
@@ -57,7 +58,7 @@ def safety(data):
     block_limit = int(positive(data.get(prefix + "BlockSpeed"), 150))
     if block in (1, 2, 3) and block_distance and block_limit:
       cameras.append((block_distance, block_limit, True))
-  distance, limit, section = min(cameras, key=lambda camera: (camera[0], not camera[1]), default=(0, 0, False))
+  distance, limit, section = min(cameras, key=lambda camera: camera[0], default=(0, 0, False))
   return dict(cameraDistance=distance, cameraSpeedLimit=limit, sectionControl=section,
               bumpDistance=min(bumps, default=0), roadLimitSpeed=int(positive(data.get("nRoadLimitSpeed"), 150)))
 
@@ -123,6 +124,8 @@ class Session:
   def feed(self, payload, now):
     if not isinstance(payload, dict) or payload.get("source") not in SOURCES:
       return
+    if "simulation" in payload and type(payload["simulation"]) is not bool:
+      return
     source = SOURCES[payload["source"]]
     state = payload.get("navi_state")
     if isinstance(state, dict):
@@ -163,7 +166,7 @@ class Session:
             for direction, (color, end) in self.signal[3].items() if end is None or end > now]
 
 
-def snapshot(sessions, selected, now, allow_simulation):
+def snapshot(sessions, selected, now, allow_simulation, control_addresses=()):
   sources = [source for source in sessions if allow_simulation or not source.simulation]
   selected = max((source for source in sources if now - source.guidance_at <= GUIDANCE_TIMEOUT),
                  key=lambda source: (source.foreground, source.foreground_since if source.foreground else 0,
@@ -171,6 +174,8 @@ def snapshot(sessions, selected, now, allow_simulation):
   if selected is None:
     return None, {}
   result = dict(source=selected.source, simulation=selected.simulation, **selected.guidance)
+  result["speedControlAllowed"] = (selected.ip in control_addresses and not selected.simulation and
+                                   now - selected.guidance_at <= CONTROL_GUIDANCE_TIMEOUT)
   candidate = selected
   signals = candidate.live_signal(now)
   if not signals:
@@ -289,7 +294,7 @@ def serve(publish, settings, host="0.0.0.0", port=TCP_PORT):
           advertise(udp, targets, server.getsockname()[1], onroad)
           next_advertise, previous_targets = now + 2, targets
         if now >= next_publish:
-          selected, data = snapshot(sessions.values(), selected, now, allow_simulation)
+          selected, data = snapshot(sessions.values(), selected, now, allow_simulation, allowed if onroad else ())
           publish(data)
           next_publish = now + .25
     finally:
@@ -307,8 +312,9 @@ def main():
   def settings():
     offroad = params.get_bool("IsOffroad")
     # Allow simulated packets only with the explicitly enabled offroad camera preview.
-    return (params.get("ExternalDeviceIP", encoding="utf8"), not offroad,
-            offroad and params.get_bool("IsOpenpilotViewEnabled"))
+    preview = params.get_bool("IsOpenpilotViewEnabled")
+    driving = params.get_bool("IsOnroad") and not offroad and not preview
+    return params.get("ExternalDeviceIP", encoding="utf8"), driving, offroad and preview
 
   def publish(data):
     message = messaging.new_message("externalNavi")

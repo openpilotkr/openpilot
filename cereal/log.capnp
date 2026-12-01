@@ -1761,6 +1761,7 @@ struct ExternalNavi {
   signalSource @7 :Source;
   signalDistance @8 :Float32;
   signals @9 :List(Signal);
+  speedControlAllowed @10 :Bool;
 
   enum Source {
     unknown @0;

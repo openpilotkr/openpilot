@@ -1202,7 +1202,7 @@ void AutoScreenOff::refresh()
     label.setText(QString::fromStdString(params.get("OpkrAutoScreenOff")) + tr("min(s)"));
   }
 }
-ChargingMin::ChargingMin() : AbstractControl(tr("BAT MinCharging Value"), tr("Sets the minimum battery charge value."), "../assets/offroad/icon_shell.png") {
+ChargingMin::ChargingMin() : AbstractControl(tr("BAT MinCharging Value"), tr("When the C2 battery falls below this percentage, charging can resume. Use a value lower than the maximum charging threshold."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -1261,7 +1261,7 @@ void ChargingMin::refresh() {
   label.setText(QString::fromStdString(params.get("OpkrBatteryChargingMin")));
 }
 
-ChargingMax::ChargingMax() : AbstractControl(tr("BAT MaxCharging Value"), tr("Sets the maximum battery charge value."), "../assets/offroad/icon_shell.png") {
+ChargingMax::ChargingMax() : AbstractControl(tr("BAT MaxCharging Value"), tr("When the C2 battery reaches this percentage, charging stops. The minimum threshold determines when charging can resume."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -2870,7 +2870,7 @@ void PathOffset::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-SRBaseControl::SRBaseControl() : AbstractControl(tr("SteerRatio"), tr("Sets the SteerRatio default value."), "../assets/offroad/icon_shell.png") {
+SRBaseControl::SRBaseControl() : AbstractControl(tr("SteerRatio"), tr("Sets the baseline ratio between steering-wheel angle and front wheel angle used to calculate steering. Use a value suited to your vehicle."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -2968,7 +2968,7 @@ void SRBaseControl::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-SRMaxControl::SRMaxControl() : AbstractControl(tr("SteerRatioMax"), tr("Sets the SteerRatio maximum value."), "../assets/offroad/icon_shell.png") {
+SRMaxControl::SRMaxControl() : AbstractControl(tr("SteerRatioMax"), tr("Sets the upper steering ratio used by the variable steering ratio configuration. The base steering ratio is configured separately."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -3066,7 +3066,7 @@ void SRMaxControl::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-SteerActuatorDelay::SteerActuatorDelay() : AbstractControl(tr("SteerActuatorDelay"), tr("Adjust the SteerActuatorDelay value."), "../assets/offroad/icon_shell.png") {
+SteerActuatorDelay::SteerActuatorDelay() : AbstractControl(tr("SteerActuatorDelay"), tr("Sets the estimated time between a steering command and vehicle response. The lateral planner uses this delay to predict where the car will be when steering takes effect."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -3192,7 +3192,7 @@ void SteerActuatorDelay::refresh() {
 //   label.setText(QString::fromStdString(valuefs.toStdString()));
 // }
 
-SteerLimitTimer::SteerLimitTimer() : AbstractControl(tr("SteerLimitTimer"), tr("Adjust the SteerLimitTimer value."), "../assets/offroad/icon_shell.png") {
+SteerLimitTimer::SteerLimitTimer() : AbstractControl(tr("SteerLimitTimer"), tr("Sets how long steering can remain at its output limit before the controller reports sustained steering saturation."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -3255,7 +3255,7 @@ void SteerLimitTimer::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-TireStiffnessFactor::TireStiffnessFactor() : AbstractControl(tr("TireStiffnessFactor"), tr("Adjust the TireStiffnessFactor value."), "../assets/offroad/icon_shell.png") {
+TireStiffnessFactor::TireStiffnessFactor() : AbstractControl(tr("TireStiffnessFactor"), tr("Scales the tire cornering stiffness in the vehicle model. It changes how much steering the model predicts for a given turn."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -3708,7 +3708,7 @@ void SteerDeltaDown::refreshr() {
   labelr.setText(QString::fromStdString(params.get("SteerDeltaDownAdj")));
 }
 
-SteerThreshold::SteerThreshold() : AbstractControl(tr("SteerThreshold"), tr("Adjust the SteerThreshold value."), "../assets/offroad/icon_shell.png") {
+SteerThreshold::SteerThreshold() : AbstractControl(tr("SteerThreshold"), tr("Sets the driver steering torque needed to detect that you are taking over the wheel. A lower threshold detects lighter input."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -3839,7 +3839,7 @@ void LateralControl::refresh()
   label.setText( str );
 }
 
-PidKp::PidKp() : AbstractControl(tr("Kp"), tr("Adjust Kp"), "../assets/offroad/icon_shell.png") {
+PidKp::PidKp() : AbstractControl(tr("Kp"), tr("Sets the immediate correction for steering-angle error in PID mode. A larger value reacts more strongly to the current error."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -3902,7 +3902,7 @@ void PidKp::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-PidKi::PidKi() : AbstractControl(tr("Ki"), tr("Adjust Ki"), "../assets/offroad/icon_shell.png") {
+PidKi::PidKi() : AbstractControl(tr("Ki"), tr("Sets how strongly PID steering corrects error that persists over time. A larger value removes steady offset faster and can increase oscillation."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -3965,7 +3965,7 @@ void PidKi::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-PidKd::PidKd() : AbstractControl(tr("Kd"), tr("Adjust Kd"), "../assets/offroad/icon_shell.png") {
+PidKd::PidKd() : AbstractControl(tr("Kd"), tr("Sets how strongly PID steering reacts to the rate of change of angle error. More correction can damp quick changes and can amplify noisy measurements."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4028,7 +4028,7 @@ void PidKd::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-PidKf::PidKf() : AbstractControl(tr("Kf"), tr("Adjust Kf"), "../assets/offroad/icon_shell.png") {
+PidKf::PidKf() : AbstractControl(tr("Kf"), tr("Sets the feedforward contribution in PID steering. It applies steering based on the requested turn before angle error builds up."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4091,7 +4091,7 @@ void PidKf::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-OuterLoopGain::OuterLoopGain() : AbstractControl(tr("OuterLoopGain"), tr("Adjust OuterLoopGain"), "../assets/offroad/icon_shell.png") {
+OuterLoopGain::OuterLoopGain() : AbstractControl(tr("OuterLoopGain"), tr("Sets how strongly the outer INDI loop corrects steering-angle error when choosing a target steering rate."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4154,7 +4154,7 @@ void OuterLoopGain::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-InnerLoopGain::InnerLoopGain() : AbstractControl(tr("InnerLoopGain"), tr("Adjust InnerLoopGain"), "../assets/offroad/icon_shell.png") {
+InnerLoopGain::InnerLoopGain() : AbstractControl(tr("InnerLoopGain"), tr("Sets how strongly the inner INDI loop corrects the difference between requested and measured steering rate."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4217,7 +4217,7 @@ void InnerLoopGain::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-TimeConstant::TimeConstant() : AbstractControl(tr("TimeConstant"), tr("Adjust TimeConstant"), "../assets/offroad/icon_shell.png") {
+TimeConstant::TimeConstant() : AbstractControl(tr("TimeConstant"), tr("Sets the response time used to filter the INDI steering actuator model. A larger value makes the modeled response slower."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4280,7 +4280,7 @@ void TimeConstant::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-ActuatorEffectiveness::ActuatorEffectiveness() : AbstractControl(tr("ActuatorEffectiveness"), tr("Adjust ActuatorEffectiveness"), "../assets/offroad/icon_shell.png") {
+ActuatorEffectiveness::ActuatorEffectiveness() : AbstractControl(tr("ActuatorEffectiveness"), tr("Sets the estimated steering response to a given actuator command in INDI mode. The estimate affects how much output the controller requests."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4343,7 +4343,7 @@ void ActuatorEffectiveness::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-Scale::Scale() : AbstractControl(tr("Scale"), tr("Adjust Scale"), "../assets/offroad/icon_shell.png") {
+Scale::Scale() : AbstractControl(tr("Scale"), tr("Scales the output of the LQR steering controller. It changes the amount of actuator command used for a calculated correction."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4402,7 +4402,7 @@ void Scale::refresh() {
   label.setText(QString::fromStdString(params.get("Scale")));
 }
 
-LqrKi::LqrKi() : AbstractControl(tr("LqrKi"), tr("Adjust ki"), "../assets/offroad/icon_shell.png") {
+LqrKi::LqrKi() : AbstractControl(tr("LqrKi"), tr("Sets how strongly the LQR controller corrects steering error that accumulates over time."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4465,7 +4465,7 @@ void LqrKi::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-DcGain::DcGain() : AbstractControl(tr("DcGain"), tr("Adjust DcGain"), "../assets/offroad/icon_shell.png") {
+DcGain::DcGain() : AbstractControl(tr("DcGain"), tr("Sets the steady-state gain of the LQR vehicle model used to calculate the steering needed to hold a turn."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4528,7 +4528,7 @@ void DcGain::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-TorqueKp::TorqueKp() : AbstractControl(tr("Kp"), tr("Adjust Kp"), "../assets/offroad/icon_shell.png") {
+TorqueKp::TorqueKp() : AbstractControl(tr("Kp"), tr("Sets the immediate torque correction for lateral acceleration error. Increasing it makes torque respond more strongly to the current difference."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4596,7 +4596,7 @@ void TorqueKp::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-TorqueKf::TorqueKf() : AbstractControl(tr("Kf"), tr("Adjust Kf"), "../assets/offroad/icon_shell.png") {
+TorqueKf::TorqueKf() : AbstractControl(tr("Kf"), tr("Scales the feedforward steering torque calculated from the requested lateral acceleration."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4664,7 +4664,7 @@ void TorqueKf::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-TorqueKi::TorqueKi() : AbstractControl(tr("Ki"), tr("Adjust Ki"), "../assets/offroad/icon_shell.png") {
+TorqueKi::TorqueKi() : AbstractControl(tr("Ki"), tr("Sets the torque correction for lateral acceleration error that persists over time. It helps remove a lasting bias through a turn."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4732,7 +4732,7 @@ void TorqueKi::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-TorqueFriction::TorqueFriction() : AbstractControl(tr("Friction"), tr("Adjust Friction"), "../assets/offroad/icon_shell.png") {
+TorqueFriction::TorqueFriction() : AbstractControl(tr("Friction"), tr("Sets how much extra torque compensates for steering friction around a change in steering direction."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4795,7 +4795,7 @@ void TorqueFriction::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-TorqueMaxLatAccel::TorqueMaxLatAccel() : AbstractControl(tr("MaxLatAccel"), tr("Adjust MaxLatAccel"), "../assets/offroad/icon_shell.png") {
+TorqueMaxLatAccel::TorqueMaxLatAccel() : AbstractControl(tr("MaxLatAccel"), tr("Sets the lateral acceleration associated with the steering torque range. It affects how the torque controller scales lateral acceleration into actuator output."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -4858,7 +4858,7 @@ void TorqueMaxLatAccel::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-TorqueAngDeadZone::TorqueAngDeadZone() : AbstractControl(tr("AngleDeadZone"), tr("Adjust TorqueAngDeadZone"), "../assets/offroad/icon_shell.png") {
+TorqueAngDeadZone::TorqueAngDeadZone() : AbstractControl(tr("AngleDeadZone"), tr("Sets the steering-angle dead zone in degrees for torque control. Small angle errors inside this range receive less friction correction."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -5761,7 +5761,8 @@ OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"),
        "C2 shows road speed limits, speed cameras and speed bumps, and available traffic lights with their remaining time.</p>"
        "<p><b>How to connect</b><br>Connect your phone and C2 to the same network, select External Navigation, "
        "then start safety driving or route guidance on the phone. If automatic discovery fails, enter the phone's IPv4 address "
-       "under External Device IP.</p>"
+       "under External Device IP. To use cruise button deceleration, enter the phone's IPv4 address and enable cruise "
+       "button control. Turn on speed bump deceleration to include bumps.</p>"
        "<p>Navigation app guide<br>%1</p>")
         .arg(QStringLiteral("https://github.com/multikyd/navi_app"))) {
 
@@ -6192,7 +6193,7 @@ void RESCountatStandstill::refresh() {
   btnplus.setText("+");
 }
 
-SpeedLimitSignType::SpeedLimitSignType() : AbstractControl(tr("SafetyCam SignType"), tr("Select SafetyCam SignType (Circle/Rectangle)"), "../assets/offroad/icon_shell.png") {
+SpeedLimitSignType::SpeedLimitSignType() : AbstractControl(tr("SafetyCam SignType"), tr("Chooses the circular or rectangular sign for the built-in navigation display. External navigation cameras always use a circular sign."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -6256,7 +6257,7 @@ void SpeedLimitSignType::refresh() {
   }
 }
 
-RadarLongHelperOption::RadarLongHelperOption() : AbstractControl(tr("Long Mode"), tr("Vision Only, Radar Only, OPKR(Radar+Vision)"), "../assets/offroad/icon_shell.png") {
+RadarLongHelperOption::RadarLongHelperOption() : AbstractControl(tr("Long Mode"), tr("Chooses which lead vehicle data longitudinal planning uses. Vision uses the camera model, Radar uses the vehicle radar, and OPKR combines those sources where supported."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -6324,7 +6325,7 @@ void RadarLongHelperOption::refresh() {
 
 
 
-CurvDecelSelect::CurvDecelSelect() : AbstractControl(tr("Curv Decel Option"), tr("None, Vision+OSM, Vision Only, OSM Only"), "../assets/offroad/icon_shell.png") {
+CurvDecelSelect::CurvDecelSelect() : AbstractControl(tr("Curv Decel Option"), tr("Chooses how cruise adjusts speed for curves. Vision estimates curvature from the camera model. OSM uses map data and needs route coverage. Both uses the stricter available target."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -6694,7 +6695,7 @@ void DynamicTRBySpeed::refresh() {
   btn.setText(tr("EDIT"));
 }
 
-LaneWidth::LaneWidth() : AbstractControl(tr("Set LaneWidth"), tr("Set LaneWidth (default:3.7)"), "../assets/offroad/icon_shell.png") {
+LaneWidth::LaneWidth() : AbstractControl(tr("Set LaneWidth"), tr("Sets the reference lane width in meters. The default is 3.7 m. Use the speed-based lane-width setting to configure widths that vary with vehicle speed."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -6827,7 +6828,7 @@ void SpeedLaneWidth::refresh() {
   btn.setText(tr("EDIT"));
 }
 
-OPKRTopTextView::OPKRTopTextView() : AbstractControl(tr("Bottom Text View"), tr("Date/Time/StreetName"), "../assets/offroad/icon_shell.png") {
+OPKRTopTextView::OPKRTopTextView() : AbstractControl(tr("Bottom Text View"), tr("Selects which information appears along the bottom of the driving display. The street name needs data from the configured map source."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -7236,7 +7237,7 @@ void RoutineDriveOption::refresh() {
   }
 }
 
-RPMAnimatedMaxValue::RPMAnimatedMaxValue() : AbstractControl(tr("AnimatedRPM Max"), tr("Set Max RPM for animated rpm value."), "../assets/offroad/icon_shell.png") {
+RPMAnimatedMaxValue::RPMAnimatedMaxValue() : AbstractControl(tr("AnimatedRPM Max"), tr("Sets the top of the animated tachometer scale. The same engine RPM fills less of the gauge when the maximum is higher."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -7332,7 +7333,7 @@ void UserSpecificFeature::refresh() {
   btn.setText(tr("SET"));
 }
 
-MultipleLatSelect::MultipleLatSelect() : AbstractControl(tr("Multi LateralControl"), tr("Multiple Lateral Tune by Speed/Angle."), "../assets/offroad/icon_shell.png") {
+MultipleLatSelect::MultipleLatSelect() : AbstractControl(tr("Multi LateralControl"), tr("Chooses whether multiple lateral controllers are selected using vehicle speed or steering angle. The controller switches at the thresholds set in the matching tuning screen."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -8012,7 +8013,7 @@ void VariableCruiseLevel::refresh() {
   label.setText(QString::fromStdString(params.get("VarCruiseSpeedFactor")));
 }
 
-ExternalDeviceIP::ExternalDeviceIP() : AbstractControl(tr("ExternalDevIP"), tr("Set Your External Device IP to get useful data."), "") {
+ExternalDeviceIP::ExternalDeviceIP() : AbstractControl(tr("ExternalDevIP"), tr("Enter the IPv4 address of the phone that runs the navigation app. Automatic discovery can display guidance. Cruise button deceleration requires an explicitly entered phone address."), "") {
   btn.setStyleSheet(R"(
     padding: 0;
     border-radius: 50px;

@@ -63,7 +63,6 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
     add(tr("Road speed limit"), HudPreview::RoadLimit);
     add(tr("Speed camera"), HudPreview::Camera);
     add(tr("Section camera"), HudPreview::Section);
-    add(tr("Camera without speed limit"), HudPreview::CameraWithoutLimit);
     add(tr("Speed bump"), HudPreview::Bump);
     add(tr("Traffic signals"), HudPreview::Signals);
     add(tr("Navigation disconnected"), HudPreview::Disconnected);

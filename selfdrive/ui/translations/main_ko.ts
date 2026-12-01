@@ -1671,8 +1671,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1315"/>
-        <source>Sets the minimum battery charge value.</source>
-        <translation>배터리 충전 제어를 사용할 때 충전을 시작하는 잔량 기준입니다. 최대 충전 잔량보다 낮게 설정합니다.</translation>
+        <source>When the C2 battery falls below this percentage, charging can resume. Use a value lower than the maximum charging threshold.</source>
+        <translation>C2 배터리가 이 비율 아래로 떨어지면 충전을 다시 시작할 수 있습니다. 최대 충전 상한보다 낮게 설정하세요.</translation>
     </message>
 </context>
 <context>
@@ -1684,8 +1684,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="1374"/>
-        <source>Sets the maximum battery charge value.</source>
-        <translation>배터리 충전 제어를 사용할 때 충전을 멈추는 잔량 기준입니다. 최소 충전 잔량과의 차이만큼 충전이 반복되는 빈도가 달라집니다.</translation>
+        <source>When the C2 battery reaches this percentage, charging stops. The minimum threshold determines when charging can resume.</source>
+        <translation>C2 배터리가 이 비율에 도달하면 충전을 멈춥니다. 다시 충전을 시작할 시점은 최소 충전 기준에 따릅니다.</translation>
     </message>
 </context>
 <context>
@@ -2149,8 +2149,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2983"/>
-        <source>Sets the SteerRatio default value.</source>
-        <translation>SteerRatio 기본값을 설정합니다.</translation>
+        <source>Sets the baseline ratio between steering-wheel angle and front wheel angle used to calculate steering. Use a value suited to your vehicle.</source>
+        <translation>핸들 회전각과 앞바퀴 조향각의 기본 비율입니다. OPKR이 목표 조향각을 계산할 때 사용하므로 차량에 맞는 값을 사용하세요.</translation>
     </message>
 </context>
 <context>
@@ -2162,8 +2162,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3081"/>
-        <source>Sets the SteerRatio maximum value.</source>
-        <translation>SteerRatio 최대값을 설정합니다.</translation>
+        <source>Sets the upper steering ratio used by the variable steering ratio configuration. The base steering ratio is configured separately.</source>
+        <translation>가변 조향비 설정에서 사용하는 상한입니다. 기본 조향비는 별도의 기본값 항목에서 설정합니다.</translation>
     </message>
 </context>
 <context>
@@ -2175,8 +2175,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3179"/>
-        <source>Adjust the SteerActuatorDelay value.</source>
-        <translation>조향 명령을 보낸 뒤 차량이 반응하기까지 걸리는 시간을 모델에 반영합니다. 값이 커지면 제어기는 조향 반응이 더 늦게 따라온다고 가정합니다.</translation>
+        <source>Sets the estimated time between a steering command and vehicle response. The lateral planner uses this delay to predict where the car will be when steering takes effect.</source>
+        <translation>조향 명령부터 차량이 반응하기까지 걸리는 예상 시간입니다. 횡방향 계획은 이 시간 뒤 차량이 어디에 있을지 계산해 조향에 반영합니다.</translation>
     </message>
 </context>
 <context>
@@ -2188,8 +2188,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3305"/>
-        <source>Adjust the SteerLimitTimer value.</source>
-        <translation>조향 출력이 한계에 걸린 상태를 일정 시간 관찰할 때 사용하는 값입니다. 임계 시간에 도달하면 제어기가 조향 한계 상태를 판단하는 데 사용합니다.</translation>
+        <source>Sets how long steering can remain at its output limit before the controller reports sustained steering saturation.</source>
+        <translation>조향 출력이 한계에 도달한 상태를 얼마 동안 허용할지 정합니다. 이 시간을 넘기면 컨트롤러가 조향 출력 포화 상태로 판단합니다.</translation>
     </message>
 </context>
 <context>
@@ -2201,8 +2201,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3368"/>
-        <source>Adjust the TireStiffnessFactor value.</source>
-        <translation>차량 모델이 가정하는 타이어의 횡방향 강성 배율입니다. 조향에 따라 차가 얼마나 회전할지 계산하는 데 사용됩니다.</translation>
+        <source>Scales the tire cornering stiffness in the vehicle model. It changes how much steering the model predicts for a given turn.</source>
+        <translation>차량 모델에서 타이어의 횡방향 강성을 보정합니다. 같은 곡선을 따라가기 위해 모델이 예상하는 조향량에 영향을 줍니다.</translation>
     </message>
 </context>
 <context>
@@ -2283,8 +2283,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3821"/>
-        <source>Adjust the SteerThreshold value.</source>
-        <translation>SteerThreshold를 조정합니다.</translation>
+        <source>Sets the driver steering torque needed to detect that you are taking over the wheel. A lower threshold detects lighter input.</source>
+        <translation>운전자가 핸들을 잡고 직접 조향하는 것으로 판단하는 토크 기준입니다. 값을 낮추면 약한 힘에도 운전자 개입으로 인식합니다.</translation>
     </message>
 </context>
 <context>
@@ -2309,8 +2309,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="3952"/>
-        <source>Adjust Kp</source>
-        <translation>Kp 조정</translation>
+        <source>Sets the immediate correction for steering-angle error in PID mode. A larger value reacts more strongly to the current error.</source>
+        <translation>PID 조향에서 현재 조향각 오차를 얼마나 강하게 보정할지 정합니다. 값이 클수록 현재 오차에 즉시 반응하는 정도가 커집니다.</translation>
     </message>
 </context>
 <context>
@@ -2322,8 +2322,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4015"/>
-        <source>Adjust Ki</source>
-        <translation>Ki 조정</translation>
+        <source>Sets how strongly PID steering corrects error that persists over time. A larger value removes steady offset faster and can increase oscillation.</source>
+        <translation>PID 조향에서 시간이 지나도 남는 오차를 얼마나 강하게 보정할지 정합니다. 값을 높이면 지속 오차를 빨리 줄일 수 있지만 조향이 흔들릴 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -2335,8 +2335,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4078"/>
-        <source>Adjust Kd</source>
-        <translation>Kd 조정</translation>
+        <source>Sets how strongly PID steering reacts to the rate of change of angle error. More correction can damp quick changes and can amplify noisy measurements.</source>
+        <translation>PID 조향에서 조향각 오차가 변하는 속도에 얼마나 반응할지 정합니다. 값을 높이면 급변을 억제할 수 있지만 측정 잡음에 민감해질 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -2348,8 +2348,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4141"/>
-        <source>Adjust Kf</source>
-        <translation>Kf 조정</translation>
+        <source>Sets the feedforward contribution in PID steering. It applies steering based on the requested turn before angle error builds up.</source>
+        <translation>PID 조향에서 목표 회전을 바탕으로 미리 가하는 조향의 크기입니다. 조향각 오차가 쌓이기 전의 조향 출력에 영향을 줍니다.</translation>
     </message>
 </context>
 <context>
@@ -2361,8 +2361,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4204"/>
-        <source>Adjust OuterLoopGain</source>
-        <translation>OuterLoopGain 조정</translation>
+        <source>Sets how strongly the outer INDI loop corrects steering-angle error when choosing a target steering rate.</source>
+        <translation>INDI 바깥 제어 루프가 조향각 오차를 바탕으로 목표 조향 속도를 얼마나 강하게 보정할지 정합니다.</translation>
     </message>
 </context>
 <context>
@@ -2374,8 +2374,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4267"/>
-        <source>Adjust InnerLoopGain</source>
-        <translation>InnerLoopGain 조정</translation>
+        <source>Sets how strongly the inner INDI loop corrects the difference between requested and measured steering rate.</source>
+        <translation>INDI 안쪽 제어 루프에서 목표 조향 속도와 실제 조향 속도의 차이를 얼마만큼 보정할지 정합니다.</translation>
     </message>
 </context>
 <context>
@@ -2387,8 +2387,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4330"/>
-        <source>Adjust TimeConstant</source>
-        <translation>TimeConstant 조정</translation>
+        <source>Sets the response time used to filter the INDI steering actuator model. A larger value makes the modeled response slower.</source>
+        <translation>INDI 조향 장치 모델의 응답 시간입니다. 값이 커질수록 모델이 조향 장치의 응답을 느리게 반영합니다.</translation>
     </message>
 </context>
 <context>
@@ -2400,8 +2400,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4393"/>
-        <source>Adjust ActuatorEffectiveness</source>
-        <translation>ActuatorEffectiveness 조정</translation>
+        <source>Sets the estimated steering response to a given actuator command in INDI mode. The estimate affects how much output the controller requests.</source>
+        <translation>INDI가 조향 명령 한 단위에 대한 차량 응답을 얼마나 크게 예상할지 정합니다. 이 값에 따라 제어기가 요청하는 조향 출력이 달라집니다.</translation>
     </message>
 </context>
 <context>
@@ -2413,8 +2413,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4456"/>
-        <source>Adjust Scale</source>
-        <translation>Scale 조정</translation>
+        <source>Scales the output of the LQR steering controller. It changes the amount of actuator command used for a calculated correction.</source>
+        <translation>LQR 조향에서 계산된 보정량을 실제 명령으로 변환할 때 사용하는 배율입니다.</translation>
     </message>
 </context>
 <context>
@@ -2426,8 +2426,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4515"/>
-        <source>Adjust ki</source>
-        <translation>Ki 조정</translation>
+        <source>Sets how strongly the LQR controller corrects steering error that accumulates over time.</source>
+        <translation>LQR 조향에서 시간이 지나며 쌓이는 오차를 얼마나 강하게 보정할지 정합니다.</translation>
     </message>
 </context>
 <context>
@@ -2439,8 +2439,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4578"/>
-        <source>Adjust DcGain</source>
-        <translation>DcGain 조정</translation>
+        <source>Sets the steady-state gain of the LQR vehicle model used to calculate the steering needed to hold a turn.</source>
+        <translation>LQR 차량 모델의 정상 상태 이득입니다. 회전이 유지될 때 필요한 조향량을 계산하는 데 사용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -2452,8 +2452,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4641"/>
-        <source>Adjust Kp</source>
-        <translation>Kp 조정</translation>
+        <source>Sets the immediate torque correction for lateral acceleration error. Increasing it makes torque respond more strongly to the current difference.</source>
+        <translation>토크 조향에서 목표 횡가속도와 실제 횡가속도의 현재 차이를 얼마나 강하게 보정할지 정합니다.</translation>
     </message>
 </context>
 <context>
@@ -2465,8 +2465,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4709"/>
-        <source>Adjust Kf</source>
-        <translation>Kf 조정</translation>
+        <source>Scales the feedforward steering torque calculated from the requested lateral acceleration.</source>
+        <translation>목표 횡가속도로부터 미리 계산하는 조향 토크에 적용하는 배율입니다.</translation>
     </message>
 </context>
 <context>
@@ -2478,8 +2478,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4777"/>
-        <source>Adjust Ki</source>
-        <translation>Ki 조정</translation>
+        <source>Sets the torque correction for lateral acceleration error that persists over time. It helps remove a lasting bias through a turn.</source>
+        <translation>토크 조향에서 시간이 지나도 남는 횡가속도 오차를 보정하는 정도입니다. 회전 중 한쪽으로 치우치는 지속 오차를 줄이는 데 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -2491,8 +2491,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4845"/>
-        <source>Adjust Friction</source>
-        <translation>Friction 조정</translation>
+        <source>Sets how much extra torque compensates for steering friction around a change in steering direction.</source>
+        <translation>조향 방향이 바뀌는 부근에서 핸들의 마찰을 보상하기 위해 더해 주는 토크를 조절합니다.</translation>
     </message>
 </context>
 <context>
@@ -2504,8 +2504,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4908"/>
-        <source>Adjust MaxLatAccel</source>
-        <translation>MaxLatAccel 조정</translation>
+        <source>Sets the lateral acceleration associated with the steering torque range. It affects how the torque controller scales lateral acceleration into actuator output.</source>
+        <translation>조향 토크 범위에 대응하는 횡가속도 기준입니다. 토크 제어기가 횡가속도를 조향 출력으로 바꾸는 배율에 영향을 줍니다.</translation>
     </message>
 </context>
 <context>
@@ -2517,8 +2517,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="4971"/>
-        <source>Adjust TorqueAngDeadZone</source>
-        <translation>TorqueAngDeadZone 조정</translation>
+        <source>Sets the steering-angle dead zone in degrees for torque control. Small angle errors inside this range receive less friction correction.</source>
+        <translation>토크 조향에서 작은 핸들 각도 오차를 무시하는 범위입니다. 범위 안의 각도 오차에는 마찰 보정이 줄어듭니다.</translation>
     </message>
 </context>
 <context>
@@ -2709,8 +2709,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5869"/>
-        <source>&lt;p&gt;&lt;b&gt;External Navigation&lt;/b&gt;&lt;br&gt;Receives driving information from the modified TMAP or Naver Map app on your phone. C2 shows road speed limits, speed cameras and speed bumps, and available traffic lights with their remaining time.&lt;/p&gt;&lt;p&gt;&lt;b&gt;How to connect&lt;/b&gt;&lt;br&gt;Connect your phone and C2 to the same network, select External Navigation, then start safety driving or route guidance on the phone. If automatic discovery fails, enter the phone's IPv4 address under External Device IP.&lt;/p&gt;&lt;p&gt;Navigation app guide&lt;br&gt;%1&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;외부내비 연동&lt;/b&gt;&lt;br&gt;휴대폰의 수정 티맵 또는 네이버지도에서 안전운전 정보를 받습니다. C2 화면에 도로 제한속도, 과속카메라·과속방지턱까지의 거리, 제공되는 방향별 신호 상태와 남은 시간을 표시합니다.&lt;/p&gt;&lt;p&gt;&lt;b&gt;연결 방법&lt;/b&gt;&lt;br&gt;휴대폰과 C2를 같은 네트워크에 연결하고, 이 설정에서 외부내비 연동을 선택합니다. 휴대폰에서 안전운전 또는 경로 안내를 시작합니다. 자동 연결이 안 되면 외부 기기 IP에 휴대폰의 IPv4 주소를 입력하세요.&lt;/p&gt;&lt;p&gt;네비게이션앱 안내&lt;br&gt;%1&lt;/p&gt;</translation>
+        <source>&lt;p&gt;&lt;b&gt;External Navigation&lt;/b&gt;&lt;br&gt;Receives driving information from the modified TMAP or Naver Map app on your phone. C2 shows road speed limits, speed cameras and speed bumps, and available traffic lights with their remaining time.&lt;/p&gt;&lt;p&gt;&lt;b&gt;How to connect&lt;/b&gt;&lt;br&gt;Connect your phone and C2 to the same network, select External Navigation, then start safety driving or route guidance on the phone. If automatic discovery fails, enter the phone's IPv4 address under External Device IP. To use cruise button deceleration, enter the phone&apos;s IPv4 address and enable cruise button control. Turn on speed bump deceleration to include bumps.&lt;/p&gt;&lt;p&gt;Navigation app guide&lt;br&gt;%1&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;외부내비 연동&lt;/b&gt;&lt;br&gt;휴대폰의 수정 티맵 또는 네이버지도에서 안전운전 정보를 받습니다. C2 화면에 도로 제한속도, 과속카메라·과속방지턱까지의 거리, 제공되는 방향별 신호 상태와 남은 시간을 표시합니다.&lt;/p&gt;&lt;p&gt;&lt;b&gt;연결 방법&lt;/b&gt;&lt;br&gt;휴대폰과 C2를 같은 네트워크에 연결하고, 이 설정에서 외부내비 연동을 선택합니다. 휴대폰에서 안전운전 또는 경로 안내를 시작합니다. 자동 연결이 안 되면 외부 기기 IP에 휴대폰의 IPv4 주소를 입력하세요.&lt;/p&gt;&lt;p&gt;&lt;b&gt;크루즈 버튼 감속&lt;/b&gt;&lt;br&gt;외부 기기 IP에 휴대폰 주소를 입력하고 크루즈 버튼 가감속을 켜세요. 과속방지턱 감속까지 사용하려면 방지턱 감속도 켜세요.&lt;/p&gt;&lt;p&gt;네비게이션앱 안내&lt;br&gt;%1&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5925"/>
@@ -2881,8 +2881,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6310"/>
-        <source>Select SafetyCam SignType (Circle/Rectangle)</source>
-        <translation>OPKR 주행 화면에 보이는 안전구간 제한속도 표지의 모양을 원형 또는 사각형으로 바꿉니다. 적용되는 제한속도 값과 감속 설정에는 영향을 주지 않습니다.</translation>
+        <source>Chooses the circular or rectangular sign for the built-in navigation display. External navigation cameras always use a circular sign.</source>
+        <translation>내장 내비의 과속카메라 표지판을 원형 또는 사각형으로 고릅니다. 외부내비 단속카메라는 항상 원형으로 표시됩니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6368"/>
@@ -2904,8 +2904,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6374"/>
-        <source>Vision Only, Radar Only, OPKR(Radar+Vision)</source>
-        <translation>비전전용, 레이더전용, OPKR(레이더+비전)</translation>
+        <source>Chooses which lead vehicle data longitudinal planning uses. Vision uses the camera model, Radar uses the vehicle radar, and OPKR combines those sources where supported.</source>
+        <translation>앞차 거리와 속도를 판단할 입력을 선택합니다. 비전은 카메라 모델을, 레이더는 차량 레이더를 사용합니다. OPKR 모드는 지원되는 차량에서 두 정보를 함께 사용합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6432"/>
@@ -2932,8 +2932,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6442"/>
-        <source>None, Vision+OSM, Vision Only, OSM Only</source>
-        <translation>커브를 미리 감지해 속도를 줄일 때 사용할 정보입니다. Vision은 카메라가 인식한 주행 경로, OSM은 지도 도로의 굽은 정도를 사용합니다. 둘을 함께 사용하거나 한 가지만 사용할 수 있습니다. 없음은 이 기능을 끕니다.</translation>
+        <source>Chooses how cruise adjusts speed for curves. Vision estimates curvature from the camera model. OSM uses map data and needs route coverage. Both uses the stricter available target.</source>
+        <translation>커브 감속에 사용할 정보를 선택합니다. 비전은 카메라 모델에서 곡률을 추정하고, OSM은 해당 도로의 지도 정보를 사용합니다. 둘 다 켜면 사용 가능한 목표 속도 중 낮은 값을 적용합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6500"/>
@@ -3078,8 +3078,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6812"/>
-        <source>Set LaneWidth (default:3.7)</source>
-        <translation>제어에서 참조할 기본 차로 폭입니다. 기본값은 3.7m입니다. 차량 실제 폭이나 지도에 표시되는 도로 폭을 변경하는 항목과는 용도가 다릅니다.</translation>
+        <source>Sets the reference lane width in meters. The default is 3.7 m. Use the speed-based lane-width setting to configure widths that vary with vehicle speed.</source>
+        <translation>기준 차선 폭을 미터 단위로 설정합니다. 기본값은 3.7m입니다. 차량 속도에 따라 폭을 다르게 쓰려면 속도별 차선 폭 설정을 사용하세요.</translation>
     </message>
 </context>
 <context>
@@ -3132,8 +3132,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6945"/>
-        <source>Date/Time/StreetName</source>
-        <translation>주행 화면 상단에 표시할 정보를 고릅니다. 날짜, 시간 또는 도로명을 표시할 수 있습니다. 도로명은 해당 정보가 들어오는 곳에서 표시됩니다.</translation>
+        <source>Selects which information appears along the bottom of the driving display. The street name needs data from the configured map source.</source>
+        <translation>주행 화면 아래쪽에 날짜, 시각, 도로명 중 어떤 정보를 보여 줄지 정합니다. 도로명은 설정된 지도에서 해당 도로의 정보를 받아야 표시됩니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7003"/>
@@ -3216,8 +3216,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7354"/>
-        <source>Set Max RPM for animated rpm value.</source>
-        <translation>화면에 표시하는 RPM 애니메이션의 눈금 상한입니다. RPM 표시 옵션이 켜져 있을 때 적용됩니다. 차량의 엔진 회전 제한에는 영향이 없습니다.</translation>
+        <source>Sets the top of the animated tachometer scale. The same engine RPM fills less of the gauge when the maximum is higher.</source>
+        <translation>주행 화면의 애니메이션 RPM 게이지가 가득 차는 회전수를 정합니다. 상한을 높이면 같은 엔진 회전수에서도 게이지가 덜 찹니다.</translation>
     </message>
 </context>
 <context>
@@ -3257,8 +3257,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7450"/>
-        <source>Multiple Lateral Tune by Speed/Angle.</source>
-        <translation>속도/각도별 멀티 조향 튜닝.</translation>
+        <source>Chooses whether multiple lateral controllers are selected using vehicle speed or steering angle. The controller switches at the thresholds set in the matching tuning screen.</source>
+        <translation>복수 조향 제어기를 전환할 기준으로 차량 속도 또는 핸들 각도를 선택합니다. 각 기준에 해당하는 튜닝 화면에서 전환값을 설정합니다.</translation>
     </message>
 </context>
 <context>
@@ -3338,8 +3338,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="159"/>
-        <source>Use the cruise button while using SCC to assist in acceleration and deceleration.</source>
-        <translation>순정 SCC가 켜져 있을 때 OPKR이 크루즈 버튼 명령으로 설정 속도를 조절합니다. 차간거리, 커브, 단속구간 중 어떤 정보를 사용할지는 크루즈 모드에서 선택합니다.</translation>
+        <source>Allows OPKR to adjust the set speed using the cruise buttons while SCC is active. With External Navigation and the phone address configured, camera and section limits can lower the target in a mode that uses safety guidance.</source>
+        <translation>SCC가 켜져 있을 때 OPKR이 크루즈 버튼으로 설정속도를 조절합니다. 외부내비를 선택하고 휴대폰 주소를 입력한 뒤 안전운전 감속을 사용하는 크루즈 모드를 고르면 단속카메라와 구간단속 안내를 반영합니다.</translation>
     </message>
 </context>
 <context>
@@ -3630,8 +3630,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="472"/>
-        <source>Turn this option on to disable the communication issue alarm.</source>
-        <translation>프로세스간 통신오류 알람을 비활성화하려면 이 옵션을 켜십시오. 켜는것을 추천합니다.</translation>
+        <source>Hides alerts when required process messages stop arriving, arrive too slowly, or are marked invalid, or when CAN receive errors occur. The underlying communication condition can still occur.</source>
+        <translation>필수 프로세스 메시지가 끊기거나 느려지거나 무효로 들어올 때, 또는 CAN 수신 오류가 날 때 표시하는 경고를 숨깁니다. 통신 오류 원인은 그대로일 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -4085,8 +4085,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="904"/>
-        <source>Use the deceleration feature on the speed bump. It&apos;s an indirect control method. It can be decelerated directly in long control control, but for versatility, indirect control for now.</source>
-        <translation>선택한 내비가 앞쪽 과속방지턱을 인식했을 때 OPKR이 크루즈 목표속도를 줄이는 기능입니다. 내비 연동이 켜져 있고 방지턱 정보가 들어온 경우에만 동작합니다.</translation>
+        <source>Lowers the cruise set speed near a speed bump reported by the selected navigation source. External navigation uses the existing cruise button control and requires the phone address and cruise button option.</source>
+        <translation>선택한 내비에서 받은 방지턱 거리로 감속 시점을 계산합니다. 외부내비에서는 휴대폰 주소를 입력하고 크루즈 버튼 가감속을 켜야 설정속도를 낮춥니다.</translation>
     </message>
 </context>
 <context>
@@ -4137,8 +4137,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8130"/>
-        <source>Set Your External Device IP to get useful data.</source>
-        <translation>TMapE·WazeE처럼 외부 기기 연동을 선택했을 때, OPKR Connect가 실행되는 휴대폰 또는 외부 단말의 로컬 IP를 입력합니다. 내장 아이나비 에어에는 필요하지 않습니다.</translation>
+        <source>Enter the IPv4 address of the phone that runs the navigation app. Automatic discovery can display guidance. Cruise button deceleration requires an explicitly entered phone address.</source>
+        <translation>연동용 내비 앱을 실행하는 휴대폰의 IPv4 주소를 입력합니다. 자동 검색으로도 안내가 표시됩니다. 크루즈 버튼 감속까지 사용하려면 이 항목에 휴대폰 주소를 입력하세요.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="8147"/>
@@ -4310,10 +4310,6 @@
     <message>
         <source>Section camera</source>
         <translation>구간단속</translation>
-    </message>
-    <message>
-        <source>Camera without speed limit</source>
-        <translation>속도 없는 카메라</translation>
     </message>
     <message>
         <source>Speed bump</source>

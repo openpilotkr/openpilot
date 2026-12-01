@@ -136,7 +136,7 @@ class VariableCruiseToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  VariableCruiseToggle() : ToggleControl(tr("Use Cruise Button Spamming"), tr("Use the cruise button while using SCC to assist in acceleration and deceleration."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrVariableCruise")) {
+  VariableCruiseToggle() : ToggleControl(tr("Use Cruise Button Spamming"), tr("Allows OPKR to adjust the set speed using the cruise buttons while SCC is active. With External Navigation and the phone address configured, camera and section limits can lower the target in a mode that uses safety guidance."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrVariableCruise")) {
     QObject::connect(this, &VariableCruiseToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrVariableCruise", status);
@@ -449,7 +449,7 @@ class ComIssueToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  ComIssueToggle() : ToggleControl(tr("Turn Off Communication Issue Alarm"), tr("Turn this option on to disable the communication issue alarm."), "../assets/offroad/icon_shell.png", Params().getBool("ComIssueGone")) {
+  ComIssueToggle() : ToggleControl(tr("Turn Off Communication Issue Alarm"), tr("Hides alerts when required process messages stop arriving, arrive too slowly, or are marked invalid, or when CAN receive errors occur. The underlying communication condition can still occur."), "../assets/offroad/icon_shell.png", Params().getBool("ComIssueGone")) {
     QObject::connect(this, &ComIssueToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("ComIssueGone", status);
@@ -881,7 +881,7 @@ class SpeedBumpDecelToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  SpeedBumpDecelToggle() : ToggleControl(tr("SpeedBump Deceleration"), tr("Use the deceleration feature on the speed bump. It's an indirect control method. It can be decelerated directly in long control control, but for versatility, indirect control for now."), "../assets/offroad/icon_shell.png", Params().getBool("OPKRSpeedBump")) {
+  SpeedBumpDecelToggle() : ToggleControl(tr("SpeedBump Deceleration"), tr("Lowers the cruise set speed near a speed bump reported by the selected navigation source. External navigation uses the existing cruise button control and requires the phone address and cruise button option."), "../assets/offroad/icon_shell.png", Params().getBool("OPKRSpeedBump")) {
     QObject::connect(this, &SpeedBumpDecelToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OPKRSpeedBump", status);

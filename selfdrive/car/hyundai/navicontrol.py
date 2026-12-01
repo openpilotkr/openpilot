@@ -9,6 +9,7 @@ from cereal import log
 import cereal.messaging as messaging
 from random import randint, randrange
 from common.params import Params
+from common.realtime import sec_since_boot
 
 import common.log as trace1
 import common.MoveAvg as mvAvg
@@ -18,7 +19,7 @@ LaneChangeState = log.LateralPlan.LaneChangeState
 class NaviControl():
   def __init__(self):
 
-    self.sm = messaging.SubMaster(['liveNaviData', 'liveENaviData', 'lateralPlan', 'radarState', 'controlsState', 'liveMapData'])
+    self.sm = messaging.SubMaster(['liveNaviData', 'liveENaviData', 'lateralPlan', 'radarState', 'controlsState', 'liveMapData', 'externalNavi'])
 
     self.btn_cnt = 0
     self.seq_command = 0
@@ -158,9 +159,51 @@ class NaviControl():
     self.set_point = max(20 if CS.is_set_speed_in_mph else 30, set_speed)
     self.curr_speed = CS.out.vEgo * CV.MS_TO_KPH
     self.VSetDis = round(CS.VSetDis)
+    # Release a pending button pulse if an external alert changes the target.
+    if self.navi_sel == 7 and ((self.seq_command == 1 and self.set_point <= self.VSetDis) or
+                               (self.seq_command == 2 and self.set_point >= self.VSetDis)):
+      self.btn_cnt, self.seq_command = 0, 3
     btn_signal = self.switch(self.seq_command)
 
     return btn_signal
+
+  def get_external_navi_speed(self, sm, CS, cruise_set_speed):
+    nav = sm['externalNavi']
+    age = sec_since_boot() - sm.rcv_time['externalNavi']
+    if (self.speedlimit_decel_off or sm['controlsState'].pauseSpdLimit or CS.cruise_set_mode == 0 or CS.VSetDis <= 0 or
+        CS.out.gasPressed or CS.out.brakePressed or not sm.valid['externalNavi'] or not 0 <= age < 1.0 or
+        not nav.speedControlAllowed or nav.simulation or nav.source not in ('tmap', 'naver')):
+      return cruise_set_speed
+
+    v_ego_kph = CS.out.vEgo * CV.MS_TO_KPH
+    mph = CS.is_set_speed_in_mph
+    target = cruise_set_speed
+    limit = nav.cameraSpeedLimit
+    if 22 <= limit <= 150 and 0 < nav.cameraDistance <= 50000:
+      camera_factor = interp(limit, [30, 60, 110], [2.2, 2.9, 3.6])
+      speed_factor = interp(v_ego_kph - limit, [0, 50], [1, 1.7])
+      min_distance = interp(limit, [30, 110], [40, 250])
+      start_distance = camera_factor * speed_factor * v_ego_kph * (1 + self.safetycam_decel_dist_gain * 0.01)
+      if nav.cameraDistance <= max(start_distance, min_distance) + 30:
+        set_limit = round(limit * CV.KPH_TO_MPH) if mph else limit
+        if self.map_spdlimit_offset_option == 0:
+          set_limit += round(set_limit * 0.01 * self.map_spdlimit_offset)
+        elif self.map_spdlimit_offset_option == 1:
+          set_limit += self.map_spdlimit_offset
+        else:
+          set_limit = int(interp(set_limit, self.osm_custom_spdlimit_c, self.osm_custom_spdlimit_t))
+        target = min(target, max(20 if mph else 30, set_limit))
+        self.map_speed, self.map_speed_dist = set_limit, nav.cameraDistance
+        v_ego = CS.out.vEgo * (CV.MS_TO_MPH if mph else CV.MS_TO_KPH)
+        self.onSpeedControl |= target + 1.5 < v_ego and target < cruise_set_speed
+
+    if self.decel_on_speedbump and 0 < nav.bumpDistance <= 1000:
+      bump_factor = interp(v_ego_kph - 30, [0, 10, 25, 50], [1.5, 1.9, 2.0, 2.1])
+      bump_speed = 20 if mph else 30
+      if nav.bumpDistance <= bump_factor * v_ego_kph and bump_speed < target:
+        self.onSpeedBumpControl = True
+        target = bump_speed
+    return min(target, CS.VSetDis) if target < cruise_set_speed else target
 
   def get_navi_speed(self, sm, CS, cruiseState_speed):
     cruise_set_speed_kph = cruiseState_speed
@@ -557,6 +600,8 @@ class NaviControl():
     elif CS.cruise_active:
       cruiseState_speed = round(self.sm['controlsState'].vCruise)
       kph_set_vEgo = self.get_navi_speed(self.sm, CS, cruiseState_speed) # camspeed
+      if self.navi_sel == 7:
+        kph_set_vEgo = self.get_external_navi_speed(self.sm, CS, kph_set_vEgo)
       if self.osm_speedlimit_enabled and self.map_spdlimit_offset_option == 2:
         navi_speed = kph_set_vEgo
       else:
