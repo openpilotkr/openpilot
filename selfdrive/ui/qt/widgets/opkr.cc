@@ -44,10 +44,11 @@ CLateralControlGroup::CLateralControlGroup() : CGroupWidget( tr("Lateral Control
     color: #E4E4E4;
     background-color: #00A12E;
   )");
-  method_label->setFixedSize( 500, 100);
+  method_label->setFixedSize(420, 100);
   auto *help = new AbstractControl("", tr("Selects the steering algorithm. PID, INDI, LQR and TORQUE each have their own tuning values. MULTI selects among them by speed or steering angle. Restart C2 to apply a method change."));
   help->setTitle(tr("Lateral Control(Reboot)"), false);
-  hlayout->addWidget(help);
+  help->setFixedWidth(80);
+  hlayout->addWidget(help, 0, Qt::AlignVCenter);
   hlayout->addWidget(method_label);
   connect(method_label, &QPushButton::clicked, [=]() {
     m_nMethod += 1;
@@ -468,13 +469,13 @@ OpenpilotView::OpenpilotView() : AbstractControl(tr("Driving Camera"),
     background-color: #393939;
   )");
 
-  btn.setFixedSize(250, 100);
-  btnc.setFixedSize(250, 100);
+  btn.setFixedSize(220, 100);
+  btnc.setFixedSize(220, 100);
   hlayout->addWidget(&btnc);
   hlayout->addWidget(&btn);
   if (Hardware::EON()) {
     hud_button.setText(tr("UI Preview"));
-    hud_button.setFixedSize(250, 100);
+    hud_button.setFixedSize(220, 100);
     hud_button.setStyleSheet(btn.styleSheet());
     hlayout->addWidget(&hud_button);
     connect(&hud_button, &QPushButton::clicked, this, &OpenpilotView::showHudPreview);
@@ -531,18 +532,16 @@ void OpenpilotView::refresh() {
 }
 
 CarSelectCombo::CarSelectCombo() : AbstractControl("", tr("Select the exact vehicle model to use for identification and matching vehicle settings. Clear a manual selection to use automatic identification."), "") {
-  setTitle(tr("Vehicle Selection"), false);
+  setTitle(tr("Vehicle Selection"));
   combobox.setStyleSheet(R"(
-    subcontrol-origin: padding;
-    subcontrol-position: top left;
-    selection-background-color: #111;
-    selection-color: yellow;
     color: white;
     background-color: #393939;
-    border-style: solid;
-    border: 0px solid #1e1e1e;
-    border-radius: 0;
-    width: 100px;
+    selection-background-color: #111;
+    selection-color: yellow;
+    border: 1px solid #555;
+    border-radius: 12px;
+    font-size: 42px;
+    padding-left: 16px;
   )");
 
   combobox.addItem(tr("Select Your Car"));
@@ -558,7 +557,8 @@ CarSelectCombo::CarSelectCombo() : AbstractControl("", tr("Select the exact vehi
 
   combobox.setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   combobox.setMinimumContentsLength(12);
-  combobox.setMaximumWidth(760);
+  combobox.setMaximumWidth(630);
+  combobox.setFixedHeight(86);
 
   btn.setStyleSheet(R"(
     padding: 0;
@@ -583,7 +583,7 @@ CarSelectCombo::CarSelectCombo() : AbstractControl("", tr("Select the exact vehi
 
   //combobox.view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
-  hlayout->addWidget(&combobox, 1);
+  hlayout->addWidget(&combobox, 2);
   hlayout->addWidget(&btn);
 
   QObject::connect(&combobox, static_cast<void(QComboBox::*)(int)>(&QComboBox::activated), [=](int index)
@@ -622,22 +622,20 @@ void CarSelectCombo::refresh() {
 BranchSelectCombo::BranchSelectCombo() : AbstractControl("", tr("Choose the repository branch to install on the C2. The list is filtered to compatible code. The switch fetches the selected branch and restarts the device after applying it."), "") {
   setTitle(tr("Software Branch"), false);
   combobox.setStyleSheet(R"(
-    subcontrol-origin: padding;
-    subcontrol-position: top left;
-    selection-background-color: #111;
-    selection-color: yellow;
     color: white;
     background-color: #393939;
-    border-style: solid;
-    border: 0px solid #1e1e1e;
-    border-radius: 0;
-    width: 100px;
-    height: 120px;
+    selection-background-color: #111;
+    selection-color: yellow;
+    border: 1px solid #555;
+    border-radius: 12px;
+    font-size: 42px;
+    padding-left: 16px;
   )");
 
   combobox.setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   combobox.setMinimumContentsLength(12);
   combobox.setMaximumWidth(760);
+  combobox.setFixedHeight(86);
   combobox.addItem(tr("Select Branch you want to change"));
 
   btn.setStyleSheet(R"(
@@ -658,6 +656,7 @@ BranchSelectCombo::BranchSelectCombo() : AbstractControl("", tr("Choose the repo
 
   hlayout->addWidget(&combobox, 1);
   hlayout->addWidget(&btn);
+  hlayout->addStretch();
 
   connect(&combobox, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
     if (index == 0) return;
@@ -692,18 +691,16 @@ void BranchSelectCombo::refresh() {
 }
 
 TimeZoneSelectCombo::TimeZoneSelectCombo() : AbstractControl("", tr("Select the time zone used for the C2 clock and local time display. Asia/Seoul matches Korean Standard Time."), "") {
-  setTitle(tr("Time Zone"), false);
+  setTitle(tr("Time Zone"));
   combobox.setStyleSheet(R"(
-    subcontrol-origin: padding;
-    subcontrol-position: top left;
-    selection-background-color: #111;
-    selection-color: yellow;
     color: white;
     background-color: #393939;
-    border-style: solid;
-    border: 0px solid #1e1e1e;
-    border-radius: 0;
-    width: 100px;
+    selection-background-color: #111;
+    selection-color: yellow;
+    border: 1px solid #555;
+    border-radius: 12px;
+    font-size: 42px;
+    padding-left: 16px;
   )");
 
   combobox.addItem(tr("Select Your TimeZone"));
@@ -719,7 +716,8 @@ TimeZoneSelectCombo::TimeZoneSelectCombo() : AbstractControl("", tr("Select the 
 
   combobox.setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   combobox.setMinimumContentsLength(12);
-  combobox.setMaximumWidth(760);
+  combobox.setMaximumWidth(630);
+  combobox.setFixedHeight(86);
 
   btn.setStyleSheet(R"(
     padding: 0;
@@ -743,7 +741,7 @@ TimeZoneSelectCombo::TimeZoneSelectCombo() : AbstractControl("", tr("Select the 
 
   //combobox.view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
-  hlayout->addWidget(&combobox, 1);
+  hlayout->addWidget(&combobox, 2);
   hlayout->addWidget(&btn);
 
   QObject::connect(&combobox, static_cast<void(QComboBox::*)(int)>(&QComboBox::activated), [=](int index)

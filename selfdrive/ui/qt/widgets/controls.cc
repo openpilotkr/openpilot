@@ -23,7 +23,7 @@ QFrame *horizontal_line(QWidget *parent) {
 }
 
 AbstractControl::AbstractControl(const QString &title, const QString &desc, const QString &icon, QWidget *parent) : QFrame(parent) {
-  setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+  setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 
   QVBoxLayout *main_layout = new QVBoxLayout(this);
   main_layout->setMargin(0);
@@ -32,14 +32,20 @@ AbstractControl::AbstractControl(const QString &title, const QString &desc, cons
   hlayout->setMargin(0);
   hlayout->setSpacing(20);
 
+  auto *leading = new QWidget(this);
+  leading->setFixedSize(80, 80);
+  auto *leading_layout = new QHBoxLayout(leading);
+  leading_layout->setContentsMargins(0, 0, 0, 0);
+  hlayout->addWidget(leading);
+
   if (desc.isEmpty() && !icon.isEmpty()) {
-    icon_label = new QLabel(this);
+    icon_label = new QLabel(leading);
     icon_label->setPixmap(QPixmap(icon).scaledToWidth(80, Qt::SmoothTransformation));
     icon_label->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    hlayout->addWidget(icon_label);
+    leading_layout->addWidget(icon_label);
   }
 
-  help_button = new QPushButton("?", this);
+  help_button = new QPushButton("?", leading);
   help_button->setFixedSize(80, 80);
   help_button->setStyleSheet(R"(
     QPushButton {
@@ -54,20 +60,18 @@ AbstractControl::AbstractControl(const QString &title, const QString &desc, cons
     }
     QPushButton:pressed, QPushButton:focus { background-color: #4A4A4A; }
   )");
-  hlayout->addWidget(help_button);
+  leading_layout->addWidget(help_button);
 
-  title_label = new QLabel(this);
+  title_label = new ElidedLabel(this);
   title_label->setTextFormat(Qt::PlainText);
   title_label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-  title_label->setMinimumHeight(120);
-  title_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-  title_label->setWordWrap(true);
+  title_label->setFixedHeight(100);
+  title_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
   title_label->setStyleSheet("font-size: 50px; font-weight: 400;");
   hlayout->addWidget(title_label, 1);
   setTitle(title);
   setDescription(desc);
   main_layout->addLayout(hlayout);
-  main_layout->addStretch();
 
   connect(help_button, &QPushButton::clicked, this, [this]() {
     emit showDescription();

@@ -38,7 +38,7 @@ CSteerWidget::CSteerWidget(QWidget *parent) : QFrame(parent)
   // title
   QString  title = tr("Steer control Method");
   title_label = new QPushButton(title);
-  title_label->setFixedHeight(120);
+  title_label->setFixedHeight(100);
   title_label->setStyleSheet("font-size: 50px; font-weight: 400; text-align: left");
   hlayout->addWidget(title_label);
 
@@ -62,7 +62,8 @@ CSteerWidget::CSteerWidget(QWidget *parent) : QFrame(parent)
   method_label->setFixedSize(420, 100);
   auto *help = new AbstractControl("", tr("Selects how steering assistance is reduced when the driver intervenes or reaches the configured wheel angle. Each method shows its relevant torque reduction or angle settings below."));
   help->setTitle(tr("Steer control Method"), false);
-  hlayout->addWidget(help);
+  help->setFixedWidth(80);
+  hlayout->addWidget(help, 0, Qt::AlignVCenter);
   hlayout->addWidget(method_label);
   connect(method_label, &QPushButton::clicked, [=]() {
     m_nSelect += 1;
@@ -95,7 +96,7 @@ void CSteerWidget::FrameSmooth(QWidget *parent)
 {
  // 1. layer#1 menu
   m_pChildFrame1 = new QFrame(); 
-  m_pChildFrame1->setContentsMargins(40, 10, 40, 50);
+  m_pChildFrame1->setContentsMargins(0, 8, 0, 16);
   m_pChildFrame1->setStyleSheet(R"(
     * {
       padding: 0;
@@ -211,7 +212,7 @@ void CSteerWidget::FrameNormal(QWidget *parent)
 {
  // 1. layer#2 menu
   m_pChildFrame2 = new QFrame(); 
-  m_pChildFrame2->setContentsMargins(40, 10, 40, 50);
+  m_pChildFrame2->setContentsMargins(0, 8, 0, 16);
   m_pChildFrame2->setStyleSheet(R"(
     * {
       padding: 0;

@@ -38,7 +38,7 @@ CGroupWidget::CGroupWidget( QString  title ) : QFrame(0)
   // title
  // QString  title = "Steer control Method";
   title_label = new QPushButton(title);
-  title_label->setFixedHeight(120);
+  title_label->setFixedHeight(100);
   title_label->setStyleSheet("font-size: 50px; font-weight: 400; text-align: left");
   hlayout->addWidget(title_label);
   main_layout->addLayout(hlayout);
@@ -96,7 +96,7 @@ QVBoxLayout *CGroupWidget::CreateBoxLayout( int nID )
   if( m_pFrame[nID]) return nullptr;
 
   QFrame  *pFrame = new QFrame(); 
-  pFrame->setContentsMargins(40, 10, 40, 50);
+  pFrame->setContentsMargins(0, 8, 0, 16);
   pFrame->setStyleSheet(R"(
     * {
       padding: 0;

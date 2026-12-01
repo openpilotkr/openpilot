@@ -35,6 +35,7 @@
 
 
 TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
+  setSpacing(18);
   // param, title, desc, icon
   std::vector<std::tuple<QString, QString, QString, QString>> toggles{
     {
@@ -123,7 +124,7 @@ TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
 }
 
 DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
-  setSpacing(50);
+  setSpacing(18);
   addItem(new LabelControl(tr("Dongle ID"), getDongleId().value_or(tr("N/A"))));
   addItem(new LabelControl(tr("Serial"), params.get("HardwareSerial").c_str()));
 
@@ -292,6 +293,7 @@ void DevicePanel::poweroff() {
 }
 
 SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
+  setSpacing(18);
   gitRemoteLbl = new LabelControl(tr("Git Remote"));
   gitBranchLbl = new LabelControl(tr("Git Branch"));
   gitCommitLbl = new LabelControl(tr("Git Commit"));
@@ -405,7 +407,7 @@ C2NetworkPanel::C2NetworkPanel(QWidget *parent) : QWidget(parent) {
   layout->setContentsMargins(50, 0, 50, 0);
 
   ListWidget *list = new ListWidget();
-  list->setSpacing(30);
+  list->setSpacing(18);
   // wifi + tethering buttons
 #ifdef QCOM
   auto wifiBtn = new ButtonControl(tr("Wi-Fi Settings"), tr("OPEN"));
@@ -459,8 +461,8 @@ QWidget *network_panel(QWidget *parent) {
 
 UIPanel::UIPanel(QWidget *parent) : QFrame(parent) {
   QVBoxLayout *layout = new QVBoxLayout(this);
-  layout->setContentsMargins(50, 0, 50, 0);
-  layout->setSpacing(30);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(18);
 
   // OPKR
   layout->addWidget(new AutoShutdown());
@@ -512,11 +514,12 @@ UIPanel::UIPanel(QWidget *parent) : QFrame(parent) {
   layout->addWidget(new HoldForSettingToggle());
   layout->addWidget(new RTShieldToggle());
   layout->addWidget(new OSMOfflineUseToggle());
+  layout->addStretch();
 }
 DrivingPanel::DrivingPanel(QWidget *parent) : QFrame(parent) {
   QVBoxLayout *layout = new QVBoxLayout(this);
-  layout->setContentsMargins(12, 0, 12, 0);
-  layout->setSpacing(30);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(18);
   // OPKR
   layout->addWidget(new AutoResumeToggle());
   layout->addWidget(new RESCountatStandstill());
@@ -574,12 +577,13 @@ DrivingPanel::DrivingPanel(QWidget *parent) : QFrame(parent) {
   layout->addWidget(new ToAvoidLKASFaultToggle());
   layout->addWidget(new ToAvoidLKASFault());
   layout->addWidget(new SpeedCameraOffsetToggle());
+  layout->addStretch();
 }
 
 DeveloperPanel::DeveloperPanel(QWidget *parent) : QFrame(parent) {
   QVBoxLayout *layout = new QVBoxLayout(this);
-  layout->setContentsMargins(12, 0, 12, 0);
-  layout->setSpacing(30);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(18);
 
   // OPKR
   layout->addWidget(new DebugUiOneToggle());
@@ -610,13 +614,14 @@ DeveloperPanel::DeveloperPanel(QWidget *parent) : QFrame(parent) {
   layout->addWidget(new CarSelectCombo());
 
   layout->addWidget(new CPandaGroup());
+  layout->addStretch();
 }
 
 TuningPanel::TuningPanel(QWidget *parent) : QFrame(parent) {
   QVBoxLayout *layout = new QVBoxLayout(this);
 
-  layout->setContentsMargins(50, 0, 50, 0);
-  layout->setSpacing(30);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(18);
 
   // OPKR
   layout->addWidget(new LabelControl(tr("〓〓〓〓〓〓〓〓【 TUNING 】〓〓〓〓〓〓〓〓"), ""));
@@ -656,6 +661,7 @@ TuningPanel::TuningPanel(QWidget *parent) : QFrame(parent) {
   layout->addWidget(horizontal_line());
   layout->addWidget(new CLongControlGroup());
 
+  layout->addStretch();
 }
 
 void SettingsWindow::showEvent(QShowEvent *event) {
