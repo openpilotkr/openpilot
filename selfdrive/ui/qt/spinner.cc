@@ -139,10 +139,17 @@ void Spinner::update_status() {
     const auto elapsed = elapsed_ms / 1000;
     const auto work_seconds = work_started_at >= 0 ? (elapsed_ms - work_started_at) / 1000 : 0;
     const int progress = progress_bar->value();
+    const int estimate_progress = weighted_progress >= 0 ? weighted_progress : 10 * progress;
     QString estimated = "--:--";
-    if (progress_bar->maximum() == 100 && progress > 0 && progress < 100 && work_seconds >= 5) {
-      const auto remaining = (work_seconds * (100 - progress) + progress - 1) / progress;
-      estimated = "~" + format_time(elapsed + remaining);
+    constexpr qint64 estimate_interval = 5;
+    if (progress_bar->maximum() == 100 && progress < 100 && estimate_progress > 0) {
+      if (work_seconds - estimate_updated_at >= estimate_interval) {
+        const auto remaining = (work_seconds * (1000 - estimate_progress) + estimate_progress - 1) / estimate_progress;
+        // Keep the total ahead of the elapsed time until the next estimate refresh.
+        estimated_total_seconds = elapsed + qMax(remaining, estimate_interval);
+        estimate_updated_at = work_seconds;
+      }
+      if (estimated_total_seconds > elapsed) estimated = "~" + format_time(estimated_total_seconds);
     }
     bt_label->setText(format_time(elapsed) + "/" + estimated);
   } else {
@@ -175,6 +182,9 @@ void Spinner::show_message(const QByteArray &line) {
   if (line == "build-time: 0") {
     compile_elapsed.start();
     work_started_at = -1;
+    weighted_progress = -1;
+    estimate_updated_at = 0;
+    estimated_total_seconds = 0;
     status_timer.start();
     text->hide();
     progress_bar->setRange(0, 0);
@@ -186,6 +196,13 @@ void Spinner::show_message(const QByteArray &line) {
   }
   if (line == "build-work-start" && compile_elapsed.isValid()) {
     work_started_at = compile_elapsed.elapsed();
+    return;
+  }
+  static const QByteArray weight_prefix = "build-weighted-progress: ";
+  if (line.startsWith(weight_prefix)) {
+    bool number = false;
+    const int weight = line.mid(weight_prefix.size()).toInt(&number);
+    if (number && weight >= 0 && weight < 1000) weighted_progress = weight;
     return;
   }
   static const QByteArray file_prefix = "build-file: ";

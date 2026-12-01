@@ -47,6 +47,9 @@ private:
   QElapsedTimer compile_elapsed;
   QTimer status_timer;
   qint64 work_started_at = -1;
+  int weighted_progress = -1;
+  qint64 estimate_updated_at = 0;
+  qint64 estimated_total_seconds = 0;
 
   void update_status();
   void show_message(const QByteArray &line);
