@@ -258,6 +258,10 @@ def manager_init() -> None:
     if params.get(k) is None:
       params.put(k, v)
 
+  # Clear the retired navigation selection saved by earlier C2 builds.
+  if params.get("OPKRNaviSelect") == b"6":
+    params.put("OPKRNaviSelect", "0")
+
   # Finish setup on C2s initialized with the old first-boot placeholder.
   if EON and params.get("CompletedTrainingVersion") == b"0":
     params.put("CompletedTrainingVersion", training_version)

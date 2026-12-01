@@ -2680,10 +2680,6 @@
 <context>
     <name>OPKRNaviSelect</name>
     <message>
-        <source>Naver Map</source>
-        <translation>네이버지도</translation>
-    </message>
-    <message>
         <source>External Navigation</source>
         <translation>외부내비 연동</translation>
     </message>
@@ -2698,8 +2694,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5869"/>
-        <source>Select an installed navigation app for OPKR. Naver Map alerts appear in Driving Camera Preview.</source>
-        <translation>설치된 내비게이션을 고릅니다. 네이버지도를 선택하면 드라이빙 카메라 미리보기에서 과속카메라와 방지턱 안내를 확인할 수 있습니다. 외부내비 연동은 추후 작업을 위한 선택 항목입니다.</translation>
+        <source>Select a navigation source for OPKR.</source>
+        <translation>OPKR에서 사용할 내비게이션을 선택합니다. 외부내비 연동은 추후 작업을 위한 선택 항목입니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5925"/>

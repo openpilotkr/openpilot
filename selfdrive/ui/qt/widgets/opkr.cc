@@ -5746,7 +5746,7 @@ void GetOffAlert::refresh() {
   }
 }
 
-OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("Select an installed navigation app for OPKR. Naver Map alerts appear in Driving Camera Preview."), "../assets/offroad/icon_shell.png") {
+OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("Select a navigation source for OPKR."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -5775,7 +5775,7 @@ OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("
   hlayout->addWidget(&btnminus);
   hlayout->addWidget(&btnplus);
 
-  const std::vector<int> options = Hardware::EON() ? std::vector<int>{0, 2, 6, 7} : std::vector<int>{0, 2, 7};
+  const std::vector<int> options{0, 2, 7};
   const auto select = [this, options](int step) {
     const auto current = std::find(options.begin(), options.end(), params.getInt("OPKRNaviSelect", 0));
     const int count = options.size();
@@ -5792,8 +5792,6 @@ void OPKRNaviSelect::refresh() {
   QString option = QString::fromStdString(params.get("OPKRNaviSelect"));
   if (option == "1" || option == "2") {
     label.setText(tr("iNavi"));
-  } else if (option == "6" && Hardware::EON()) {
-    label.setText(tr("Naver Map"));
   } else if (option == "7") {
     label.setText(tr("External Navigation"));
   } else {

@@ -1764,9 +1764,6 @@ struct LiveNaviData {
   isHighway @30 :Bool;
   isTunnel @31 :Bool;
   speedBumpDistance @32 :Float32;  # Independent of the camera distance when both are present.
-  naverCameraDistance @33 :Float32;
-  naverCameraSpeedLimit @34 :UInt16;
-  naverSpeedBumpDistance @35 :Float32;
 
   mapValid @8 :Bool;
   mapEnable @9 :Int32;

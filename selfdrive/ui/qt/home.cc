@@ -351,20 +351,16 @@ void HomeWindow::mousePressEvent(QMouseEvent* e)
     if (QUIState::ui_state.scene.map_is_running) {
       if (QUIState::ui_state.scene.navi_select == 2) {
         QProcess::execute("am start com.thinkware.inaviair/com.thinkware.inaviair.UIActivity");
-      } else if (QUIState::ui_state.scene.navi_select == 6) {
-        QProcess::execute(NAVER_SAFE_DRIVE);
       } else if (QUIState::ui_state.scene.navi_select == 3) {
         QProcess::execute("am start com.waze/com.waze.MainActivity");
       }
       QUIState::ui_state.scene.map_on_top = true;
       QUIState::ui_state.scene.map_is_running = true;
       QUIState::ui_state.scene.map_on_overlay = false;
-      if (QUIState::ui_state.scene.navi_select != 6) Params().putBool("OpkrMapEnable", true);
+      Params().putBool("OpkrMapEnable", true);
     } else {
       if (QUIState::ui_state.scene.navi_select == 2) {
         QProcess::execute("pkill com.thinkware.inaviair");
-      } else if (QUIState::ui_state.scene.navi_select == 6) {
-        QProcess::execute("am force-stop com.nhn.android.nmap");
       } else if (QUIState::ui_state.scene.navi_select == 3) {
         QProcess::execute("pkill com.waze");
       }
@@ -408,8 +404,6 @@ void HomeWindow::mousePressEvent(QMouseEvent* e)
     effect3.play();
     if (QUIState::ui_state.scene.navi_select == 2) {
       QProcess::execute("am start --activity-task-on-home com.thinkware.inaviair/com.thinkware.inaviair.UIActivity");
-    } else if (QUIState::ui_state.scene.navi_select == 6) {
-      QProcess::execute(NAVER_SAFE_DRIVE);
     } else if (QUIState::ui_state.scene.navi_select == 3) {
       QProcess::execute("am start --activity-task-on-home com.waze/com.waze.MainActivity");
     }
