@@ -8,6 +8,12 @@ venv/
 .overlay_init
 .overlay_consistent
 .sconsign.dblite
+
+# C2 generated build outputs and revision marker
+/prebuilt
+/rednose/helpers/ekf_sym_pyx.cpp
+/selfdrive/modeld/models/supercombo.thneed
+/selfdrive/modeld/models/supercombo_badweights.thneed
 .vscode*
 model2.png
 a.out
