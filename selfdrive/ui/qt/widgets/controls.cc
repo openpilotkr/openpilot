@@ -59,7 +59,9 @@ AbstractControl::AbstractControl(const QString &title, const QString &desc, cons
   title_label = new QLabel(this);
   title_label->setTextFormat(Qt::PlainText);
   title_label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-  title_label->setFixedHeight(120);
+  title_label->setMinimumHeight(120);
+  title_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  title_label->setWordWrap(true);
   title_label->setStyleSheet("font-size: 50px; font-weight: 400;");
   hlayout->addWidget(title_label, 1);
   setTitle(title);

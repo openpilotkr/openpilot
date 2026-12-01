@@ -2707,8 +2707,8 @@
         <translation>비전 커브 목표속도 표</translation>
     </message>
     <message>
-        <source>Enter ascending model speeds and the same number of cruise target speeds. Lower model speeds indicate tighter curves. Intermediate targets are interpolated when vision curve deceleration is enabled.</source>
-        <translation>카메라 모델이 곡률로 환산한 속도를 낮은 순서대로 입력하고, 같은 개수의 크루즈 목표 속도를 입력합니다. 모델 속도가 낮을수록 급한 커브입니다. 비전 커브 감속에서 중간값은 보간합니다.</translation>
+        <source>The first list contains curve speeds estimated by the camera model, where a lower value represents a tighter curve. The second list contains cruise targets. For example, in km/h, model speeds 50,70 and targets 58,73 give 65.5 at a model speed of 60. The controller rounds that result down to 63 in 3 km/h steps. Enter comma-separated lists of equal length and enable vision curve deceleration.</source>
+        <translation>첫 칸은 카메라 모델이 커브의 급한 정도를 속도로 환산한 값입니다. 값이 낮을수록 급한 커브입니다. 둘째 칸은 그때 적용할 크루즈 목표 속도입니다. 예를 들어 km/h에서 모델 속도 50,70에 목표 58,73을 짝지으면 모델 속도 60에서 65.5가 계산되고, 제어기가 3km/h 단위로 내림해 63을 사용합니다. 첫 칸을 오름차순으로 정렬하고 두 목록에 같은 개수의 값을 쉼표로 입력하세요. 비전 커브 감속을 켜야 적용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -2756,8 +2756,8 @@
         <translation>OSM 커브 목표속도 표</translation>
     </message>
     <message>
-        <source>Enter matching lists of map curve speeds and desired cruise targets. Put the map values in ascending order. OPKR interpolates between the matching target speeds when OSM curve deceleration is enabled.</source>
-        <translation>OSM 커브 기준 속도와 해당 구간의 목표 속도를 같은 개수로 입력합니다. 기준 속도는 낮은 순서대로 정렬하세요. OSM 커브 감속을 켜면 중간값은 인접한 목표 속도로 계산합니다.</translation>
+        <source>The first list contains curve speeds from OSM map data. The second list contains cruise targets. For example, map speeds 40,50 and targets 45,60 give an interpolated target of 52.5 at a map speed of 45, which the controller uses as 52. Enter comma-separated lists of equal length, with the first list in increasing order. OSM curve deceleration needs data for the current road.</source>
+        <translation>첫 칸에는 OSM 지도가 제공하는 커브 기준 속도, 둘째 칸에는 각 기준에서 적용할 크루즈 목표 속도를 입력합니다. 예를 들어 지도 속도 40,50에 목표 45,60을 짝지으면 지도 속도 45에서 목표 52.5가 계산되고 제어기는 정수 52를 사용합니다. 첫 칸은 오름차순으로 정렬하고 두 목록의 항목 수를 같게 하세요. OSM 커브 감속이 켜져 있고 해당 도로의 지도 정보가 있어야 적용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3115,8 +3115,8 @@
         <translation>제한속도별 목표속도 표</translation>
     </message>
     <message>
-        <source>Enter equal-length lists of reported speed limits and their desired targets. Sort the speed limits in ascending order. The values apply when the custom speed limit offset mode is selected.</source>
-        <translation>지도에서 받은 제한속도와 그때 적용할 목표 속도를 같은 개수로 입력합니다. 제한속도 목록은 낮은 순서대로 정렬하세요. 속도 보정 방식에서 사용자 설정을 선택했을 때 사용합니다.</translation>
+        <source>Enter reported limits in the first list and the target for each limit in the second, using commas and the current speed unit. For example, limits 50,70 and targets 48,64 make a reported limit of 60 produce a target of 56. Use equal numbers of entries and keep the first list in increasing order. Select the custom speed limit offset mode to use the table.</source>
+        <translation>첫 칸에는 지도에서 받은 제한속도, 둘째 칸에는 각 제한속도에서 적용할 목표 속도를 쉼표로 입력합니다. 예를 들어 km/h에서 첫 칸을 50,70, 둘째 칸을 48,64로 입력하면 제한속도 50에서 목표 48, 70에서 목표 64를 사용합니다. 그 사이인 제한속도 60에서는 목표가 56으로 계산됩니다. 두 칸의 항목 수를 같게 하고 첫 칸은 오름차순으로 입력하세요. 제한속도 보정 방식에서 사용자 설정을 선택해야 적용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3177,8 +3177,8 @@
         <translation>속도별 차간 시간</translation>
     </message>
     <message>
-        <source>Enter ascending vehicle speeds and the same number of following times in seconds. Larger times increase the following distance. The table applies to the cruise gap selected in Dynamic TR.</source>
-        <translation>차량 속도를 낮은 순서대로 입력하고 같은 개수의 차간 시간(초)을 입력합니다. 시간이 길수록 앞차와 거리를 더 띄웁니다. 동적 TR에서 지정한 차간거리 단계에 적용합니다.</translation>
+        <source>Enter speeds in the current speed unit and matching following times in seconds. For example, in km/h, speeds 40,80 and times 1.4,2.0 give a following time of 1.7 seconds at 60 km/h. Longer times request a larger gap at the same speed. Enter both lists with commas and select the cruise gap that uses this table in Dynamic TR.</source>
+        <translation>첫 칸에는 현재 속도 단위에 맞춘 차량 속도, 둘째 칸에는 속도별 차간 시간(초)을 입력합니다. 예를 들어 km/h에서 속도 40,80에 시간 1.4,2.0을 넣으면 60km/h에서는 1.7초를 사용합니다. 같은 속도에서 시간이 길수록 앞차와 더 멀리 유지하도록 계획합니다. 두 목록을 쉼표로 입력하고 동적 TR에서 이 표를 사용할 크루즈 차간거리 단계를 선택하세요.</translation>
     </message>
 </context>
 <context>
@@ -3239,8 +3239,8 @@
         <translation>속도별 차선 폭</translation>
     </message>
     <message>
-        <source>Enter matching lists of ascending vehicle speeds in m/s and lane widths in meters. At speeds between entries, OPKR interpolates between the widths.</source>
-        <translation>차량 속도를 m/s 단위로 낮은 순서대로 입력하고, 같은 개수의 기준 차선 폭을 m 단위로 입력합니다. 입력값 사이의 속도에서는 두 폭을 보간해 사용합니다.</translation>
+        <source>Enter vehicle speeds in m/s and matching lane widths in meters. For example, speeds 10,20,30 and widths 3.2,3.5,3.7 give a reference width of 3.35 m at 15 m/s (54 km/h). The planner gives this table more weight when the camera is less confident about lane markings. Keep speeds in increasing order and enter the same number of values in both lists.</source>
+        <translation>첫 칸에는 차량 속도를 m/s 단위로, 둘째 칸에는 대응하는 차선 폭을 m 단위로 입력합니다. 예를 들어 속도 10,20,30과 차선 폭 3.2,3.5,3.7을 넣으면 15m/s(54km/h)에서 표의 기준 폭은 3.35m입니다. 차선 인식이 불확실할수록 주행 계획에서 이 기준 폭을 더 많이 반영합니다. 속도는 오름차순으로 정렬하고 두 칸의 항목 수를 맞추세요.</translation>
     </message>
 </context>
 <context>
@@ -4555,8 +4555,8 @@
         <translation>속도별 차선 변경 타이밍</translation>
     </message>
     <message>
-        <source>Edit the lane change timing factors for 30, 60, 80 and 110 km/h. The planner interpolates between the values. A higher factor advances the lane change sequence more quickly.</source>
-        <translation>30·60·80·110km/h에서 사용할 차선 변경 타이밍 값을 각각 정합니다. 중간 속도는 인접한 두 값을 보간합니다. 값이 클수록 차선 변경 과정이 빨리 진행됩니다.</translation>
+        <source>Sets the lane-line handoff rate after a lane change starts. Values at 30, 60, 80 and 110 km/h are factors in hundredths. For example, 40 at 60 km/h and 60 at 80 km/h give a value of 50 (factor 0.50) at 70 km/h. A higher value fades out the current lane lines more quickly. Lane Change Delay separately controls the wait after the turn signal.</source>
+        <translation>차선 변경이 시작된 뒤 기존 차선의 영향을 얼마나 빨리 줄일지 정합니다. 30·60·80·110km/h에서 사용할 계수를 입력하며, 값 50은 계수 0.50입니다. 예를 들어 60km/h에 40, 80km/h에 60을 넣으면 중간인 70km/h에서 50을 사용합니다. 값을 높이면 기존 차선의 영향이 더 빨리 줄어듭니다. 방향지시등을 켠 뒤 시작까지 기다리는 시간은 차선 변경 지연에서 설정합니다.</translation>
     </message>
 </context>
 <context>

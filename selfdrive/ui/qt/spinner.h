@@ -11,6 +11,7 @@
 #include <QNetworkInterface>
 #include <QAbstractSocket>
 #include <QElapsedTimer>
+#include <QTimer>
 
 constexpr int spinner_fps = 30;
 constexpr QSize spinner_size = QSize(360, 360);
@@ -41,6 +42,9 @@ private:
   QLabel *build_detail;
   QByteArray pending_input;
   QElapsedTimer btElapsed;
+  QElapsedTimer compile_elapsed;
+  QTimer status_timer;
+  qint64 compile_estimate = 0;
 
   void update_status();
   void show_message(const QByteArray &line);

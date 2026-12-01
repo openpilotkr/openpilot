@@ -59,7 +59,7 @@ CSteerWidget::CSteerWidget(QWidget *parent) : QFrame(parent)
     color: #E4E4E4;
     background-color: #00A12E;
   )");
-  method_label->setFixedSize( 500, 100);
+  method_label->setFixedSize(420, 100);
   auto *help = new AbstractControl("", tr("Selects how steering assistance is reduced when the driver intervenes or reaches the configured wheel angle. Each method shows its relevant torque reduction or angle settings below."));
   help->setTitle(tr("Steer control Method"), false);
   hlayout->addWidget(help);

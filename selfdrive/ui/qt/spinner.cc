@@ -114,15 +114,21 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
   notifier = new QSocketNotifier(fileno(stdin), QSocketNotifier::Read);
   QObject::connect(notifier, &QSocketNotifier::activated, this, &Spinner::update);
 
-  QTimer *status_timer = new QTimer(this);
-  QObject::connect(status_timer, &QTimer::timeout, this, &Spinner::update_status);
-  status_timer->start(1000);
+  QObject::connect(&status_timer, &QTimer::timeout, this, &Spinner::update_status);
+  status_timer.setTimerType(Qt::PreciseTimer);
+  status_timer.start(1000);
   update_status();
 }
 
 void Spinner::update_status() {
-  const auto seconds = btElapsed.elapsed() / 1000;
-  bt_label->setText(QString("%1:%2").arg(seconds / 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0')));
+  if (compile_elapsed.isValid()) {
+    const auto seconds = compile_elapsed.elapsed() / 1000;
+    const QString estimated = compile_estimate > 0 ? QString("~%1s").arg(compile_estimate) : "--";
+    bt_label->setText(QString("%1s / %2").arg(seconds).arg(estimated));
+  } else {
+    const auto seconds = btElapsed.elapsed() / 1000;
+    bt_label->setText(QString("%1:%2").arg(seconds / 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0')));
+  }
 
   QString wifi_ip, other_ip;
   for (const auto &interface : QNetworkInterface::allInterfaces()) {
@@ -146,6 +152,21 @@ void Spinner::update_status() {
 
 void Spinner::show_message(const QByteArray &line) {
   if (line.isEmpty()) return;
+
+  static const QByteArray time_prefix = "build-time: ";
+  if (line.startsWith(time_prefix)) {
+    bool valid = false;
+    const auto estimate = line.mid(time_prefix.size()).toLongLong(&valid);
+    if (valid && estimate >= 0) {
+      if (estimate == 0 || !compile_elapsed.isValid()) {
+        compile_elapsed.start();
+        status_timer.start();
+      }
+      compile_estimate = estimate;
+      update_status();
+    }
+    return;
+  }
 
   static const QByteArray prefix = "build-progress: ";
   const int separator = line.indexOf('\t');

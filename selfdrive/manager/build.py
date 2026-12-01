@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import textwrap
+import time
 from pathlib import Path
 
 # NOTE: Do NOT import anything here that needs be built (e.g. params)
@@ -40,6 +41,10 @@ def prepare_build_spinner() -> bool:
 def build(spinner: Spinner, dirty: bool = False, show_build_file: bool = False) -> None:
   env = dict(os.environ, PWD=BASEDIR)
   env['SCONS_PROGRESS'] = "1"
+  next_estimate_at = 8.0
+  if show_build_file:
+    spinner.update("build-time: 0")
+  started_at = time.monotonic()
   scons = subprocess.Popen(scons_command(), cwd=BASEDIR, env=env, stderr=subprocess.PIPE)
   assert scons.stderr is not None
 
@@ -51,6 +56,13 @@ def build(spinner: Spinner, dirty: bool = False, show_build_file: bool = False) 
     if line.startswith(b'progress: ') and line[10:].isdigit():
       progress = MAX_BUILD_PROGRESS * min(1., int(line[10:]) / TOTAL_SCONS_NODES)
       spinner.update_progress(progress, 100., build_file)
+      if show_build_file and 5 <= progress < MAX_BUILD_PROGRESS:
+        elapsed = time.monotonic() - started_at
+        if elapsed >= next_estimate_at:
+          # SCons node progress gives a rough estimate of the total build time.
+          estimate = round(elapsed * MAX_BUILD_PROGRESS / progress)
+          spinner.update(f"build-time: {estimate}")
+          next_estimate_at = elapsed + 5.0
     elif line.startswith(b'build-file: '):
       if show_build_file:
         build_file = line[len(b'build-file: '):].decode('utf8', 'replace')
