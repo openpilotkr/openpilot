@@ -246,7 +246,9 @@ RichTextDialog::RichTextDialog(const QString &prompt_text, const QString &btn_te
   prompt->setAlignment(Qt::AlignLeft);
   prompt->setTextFormat(Qt::RichText);
   prompt->setStyleSheet("font-size: 40px; font-weight: light; color: #C9C9C9; margin: 25px;");
-  main_layout->addWidget(new ScrollView(prompt, this), 1, Qt::AlignTop);
+  auto *scroll = new ScrollView(prompt, this);
+  enable_touch_scrollbar(scroll);
+  main_layout->addWidget(scroll, 1, Qt::AlignTop);
 
   // confirm button
   QPushButton* confirm_btn = new QPushButton(btn_text);

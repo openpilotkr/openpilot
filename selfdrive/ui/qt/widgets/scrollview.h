@@ -2,6 +2,8 @@
 
 #include <QScrollArea>
 
+void enable_touch_scrollbar(QAbstractScrollArea *view);
+
 class ScrollView : public QScrollArea {
   Q_OBJECT
 

@@ -2147,14 +2147,13 @@ public:
   VCurvSpeedUD();
 };
 
-class VCurvSpeed : public AbstractControl {
+class VCurvSpeed : public ButtonControl {
   Q_OBJECT
 
 public:
   VCurvSpeed();
 
 private:
-  QPushButton btn;
   QLineEdit edit1;
   QLineEdit edit2;
   Params params;
@@ -2169,14 +2168,13 @@ public:
   OCurvSpeedUD();
 };
 
-class OCurvSpeed : public AbstractControl {
+class OCurvSpeed : public ButtonControl {
   Q_OBJECT
 
 public:
   OCurvSpeed();
 
 private:
-  QPushButton btn;
   QLineEdit edit1;
   QLineEdit edit2;
   Params params;
@@ -2340,14 +2338,13 @@ public:
   OSMCustomSpeedLimitUD();
 };
 
-class OSMCustomSpeedLimit : public AbstractControl {
+class OSMCustomSpeedLimit : public ButtonControl {
   Q_OBJECT
 
 public:
   OSMCustomSpeedLimit();
 
 private:
-  QPushButton btn;
   QLineEdit edit1;
   QLineEdit edit2;
   Params params;
@@ -2372,14 +2369,13 @@ private:
   void refresh();
 };
 
-class DynamicTRBySpeed : public AbstractControl {
+class DynamicTRBySpeed : public ButtonControl {
   Q_OBJECT
 
 public:
   DynamicTRBySpeed();
 
 private:
-  QPushButton btn;
   QLineEdit edit1;
   QLineEdit edit2;
   Params params;
@@ -2409,14 +2405,13 @@ public:
   SpeedLaneWidthUD();
 };
 
-class SpeedLaneWidth : public AbstractControl {
+class SpeedLaneWidth : public ButtonControl {
   Q_OBJECT
 
 public:
   SpeedLaneWidth();
 
 private:
-  QPushButton btn;
   QLineEdit edit1;
   QLineEdit edit2;
   Params params;

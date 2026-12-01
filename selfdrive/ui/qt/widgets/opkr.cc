@@ -11,6 +11,7 @@
 #include <QTemporaryDir>
 #include <QDir>
 #include <QAction>
+#include <QAbstractItemView>
 #include <QMenu>
 #include <QDateTime>
 #include <QVBoxLayout>
@@ -21,6 +22,7 @@
 #include "selfdrive/ui/qt/api.h"
 #include "selfdrive/ui/qt/offroad/settings.h"
 #include "selfdrive/ui/qt/widgets/input.h"
+#include "selfdrive/ui/qt/widgets/scrollview.h"
 
 #include "selfdrive/ui/qt/widgets/opkr.h"
 
@@ -534,6 +536,7 @@ void OpenpilotView::refresh() {
 CarSelectCombo::CarSelectCombo() : AbstractControl("", tr("Select the exact vehicle model to use for identification and matching vehicle settings. Clear a manual selection to use automatic identification."), "") {
   setTitle(tr("Vehicle Selection"));
   combobox.setStyleSheet(R"(
+    combobox-popup: 0;
     color: white;
     background-color: #393939;
     selection-background-color: #111;
@@ -557,8 +560,11 @@ CarSelectCombo::CarSelectCombo() : AbstractControl("", tr("Select the exact vehi
 
   combobox.setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   combobox.setMinimumContentsLength(12);
-  combobox.setMaximumWidth(630);
+  combobox.setMaximumWidth(700);
   combobox.setFixedHeight(86);
+  combobox.setMaxVisibleItems(8);
+  combobox.view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  enable_touch_scrollbar(combobox.view());
 
   btn.setStyleSheet(R"(
     padding: 0;
@@ -583,7 +589,7 @@ CarSelectCombo::CarSelectCombo() : AbstractControl("", tr("Select the exact vehi
 
   //combobox.view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
-  hlayout->addWidget(&combobox, 2);
+  hlayout->addWidget(&combobox, 3);
   hlayout->addWidget(&btn);
 
   QObject::connect(&combobox, static_cast<void(QComboBox::*)(int)>(&QComboBox::activated), [=](int index)
@@ -622,6 +628,7 @@ void CarSelectCombo::refresh() {
 BranchSelectCombo::BranchSelectCombo() : ButtonControl("", tr("RELOAD"), tr("Choose the repository branch to install on the C2. The list is filtered to compatible code. The switch fetches the selected branch and restarts the device after applying it.")) {
   setTitle(tr("Software Branch"), false);
   combobox.setStyleSheet(R"(
+    combobox-popup: 0;
     color: white;
     background-color: #393939;
     selection-background-color: #111;
@@ -636,6 +643,9 @@ BranchSelectCombo::BranchSelectCombo() : ButtonControl("", tr("RELOAD"), tr("Cho
   combobox.setMinimumContentsLength(12);
   combobox.setMaximumWidth(760);
   combobox.setFixedHeight(86);
+  combobox.setMaxVisibleItems(8);
+  combobox.view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  enable_touch_scrollbar(combobox.view());
   combobox.addItem(tr("Select Branch you want to change"));
 
   connect(this, &ButtonControl::clicked, this, &BranchSelectCombo::refresh);
@@ -677,6 +687,7 @@ void BranchSelectCombo::refresh() {
 TimeZoneSelectCombo::TimeZoneSelectCombo() : AbstractControl("", tr("Select the time zone used for the C2 clock and local time display. Asia/Seoul matches Korean Standard Time."), "") {
   setTitle(tr("Time Zone"));
   combobox.setStyleSheet(R"(
+    combobox-popup: 0;
     color: white;
     background-color: #393939;
     selection-background-color: #111;
@@ -700,8 +711,11 @@ TimeZoneSelectCombo::TimeZoneSelectCombo() : AbstractControl("", tr("Select the 
 
   combobox.setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   combobox.setMinimumContentsLength(12);
-  combobox.setMaximumWidth(630);
+  combobox.setMaximumWidth(700);
   combobox.setFixedHeight(86);
+  combobox.setMaxVisibleItems(8);
+  combobox.view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  enable_touch_scrollbar(combobox.view());
 
   btn.setStyleSheet(R"(
     padding: 0;
@@ -725,7 +739,7 @@ TimeZoneSelectCombo::TimeZoneSelectCombo() : AbstractControl("", tr("Select the 
 
   //combobox.view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
-  hlayout->addWidget(&combobox, 2);
+  hlayout->addWidget(&combobox, 3);
   hlayout->addWidget(&btn);
 
   QObject::connect(&combobox, static_cast<void(QComboBox::*)(int)>(&QComboBox::activated), [=](int index)
@@ -5619,16 +5633,8 @@ void LiveSRPercent::refresh() {
 OCurvSpeedUD::OCurvSpeedUD() : AbstractControl(tr("OSMCurvDecel([TSL] [TargetSpeed])"), tr("Sets the cruise target to use at each curve speed reported by OSM. Use the paired input fields below to enter the reference and target lists."), "../assets/offroad/icon_shell.png") {
 }
 
-OCurvSpeed::OCurvSpeed() : AbstractControl("", tr("The first list contains curve speeds from OSM map data. The second list contains cruise targets. For example, map speeds 40,50 and targets 45,60 give an interpolated target of 52.5 at a map speed of 45, which the controller uses as 52. Enter comma-separated lists of equal length, with the first list in increasing order. OSM curve deceleration needs data for the current road."), "") {
+OCurvSpeed::OCurvSpeed() : ButtonControl("", tr("EDIT"), tr("The first list contains curve speeds from OSM map data. The second list contains cruise targets. For example, map speeds 40,50 and targets 45,60 give an interpolated target of 52.5 at a map speed of 45, which the controller uses as 52. Enter comma-separated lists of equal length, with the first list in increasing order. OSM curve deceleration needs data for the current road.")) {
   setTitle(tr("OSM Curve Speed Table"), false);
-  btn.setStyleSheet(R"(
-    padding: -10;
-    border-radius: 35px;
-    font-size: 35px;
-    font-weight: 500;
-    color: #E4E4E4;
-    background-color: #393939;
-  )");
   edit1.setStyleSheet(R"(
     background-color: grey;
     font-size: 42px;
@@ -5641,17 +5647,16 @@ OCurvSpeed::OCurvSpeed() : AbstractControl("", tr("The first list contains curve
     font-weight: 500;
     height: 96px;
   )");
-  btn.setFixedSize(136, 100);
   edit1.setMaximumWidth(420);
   edit2.setMaximumWidth(420);
   edit1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   edit2.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
 
-  hlayout->addWidget(&edit1, 1);
-  hlayout->addWidget(&edit2, 1);
-  hlayout->addWidget(&btn);
+  hlayout->insertWidget(hlayout->count() - 1, &edit1, 1);
+  hlayout->insertWidget(hlayout->count() - 1, &edit2, 1);
+  hlayout->insertStretch(hlayout->count() - 1);
 
-  QObject::connect(&btn, &QPushButton::clicked, [=]() {
+  connect(this, &ButtonControl::clicked, this, [this]() {
     int list_count1 = 0;
     int list_count2 = 0;
     QString targetvalue1 = InputDialog::getText(tr("Set TSL values with comma"), this, tr("Valus are TSL"), false, 1, QString::fromStdString(params.get("OCurvSpeedC")));
@@ -5686,7 +5691,6 @@ void OCurvSpeed::refresh() {
   auto strs2 = QString::fromStdString(params.get("OCurvSpeedT"));
   edit1.setText(QString::fromStdString(strs1.toStdString()));
   edit2.setText(QString::fromStdString(strs2.toStdString()));
-  btn.setText(tr("EDIT"));
 }
 
 GetOffAlert::GetOffAlert() : AbstractControl(tr("EON Detach Alert Sound"), tr("Device alert you a alarm to detach the EON when ignition off.(NO Alert/KOR/ENG)"), "../assets/offroad/icon_shell.png") {
@@ -6459,16 +6463,8 @@ void AutoRESDelay::refresh() {
 OSMCustomSpeedLimitUD::OSMCustomSpeedLimitUD() : AbstractControl(tr("CustomSpeedLimit([SL] [TargetSpeed])"), tr("Defines a custom target speed for each reported limit. Select the custom offset mode to apply the table. The controller interpolates targets for limits between entries."), "../assets/offroad/icon_shell.png") {
 }
 
-OSMCustomSpeedLimit::OSMCustomSpeedLimit() : AbstractControl("", tr("Enter reported limits in the first list and the target for each limit in the second, using commas and the current speed unit. For example, limits 50,70 and targets 48,64 make a reported limit of 60 produce a target of 56. Use equal numbers of entries and keep the first list in increasing order. Select the custom speed limit offset mode to use the table."), "") {
+OSMCustomSpeedLimit::OSMCustomSpeedLimit() : ButtonControl("", tr("EDIT"), tr("Enter reported limits in the first list and the target for each limit in the second, using commas and the current speed unit. For example, limits 50,70 and targets 48,64 make a reported limit of 60 produce a target of 56. Use equal numbers of entries and keep the first list in increasing order. Select the custom speed limit offset mode to use the table.")) {
   setTitle(tr("Custom Speed Limit Table"), false);
-  btn.setStyleSheet(R"(
-    padding: -10;
-    border-radius: 35px;
-    font-size: 35px;
-    font-weight: 500;
-    color: #E4E4E4;
-    background-color: #393939;
-  )");
   edit1.setStyleSheet(R"(
     background-color: grey;
     font-size: 42px;
@@ -6481,17 +6477,16 @@ OSMCustomSpeedLimit::OSMCustomSpeedLimit() : AbstractControl("", tr("Enter repor
     font-weight: 500;
     height: 96px;
   )");
-  btn.setFixedSize(136, 100);
   edit1.setMaximumWidth(420);
   edit2.setMaximumWidth(420);
   edit1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   edit2.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
 
-  hlayout->addWidget(&edit1, 1);
-  hlayout->addWidget(&edit2, 1);
-  hlayout->addWidget(&btn);
+  hlayout->insertWidget(hlayout->count() - 1, &edit1, 1);
+  hlayout->insertWidget(hlayout->count() - 1, &edit2, 1);
+  hlayout->insertStretch(hlayout->count() - 1);
 
-  QObject::connect(&btn, &QPushButton::clicked, [=]() {
+  connect(this, &ButtonControl::clicked, this, [this]() {
     int list_count1 = 0;
     int list_count2 = 0;
     QString targetvalue1 = InputDialog::getText(tr("Set SL values with comma"), this, tr("Values are kph or mph"), false, 1, QString::fromStdString(params.get("OSMCustomSpeedLimitC")));
@@ -6526,7 +6521,6 @@ void OSMCustomSpeedLimit::refresh() {
   auto strs2 = QString::fromStdString(params.get("OSMCustomSpeedLimitT"));
   edit1.setText(QString::fromStdString(strs1.toStdString()));
   edit2.setText(QString::fromStdString(strs2.toStdString()));
-  btn.setText(tr("EDIT"));
 }
 
 DesiredCurvatureLimit::DesiredCurvatureLimit() : AbstractControl(tr("DesiredCurvatureLimit"), tr("Adjust DisiredCurvatureLimit, Default is 0.05(DT_MDL), For HKG, maybe 0.2 is preferred from user's experience. If the steering digs into inside on intersection, upper the value. And then it will limit your scope of steering angle. In case of opposite situation, lower the value. this is multiplier of desired curvature rate not real limit value."), "../assets/offroad/icon_shell.png") {
@@ -6630,16 +6624,8 @@ void DesiredCurvatureLimit::refresh() {
 DynamicTRUD::DynamicTRUD() : AbstractControl(tr("DynamicTR: [Speed] [TRs]"), tr("Defines the following time in seconds at selected vehicle speeds. The planner interpolates between the configured times for the cruise gap set to Dynamic TR."), "../assets/offroad/icon_shell.png") {
 }
 
-DynamicTRBySpeed::DynamicTRBySpeed() : AbstractControl("", tr("Enter speeds in the current speed unit and matching following times in seconds. For example, in km/h, speeds 40,80 and times 1.4,2.0 give a following time of 1.7 seconds at 60 km/h. Longer times request a larger gap at the same speed. Enter both lists with commas and select the cruise gap that uses this table in Dynamic TR."), "") {
+DynamicTRBySpeed::DynamicTRBySpeed() : ButtonControl("", tr("EDIT"), tr("Enter speeds in the current speed unit and matching following times in seconds. For example, in km/h, speeds 40,80 and times 1.4,2.0 give a following time of 1.7 seconds at 60 km/h. Longer times request a larger gap at the same speed. Enter both lists with commas and select the cruise gap that uses this table in Dynamic TR.")) {
   setTitle(tr("Following Time by Speed"), false);
-  btn.setStyleSheet(R"(
-    padding: -10;
-    border-radius: 35px;
-    font-size: 35px;
-    font-weight: 500;
-    color: #E4E4E4;
-    background-color: #393939;
-  )");
   edit1.setStyleSheet(R"(
     background-color: grey;
     font-size: 42px;
@@ -6652,17 +6638,16 @@ DynamicTRBySpeed::DynamicTRBySpeed() : AbstractControl("", tr("Enter speeds in t
     font-weight: 500;
     height: 96px;
   )");
-  btn.setFixedSize(136, 100);
   edit1.setMaximumWidth(420);
   edit2.setMaximumWidth(420);
   edit1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   edit2.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
 
-  hlayout->addWidget(&edit1, 1);
-  hlayout->addWidget(&edit2, 1);
-  hlayout->addWidget(&btn);
+  hlayout->insertWidget(hlayout->count() - 1, &edit1, 1);
+  hlayout->insertWidget(hlayout->count() - 1, &edit2, 1);
+  hlayout->insertStretch(hlayout->count() - 1);
 
-  QObject::connect(&btn, &QPushButton::clicked, [=]() {
+  connect(this, &ButtonControl::clicked, this, [this]() {
     int list_count1 = 0;
     int list_count2 = 0;
     QString targetvalue1 = InputDialog::getText(tr("Set Speed values with comma"), this, tr("Values are kph or mph"), false, 1, QString::fromStdString(params.get("DynamicTRSpd")));
@@ -6697,7 +6682,6 @@ void DynamicTRBySpeed::refresh() {
   auto strs2 = QString::fromStdString(params.get("DynamicTRSet"));
   edit1.setText(QString::fromStdString(strs1.toStdString()));
   edit2.setText(QString::fromStdString(strs2.toStdString()));
-  btn.setText(tr("EDIT"));
 }
 
 LaneWidth::LaneWidth() : AbstractControl(tr("Set LaneWidth"), tr("Sets the reference lane width in meters. The default is 3.7 m. Use the speed-based lane-width setting to configure widths that vary with vehicle speed."), "../assets/offroad/icon_shell.png") {
@@ -6766,16 +6750,8 @@ void LaneWidth::refresh() {
 SpeedLaneWidthUD::SpeedLaneWidthUD() : AbstractControl(tr("Speed LaneWidth: [Spd(m/s)] [LaneWidth]"), tr("Set LaneWidths by speed. Speed is m/s values not kph or mph. (Mid range is interpolation values)"), "../assets/offroad/icon_shell.png") {
 }
 
-SpeedLaneWidth::SpeedLaneWidth() : AbstractControl("", tr("Enter vehicle speeds in m/s and matching lane widths in meters. For example, speeds 10,20,30 and widths 3.2,3.5,3.7 give a reference width of 3.35 m at 15 m/s (54 km/h). The planner gives this table more weight when the camera is less confident about lane markings. Keep speeds in increasing order and enter the same number of values in both lists."), "") {
+SpeedLaneWidth::SpeedLaneWidth() : ButtonControl("", tr("EDIT"), tr("Enter vehicle speeds in m/s and matching lane widths in meters. For example, speeds 10,20,30 and widths 3.2,3.5,3.7 give a reference width of 3.35 m at 15 m/s (54 km/h). The planner gives this table more weight when the camera is less confident about lane markings. Keep speeds in increasing order and enter the same number of values in both lists.")) {
   setTitle(tr("Lane Width by Speed"), false);
-  btn.setStyleSheet(R"(
-    padding: -10;
-    border-radius: 35px;
-    font-size: 35px;
-    font-weight: 500;
-    color: #E4E4E4;
-    background-color: #393939;
-  )");
   edit1.setStyleSheet(R"(
     background-color: grey;
     font-size: 42px;
@@ -6788,17 +6764,16 @@ SpeedLaneWidth::SpeedLaneWidth() : AbstractControl("", tr("Enter vehicle speeds 
     font-weight: 500;
     height: 96px;
   )");
-  btn.setFixedSize(136, 100);
   edit1.setMaximumWidth(420);
   edit2.setMaximumWidth(420);
   edit1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   edit2.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
 
-  hlayout->addWidget(&edit1, 1);
-  hlayout->addWidget(&edit2, 1);
-  hlayout->addWidget(&btn);
+  hlayout->insertWidget(hlayout->count() - 1, &edit1, 1);
+  hlayout->insertWidget(hlayout->count() - 1, &edit2, 1);
+  hlayout->insertStretch(hlayout->count() - 1);
 
-  QObject::connect(&btn, &QPushButton::clicked, [=]() {
+  connect(this, &ButtonControl::clicked, this, [this]() {
     int list_count1 = 0;
     int list_count2 = 0;
     QString targetvalue1 = InputDialog::getText(tr("Set Speed(m/s) values with comma"), this, tr("Values are m/s unit."), false, 1, QString::fromStdString(params.get("SpdLaneWidthSpd")));
@@ -6833,7 +6808,6 @@ void SpeedLaneWidth::refresh() {
   auto strs2 = QString::fromStdString(params.get("SpdLaneWidthSet"));
   edit1.setText(QString::fromStdString(strs1.toStdString()));
   edit2.setText(QString::fromStdString(strs2.toStdString()));
-  btn.setText(tr("EDIT"));
 }
 
 OPKRTopTextView::OPKRTopTextView() : AbstractControl(tr("Bottom Text View"), tr("Selects which information appears along the bottom of the driving display. The street name needs data from the configured map source."), "../assets/offroad/icon_shell.png") {
@@ -8509,16 +8483,8 @@ VCurvSpeedUD::VCurvSpeedUD() : AbstractControl(tr("VisionCurvDecel([CV] [TargetS
 }
 
 
-VCurvSpeed::VCurvSpeed() : AbstractControl("", tr("The first list contains curve speeds estimated by the camera model, where a lower value represents a tighter curve. The second list contains cruise targets. For example, in km/h, model speeds 50,70 and targets 58,73 give 65.5 at a model speed of 60. The controller rounds that result down to 63 in 3 km/h steps. Enter comma-separated lists of equal length and enable vision curve deceleration."), "") {
+VCurvSpeed::VCurvSpeed() : ButtonControl("", tr("EDIT"), tr("The first list contains curve speeds estimated by the camera model, where a lower value represents a tighter curve. The second list contains cruise targets. For example, in km/h, model speeds 50,70 and targets 58,73 give 65.5 at a model speed of 60. The controller rounds that result down to 63 in 3 km/h steps. Enter comma-separated lists of equal length and enable vision curve deceleration.")) {
   setTitle(tr("Vision Curve Speed Table"), false);
-  btn.setStyleSheet(R"(
-    padding: -10;
-    border-radius: 35px;
-    font-size: 35px;
-    font-weight: 500;
-    color: #E4E4E4;
-    background-color: #393939;
-  )");
   edit1.setStyleSheet(R"(
     background-color: grey;
     font-size: 42px;
@@ -8531,15 +8497,14 @@ VCurvSpeed::VCurvSpeed() : AbstractControl("", tr("The first list contains curve
     font-weight: 500;
     height: 96px;
   )");
-  btn.setFixedSize(136, 100);
   edit1.setMaximumWidth(420);
   edit2.setMaximumWidth(420);
   edit1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   edit2.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
-  hlayout->addWidget(&edit1, 1);
-  hlayout->addWidget(&edit2, 1);
-  hlayout->addWidget(&btn);
-  QObject::connect(&btn, &QPushButton::clicked, [=]() {
+  hlayout->insertWidget(hlayout->count() - 1, &edit1, 1);
+  hlayout->insertWidget(hlayout->count() - 1, &edit2, 1);
+  hlayout->insertStretch(hlayout->count() - 1);
+  connect(this, &ButtonControl::clicked, this, [this]() {
     int list_count1 = 0;
     int list_count2 = 0;
     bool is_metric = params.getBool("IsMetric");
@@ -8606,5 +8571,4 @@ void VCurvSpeed::refresh() {
   }
   edit1.setText(QString::fromStdString(strs1.toStdString()));
   edit2.setText(QString::fromStdString(strs2.toStdString()));
-  btn.setText(tr("EDIT"));
 }
