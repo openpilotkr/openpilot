@@ -35,7 +35,9 @@ public:
 
 private:
   QLabel *text;
+  QWidget *progress_row;
   QProgressBar *progress_bar;
+  QLabel *progress_label;
   QSocketNotifier *notifier;
   QLabel *ip_label;
   QLabel *bt_label;
@@ -44,10 +46,11 @@ private:
   QElapsedTimer btElapsed;
   QElapsedTimer compile_elapsed;
   QTimer status_timer;
-  qint64 compile_estimate = 0;
+  qint64 work_started_at = -1;
 
   void update_status();
   void show_message(const QByteArray &line);
+  void show_build_file(const QByteArray &file);
 
 public slots:
   void update(int n);

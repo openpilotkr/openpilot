@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QPainter>
 #include <QString>
 #include <QTransform>
@@ -64,12 +65,21 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
   text->setAlignment(Qt::AlignCenter);
   main_layout->addWidget(text, 1, 0, Qt::AlignHCenter);
 
+  progress_row = new QWidget();
+  auto *progress_layout = new QHBoxLayout(progress_row);
+  progress_layout->setContentsMargins(0, 0, 0, 0);
+  progress_layout->setSpacing(26);
   progress_bar = new QProgressBar();
   progress_bar->setRange(0, 100);
   progress_bar->setTextVisible(false);
-  progress_bar->setVisible(false);
   progress_bar->setFixedHeight(20);
-  main_layout->addWidget(progress_bar, 1, 0, Qt::AlignHCenter);
+  progress_layout->addWidget(progress_bar);
+  progress_label = new QLabel();
+  progress_label->setObjectName("buildPercentage");
+  progress_label->setFixedWidth(160);
+  progress_layout->addWidget(progress_label);
+  progress_row->hide();
+  main_layout->addWidget(progress_row, 1, 0, Qt::AlignHCenter);
 
   build_detail = new QLabel();
   build_detail->setObjectName("buildDetail");
@@ -96,7 +106,7 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
       font-size: 80px;
       background-color: transparent;
     }
-    QLabel#buildDetail, QLabel#buildIp, QLabel#buildElapsed {
+    QLabel#buildDetail, QLabel#buildIp, QLabel#buildElapsed, QLabel#buildPercentage {
       font-size: 60px;
     }
     QProgressBar {
@@ -121,13 +131,22 @@ Spinner::Spinner(QWidget *parent) : QWidget(parent) {
 }
 
 void Spinner::update_status() {
+  const auto format_time = [](qint64 seconds) {
+    return QString("%1:%2").arg(seconds / 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0'));
+  };
   if (compile_elapsed.isValid()) {
-    const auto seconds = compile_elapsed.elapsed() / 1000;
-    const QString estimated = compile_estimate > 0 ? QString("~%1s").arg(compile_estimate) : "--";
-    bt_label->setText(QString("%1s / %2").arg(seconds).arg(estimated));
+    const auto elapsed_ms = compile_elapsed.elapsed();
+    const auto elapsed = elapsed_ms / 1000;
+    const auto work_seconds = work_started_at >= 0 ? (elapsed_ms - work_started_at) / 1000 : 0;
+    const int progress = progress_bar->value();
+    QString estimated = "--:--";
+    if (progress_bar->maximum() == 100 && progress > 0 && progress < 100 && work_seconds >= 5) {
+      const auto remaining = (work_seconds * (100 - progress) + progress - 1) / progress;
+      estimated = "~" + format_time(elapsed + remaining);
+    }
+    bt_label->setText(format_time(elapsed) + "/" + estimated);
   } else {
-    const auto seconds = btElapsed.elapsed() / 1000;
-    bt_label->setText(QString("%1:%2").arg(seconds / 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0')));
+    bt_label->setText(format_time(btElapsed.elapsed() / 1000));
   }
 
   QString wifi_ip, other_ip;
@@ -153,18 +172,25 @@ void Spinner::update_status() {
 void Spinner::show_message(const QByteArray &line) {
   if (line.isEmpty()) return;
 
-  static const QByteArray time_prefix = "build-time: ";
-  if (line.startsWith(time_prefix)) {
-    bool valid = false;
-    const auto estimate = line.mid(time_prefix.size()).toLongLong(&valid);
-    if (valid && estimate >= 0) {
-      if (estimate == 0 || !compile_elapsed.isValid()) {
-        compile_elapsed.start();
-        status_timer.start();
-      }
-      compile_estimate = estimate;
-      update_status();
-    }
+  if (line == "build-time: 0") {
+    compile_elapsed.start();
+    work_started_at = -1;
+    status_timer.start();
+    text->hide();
+    progress_bar->setRange(0, 0);
+    progress_label->setText("--%");
+    progress_row->show();
+    build_detail->hide();
+    update_status();
+    return;
+  }
+  if (line == "build-work-start" && compile_elapsed.isValid()) {
+    work_started_at = compile_elapsed.elapsed();
+    return;
+  }
+  static const QByteArray file_prefix = "build-file: ";
+  if (line.startsWith(file_prefix)) {
+    show_build_file(line.mid(file_prefix.size()));
     return;
   }
 
@@ -175,18 +201,21 @@ void Spinner::show_message(const QByteArray &line) {
   int progress = (detailed ? line.mid(prefix.size(), separator - prefix.size()) : line).toInt(&number);
 
   text->setVisible(!number);
-  progress_bar->setVisible(number);
+  progress_row->setVisible(number);
   if (number) {
-    progress_bar->setValue(progress);
+    progress_bar->setRange(0, 100);
+    progress_bar->setValue(qBound(0, progress, 100));
+    progress_label->setText(QString::number(progress_bar->value()) + "%");
+    if (detailed) show_build_file(line.mid(separator + 1));
   } else {
     text->setText(QString::fromUtf8(line));
+    build_detail->hide();
   }
+}
 
-  build_detail->setVisible(number && detailed);
-  if (number && detailed) {
-    const QString file = QString::fromUtf8(line.mid(separator + 1));
-    build_detail->setText(build_detail->fontMetrics().elidedText(file, Qt::ElideMiddle, build_detail->width()));
-  }
+void Spinner::show_build_file(const QByteArray &file) {
+  build_detail->setVisible(!file.isEmpty());
+  build_detail->setText(build_detail->fontMetrics().elidedText(QString::fromUtf8(file), Qt::ElideMiddle, build_detail->width()));
 }
 
 void Spinner::update(int n) {

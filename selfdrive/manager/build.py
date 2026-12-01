@@ -3,7 +3,6 @@ import os
 import subprocess
 import sys
 import textwrap
-import time
 from pathlib import Path
 
 # NOTE: Do NOT import anything here that needs be built (e.g. params)
@@ -17,8 +16,7 @@ from selfdrive.version import is_dirty
 MAX_CACHE_SIZE = 4e9 if "CI" in os.environ else 2e9
 CACHE_DIR = Path("/data/scons_cache" if TICI else "/tmp/scons_cache")
 
-TOTAL_SCONS_NODES = 2405
-MAX_BUILD_PROGRESS = 100
+SCONS_TIMING_PREFIX = b"Command execution time: "
 PREBUILT = os.path.exists(os.path.join(BASEDIR, 'prebuilt'))
 
 
@@ -38,38 +36,62 @@ def prepare_build_spinner() -> bool:
     return subprocess.call(scons_command() + ["selfdrive/ui/qt/spinner"], cwd=BASEDIR, env=env) == 0
 
 
+def timed_target(line):
+  if line.startswith(SCONS_TIMING_PREFIX) and line.endswith(b" seconds"):
+    target, separator, _ = line[len(SCONS_TIMING_PREFIX):].rpartition(b": ")
+    if separator:
+      return target
+  return None
+
+
+def plan_build(command, env):
+  # Dry-run timing records identify the out-of-date targets in this checkout.
+  with subprocess.Popen(command + ["--dry-run"], cwd=BASEDIR, env=env,
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as plan:
+    targets = {target for line in plan.stdout if (target := timed_target(line.rstrip())) is not None}
+    return targets if plan.wait() == 0 else set()
+
+
 def build(spinner: Spinner, dirty: bool = False, show_build_file: bool = False) -> None:
-  env = dict(os.environ, PWD=BASEDIR)
-  env['SCONS_PROGRESS'] = "1"
-  next_estimate_at = 8.0
+  env = dict(os.environ, PWD=BASEDIR, PYTHONUNBUFFERED="1")
+  env.pop("SCONS_PROGRESS", None)
+  command = scons_command() + ["--debug=time"]
   if show_build_file:
     spinner.update("build-time: 0")
-  started_at = time.monotonic()
-  scons = subprocess.Popen(scons_command(), cwd=BASEDIR, env=env, stderr=subprocess.PIPE)
-  assert scons.stderr is not None
+  planned = plan_build(command, env)
+  known_total = bool(planned)
+  if show_build_file:
+    spinner.update("build-work-start")
+  if known_total:
+    spinner.update_progress(0, 100)
 
-  compile_output = []
-  progress = 0.
-  build_file = ""
-  for raw_line in scons.stderr:
+  env["SCONS_PROGRESS"] = "1"
+  scons = subprocess.Popen(command, cwd=BASEDIR, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+  assert scons.stdout is not None
+
+  errors = []
+  completed = set()
+  progress = 0
+  for raw_line in scons.stdout:
     line = raw_line.rstrip()
-    if line.startswith(b'progress: ') and line[10:].isdigit():
-      progress = MAX_BUILD_PROGRESS * min(1., int(line[10:]) / TOTAL_SCONS_NODES)
-      spinner.update_progress(progress, 100., build_file)
-      if show_build_file and 5 <= progress < MAX_BUILD_PROGRESS:
-        elapsed = time.monotonic() - started_at
-        if elapsed >= next_estimate_at:
-          # SCons node progress gives a rough estimate of the total build time.
-          estimate = round(elapsed * MAX_BUILD_PROGRESS / progress)
-          spinner.update(f"build-time: {estimate}")
-          next_estimate_at = elapsed + 5.0
-    elif line.startswith(b'build-file: '):
+    target = timed_target(line)
+    if target is not None:
+      completed.add(target)
+      if known_total:
+        # Generated dependencies can expose targets that a dry run missed.
+        planned.add(target)
+        next_progress = min(99, 100 * len(completed) // len(planned))
+        if next_progress != progress:
+          progress = next_progress
+          spinner.update_progress(progress, 100)
+    elif line.startswith(b"build-file: "):
       if show_build_file:
-        build_file = line[len(b'build-file: '):].decode('utf8', 'replace')
-        spinner.update_progress(progress, 100., build_file)
+        spinner.update(line.decode("utf8", "replace"))
     elif line:
-      compile_output.append(line)
-      print(line.decode('utf8', 'replace'))
+      decoded = line.decode("utf8", "replace")
+      if b"error: " in line or b"not found, needed by target" in line:
+        errors.append(decoded)
+      print(decoded, flush=True)
 
   if scons.wait() != 0:
 
@@ -86,8 +108,6 @@ def build(spinner: Spinner, dirty: bool = False, show_build_file: bool = False) 
     # else:
 
     # Build failed log errors
-    errors = [line.decode('utf8', 'replace') for line in compile_output
-              if any(err in line for err in [b'error: ', b'not found, needed by target'])]
     error_s = "\n".join(errors)
     add_file_handler(cloudlog)
     cloudlog.error("scons build failed\n" + error_s)
@@ -99,8 +119,7 @@ def build(spinner: Spinner, dirty: bool = False, show_build_file: bool = False) 
       with TextWindow("openpilot failed to build\n \n" + error_s) as t:
         t.wait_for_exit()
     exit(1)
-  # else:
-  #   break
+  spinner.update_progress(100, 100)
 
   # enforce max cache size
   cache_files = [f for f in CACHE_DIR.rglob('*') if f.is_file()]
