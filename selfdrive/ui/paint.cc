@@ -1,5 +1,6 @@
 #include "selfdrive/ui/paint.h"
 
+#include <capnp/message.h>
 #include <cassert>
 #include <cmath>
 
@@ -679,8 +680,8 @@ static void ui_draw_vision_cruise_speed(UIState *s) {
   }
 }
 
-static void ui_draw_vision_speed(UIState *s) {
-  const float speed = std::max(0.0, (*s->sm)["carState"].getCarState().getVEgo()*(s->scene.is_metric ? 3.6 : 2.2369363));
+static void ui_draw_vision_speed(UIState *s, float v_ego) {
+  const float speed = std::max(0.0, v_ego * (s->scene.is_metric ? 3.6 : 2.2369363));
   const std::string speed_str = std::to_string((int)std::nearbyint(speed));
   UIScene &scene = s->scene;  
   const int viz_speed_w = 250;
@@ -792,24 +793,14 @@ static cereal::NaviSafetySupplement::Reader offline_navi_safety(const UIState *s
   return {};
 }
 
-static void ui_draw_vision_event(UIState *s) {
-  const int viz_event_w = 220;
-  const int viz_event_x = s->fb_w - (viz_event_w + bdr_s);
-  const int viz_event_y = bdr_s;
-
-  if ((s->scene.liveNaviData.opkrroadsign == 107 || s->scene.liveNaviData.opkrspeedsign == 124 ||
-       s->scene.liveENaviData.eopkrsafetysign == 22 || offline_navi_safety(s).getSpeedBumpDistance() > 0) &&
-      s->scene.comma_stock_ui != 1) {
-    ui_draw_image(s, {s->fb_w/2 - 500/2, s->fb_h/2 - 450/2, 500, 450}, "speed_bump", 0.35f);
-  }
-
+static void ui_draw_steering_or_gear(UIState *s, bool show_wheel) {
   // draw steering wheel
   const int bg_wheel_size = 90;
-  const int bg_wheel_x = viz_event_x + (viz_event_w-bg_wheel_size);
-  const int bg_wheel_y = viz_event_y + (bg_wheel_size/2);
+  const int bg_wheel_x = s->fb_w - bdr_s - bg_wheel_size;
+  const int bg_wheel_y = bdr_s + bg_wheel_size / 2;
   const QColor &color = bg_colors[s->status];
   NVGcolor nvg_color = nvgRGBA(color.red(), color.green(), color.blue(), color.alpha());
-  if (s->scene.controls_state.getEnabled() || s->scene.forceGearD || s->scene.comma_stock_ui == 1) {
+  if (show_wheel) {
     float angleSteers = s->scene.car_state.getSteeringAngleDeg();
     if (s->scene.controlAllowed) {
       ui_draw_circle_image_rotation(s, bg_wheel_x, bg_wheel_y+20, bg_wheel_size, "wheel", nvg_color, 1.0f, angleSteers);
@@ -819,6 +810,17 @@ static void ui_draw_vision_event(UIState *s) {
   } else {
     if (s->scene.comma_stock_ui != 1) ui_draw_gear(s);
   }
+}
+
+static void ui_draw_vision_event(UIState *s) {
+
+  if ((s->scene.liveNaviData.opkrroadsign == 107 || s->scene.liveNaviData.opkrspeedsign == 124 ||
+       s->scene.liveENaviData.eopkrsafetysign == 22 || offline_navi_safety(s).getSpeedBumpDistance() > 0) &&
+      s->scene.comma_stock_ui != 1) {
+    ui_draw_image(s, {s->fb_w/2 - 500/2, s->fb_h/2 - 450/2, 500, 450}, "speed_bump", 0.35f);
+  }
+
+  ui_draw_steering_or_gear(s, s->scene.controls_state.getEnabled() || s->scene.forceGearD || s->scene.comma_stock_ui == 1);
   if (s->scene.comma_stock_ui != 1) ui_draw_debug(s);
 }
 
@@ -1143,7 +1145,7 @@ static void bb_ui_draw_measures_right(UIState *s, int bb_x, int bb_y, int bb_w )
   }
 }
 
-static void bb_ui_draw_measures_left(UIState *s, int bb_x, int bb_y, int bb_w ) {
+static void bb_ui_draw_measures_left(UIState *s, int bb_x, int bb_y, int bb_w, cereal::RadarState::LeadData::Reader lead_one) {
   const UIScene &scene = s->scene;
   int bb_rx = bb_x + (int)(bb_w/2);
   int bb_ry = bb_y - 20;
@@ -1153,8 +1155,6 @@ static void bb_ui_draw_measures_left(UIState *s, int bb_x, int bb_y, int bb_w ) 
   int label_fontSize=15;
   int uom_fontSize = 15;
   int bb_uom_dx =  (int)(bb_w /2 - uom_fontSize*2.5);
-  auto lead_one = (*s->sm)["radarState"].getRadarState().getLeadOne();
-
   //add visual radar relative distance
   if (true) {
     char val_str[16];
@@ -1248,7 +1248,7 @@ static void bb_ui_draw_measures_left(UIState *s, int bb_x, int bb_y, int bb_w ) 
     } else {
       snprintf(val_str, sizeof(val_str), "-");
     }
-    snprintf(uom_str, sizeof(uom_str), "");
+    uom_str[0] = '\0';
     bb_ry +=bb_ui_draw_measure(s, val_str, uom_str, "SteerTorq",
         bb_rx, bb_ry, bb_uom_dx,
         val_color, lab_color, uom_color,
@@ -1354,7 +1354,7 @@ static void bb_ui_draw_measures_left(UIState *s, int bb_x, int bb_y, int bb_w ) 
 
 //BB END: functions added for the display of various items
 
-static void bb_ui_draw_UI(UIState *s) {
+static void bb_ui_draw_UI(UIState *s, cereal::RadarState::LeadData::Reader lead_one) {
   const int bb_dml_w = 180;
   const int bb_dml_x = bdr_s;
   const int bb_dml_y = bdr_s + 220;
@@ -1363,8 +1363,19 @@ static void bb_ui_draw_UI(UIState *s) {
   const int bb_dmr_x = s->fb_w - bb_dmr_w - bdr_s;
   const int bb_dmr_y = bdr_s + 220;
 
-  bb_ui_draw_measures_left(s, bb_dml_x, bb_dml_y, bb_dml_w);
+  bb_ui_draw_measures_left(s, bb_dml_x, bb_dml_y, bb_dml_w, lead_one);
   bb_ui_draw_measures_right(s, bb_dmr_x, bb_dmr_y-20, bb_dmr_w);
+}
+
+static void draw_circular_speed_sign(UIState *s, int x, int y, int speed, int alpha, int font_size) {
+  const Rect fill{x - 85, y - 85, 170, 170};
+  const Rect ring{x - 185 / 2, y - 185 / 2, 185, 185};
+  char label[16];
+  snprintf(label, sizeof(label), "%d", speed);
+  nvgTextAlign(s->vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+  ui_fill_rect(s->vg, fill, COLOR_WHITE_ALPHA(alpha), 85);
+  ui_draw_rect(s->vg, ring, COLOR_RED_ALPHA(alpha), 20, 185 / 2);
+  ui_draw_text(s, x, y, label, font_size, COLOR_BLACK_ALPHA(alpha), "sans-bold");
 }
 
 // show speedlimit value
@@ -1443,23 +1454,10 @@ static void draw_safetysign(UIState *s) {
       ui_draw_rect(s->vg, rect_so, COLOR_WHITE_ALPHA(200/sl_opacity), 6, 20.);
       ui_draw_text(s, rect_s.centerX(), rect_s.centerY()-55, "SPEED", 55, COLOR_BLACK_ALPHA(200/sl_opacity), "sans-bold");
       ui_draw_text(s, rect_s.centerX(), rect_s.centerY()-20, "LIMIT", 55, COLOR_BLACK_ALPHA(200/sl_opacity), "sans-bold");
+      ui_draw_text(s, rect_s.centerX(), rect_s.centerY()+35, safetySpeed, safety_speed < 100 ? 140 : 115,
+                   COLOR_BLACK_ALPHA(200/sl_opacity), "sans-bold");
     } else {
-      ui_fill_rect(s->vg, rect_si, COLOR_WHITE_ALPHA(200/sl_opacity), diameter2/2);
-      ui_draw_rect(s->vg, rect_s, COLOR_RED_ALPHA(200/sl_opacity), 20, diameter/2);
-    }
-
-    if (safety_speed < 100) {
-      if (s->scene.speedlimit_signtype) {
-        ui_draw_text(s, rect_s.centerX(), rect_s.centerY()+35, safetySpeed, 140, COLOR_BLACK_ALPHA(200/sl_opacity), "sans-bold");
-      } else {
-        ui_draw_text(s, rect_s.centerX(), rect_s.centerY(), safetySpeed, 160, COLOR_BLACK_ALPHA(200/sl_opacity), "sans-bold");
-      }
-    } else {
-      if (s->scene.speedlimit_signtype) {
-        ui_draw_text(s, rect_s.centerX(), rect_s.centerY()+35, safetySpeed, 115, COLOR_BLACK_ALPHA(200/sl_opacity), "sans-bold");
-      } else {
-        ui_draw_text(s, rect_s.centerX(), rect_s.centerY(), safetySpeed, 115, COLOR_BLACK_ALPHA(200/sl_opacity), "sans-bold");
-      }
+      draw_circular_speed_sign(s, rect_s.centerX(), rect_s.centerY(), safety_speed, 200/sl_opacity, safety_speed < 100 ? 160 : 115);
     }
     if (safety_dist != 0) {
       ui_fill_rect(s->vg, rect_d, COLOR_RED_ALPHA(opacity/sl_opacity), 20.);
@@ -1644,6 +1642,160 @@ static void draw_laneless_button(UIState *s) {
   nvgFillColor(s->vg, nvgRGBA(255,255,255,200));
 }
 
+static void external_navi_distance(char *label, size_t size, float meters, bool metric) {
+  if (metric && meters >= 1000) {
+    snprintf(label, size, "%.1fkm", meters / 1000);
+  } else if (!metric && meters >= 304.8f) {
+    snprintf(label, size, "%.1fmi", meters / 1609.344f);
+  } else {
+    snprintf(label, size, metric ? "%.0fm" : "%.0fft", metric ? meters : meters * 3.28084f);
+  }
+}
+
+static void draw_external_signal_arrow(NVGcontext *vg, float x, float y,
+                                       cereal::ExternalNavi::Signal::Direction direction, NVGcolor color) {
+  using Direction = cereal::ExternalNavi::Signal::Direction;
+  nvgSave(vg);
+  nvgTranslate(vg, x, y);
+  nvgBeginPath(vg);
+  if (direction == Direction::UTURN) {
+    nvgMoveTo(vg, -9, 8);
+    nvgLineTo(vg, -9, -1);
+    nvgBezierTo(vg, -9, -12, 9, -12, 9, -1);
+    nvgLineTo(vg, 9, 8);
+    nvgMoveTo(vg, 3, 2);
+    nvgLineTo(vg, 9, 8);
+    nvgLineTo(vg, 15, 2);
+  } else {
+    if (direction == Direction::LEFT) nvgRotate(vg, -M_PI / 2);
+    if (direction == Direction::RIGHT) nvgRotate(vg, M_PI / 2);
+    nvgMoveTo(vg, 0, 8);
+    nvgLineTo(vg, 0, -8);
+    nvgMoveTo(vg, -6, -2);
+    nvgLineTo(vg, 0, -8);
+    nvgLineTo(vg, 6, -2);
+  }
+  nvgStrokeColor(vg, color);
+  nvgStrokeWidth(vg, 3.5f);
+  nvgLineCap(vg, NVG_ROUND);
+  nvgLineJoin(vg, NVG_ROUND);
+  nvgStroke(vg);
+  nvgRestore(vg);
+}
+
+static void draw_external_navi_data(UIState *s, cereal::ExternalNavi::Reader data) {
+  using Source = cereal::ExternalNavi::Source;
+  using State = cereal::ExternalNavi::Signal::State;
+  const bool connected = data.getSource() != Source::UNKNOWN;
+  const char *source = data.getSource() == Source::TMAP ? "TMAP" : "NAVER";
+  const int speed_x = bdr_s + 321 + (s->scene.display_maxspeed_time > 0 ? 184 : 0);
+  const int speed_y = bdr_s + 100;
+  const int info_x = speed_x + 108;
+  int info_y = speed_y - 65;
+  const bool metric = s->scene.is_metric;
+  nvgTextAlign(s->vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+
+  char label[64], distance[20];
+  auto row = [&](const char *text, NVGcolor color) {
+    const Rect rect{info_x, info_y, 220, 48};
+    ui_fill_rect(s->vg, rect, COLOR_BLACK_ALPHA(174), 12);
+    ui_draw_text(s, rect.centerX(), rect.centerY(), text, 29, color, "sans-bold");
+    info_y += 53;
+  };
+  const auto speed = [metric](int kph) { return metric ? kph : static_cast<int>(std::round(kph / 1.609344)); };
+  if (!connected) {
+    row("ENAV ...", COLOR_WHITE_ALPHA(170));
+    return;
+  }
+
+  const bool camera = data.getCameraDistance() > 0;
+  const bool camera_speed = camera && data.getCameraSpeedLimit() > 0;
+  const int primary_limit = camera_speed ? data.getCameraSpeedLimit() : data.getRoadLimitSpeed();
+  const char *camera_kind = data.getSectionControl() ? "SECTION" : "CAM";
+  if (primary_limit > 0) {
+    const int display_limit = speed(primary_limit);
+    draw_circular_speed_sign(s, speed_x, speed_y, display_limit, 200, display_limit < 100 ? 140 : 105);
+  } else if (camera) {
+    ui_draw_image(s, {speed_x - 85, speed_y - 85, 170, 170}, "speed_cam", 1.0f);
+  }
+  if (primary_limit > 0 || camera) {
+    const Rect caption{speed_x - 110, speed_y + 106, 220, 56};
+    if (camera_speed || (camera && primary_limit == 0)) {
+      external_navi_distance(distance, sizeof(distance), data.getCameraDistance(), metric);
+      snprintf(label, sizeof(label), "%s  %s", camera_kind, distance);
+    } else {
+      snprintf(label, sizeof(label), "ROAD  %s", metric ? "km/h" : "mph");
+    }
+    ui_fill_rect(s->vg, caption, COLOR_BLACK_ALPHA(174), 14);
+    ui_draw_text(s, caption.centerX(), caption.centerY(), label, 32, COLOR_WHITE, "sans-bold");
+  }
+
+  snprintf(label, sizeof(label), data.getSimulation() ? "%s SIM" : "%s", source);
+  row(label, COLOR_WHITE);
+  if (camera_speed && data.getRoadLimitSpeed() > 0 && data.getRoadLimitSpeed() != primary_limit) {
+    snprintf(label, sizeof(label), "ROAD  %d %s", speed(data.getRoadLimitSpeed()), metric ? "km/h" : "mph");
+    row(label, COLOR_WHITE);
+  } else if (camera && !camera_speed && primary_limit > 0) {
+    external_navi_distance(distance, sizeof(distance), data.getCameraDistance(), metric);
+    snprintf(label, sizeof(label), "%s  %s", camera_kind, distance);
+    row(label, COLOR_WHITE);
+  }
+  if (data.getBumpDistance() > 0) {
+    external_navi_distance(distance, sizeof(distance), data.getBumpDistance(), metric);
+    const Rect rect{info_x, info_y, 220, 48};
+    ui_fill_rect(s->vg, rect, COLOR_BLACK_ALPHA(174), 12);
+    ui_draw_image(s, {info_x + 26, info_y + 4, 40, 40}, "speed_bump", 1.0f);
+    ui_draw_text(s, info_x + 140, rect.centerY(), distance, 30, COLOR_WHITE, "sans-bold");
+  }
+
+  const auto signal_phases = data.getSignals();
+  if (signal_phases.size() == 0) return;
+  external_navi_distance(distance, sizeof(distance), data.getSignalDistance(), metric);
+  if (data.getSignalSource() != data.getSource()) {
+    const char *signal_source = data.getSignalSource() == Source::TMAP ? "TMAP" : "NAVER";
+    snprintf(label, sizeof(label), "%s SIGNAL  %s", signal_source, distance);
+  } else {
+    snprintf(label, sizeof(label), "SIGNAL  %s", distance);
+  }
+  // Leave the rightmost column to the steering wheel, gear and vehicle measurements.
+  constexpr int signal_width = 322;
+  const int signal_x = s->fb_w - 220 - 2 * bdr_s - signal_width;
+  const int signal_y = bdr_s + 20;
+  const Rect signal_header{signal_x, signal_y, signal_width, 58};
+  ui_fill_rect(s->vg, signal_header, COLOR_BLACK_ALPHA(174), 14);
+  ui_draw_text(s, signal_header.centerX(), signal_header.centerY(), label, 32, COLOR_WHITE, "sans-bold");
+
+  const int width = signal_width / signal_phases.size();
+  int column = 0;
+  for (const auto &signal : signal_phases) {
+    const State state = signal.getState();
+    if (state == State::UNKNOWN) continue;
+    const NVGcolor color = state == State::RED ? nvgRGBA(255, 83, 85, 255) :
+                           state == State::GREEN ? COLOR_GREEN_ALPHA(255) : nvgRGBA(255, 211, 80, 255);
+    const Rect rect{signal_x + column * width, signal_y + 63, width - 3, 58};
+    ui_fill_rect(s->vg, rect, COLOR_BLACK_ALPHA(174), 14);
+    if (signal.getRemainingSec() >= 0) {
+      draw_external_signal_arrow(s->vg, rect.centerX(), rect.y + 16, signal.getDirection(), color);
+      snprintf(label, sizeof(label), "%ds", signal.getRemainingSec());
+      ui_draw_text(s, rect.centerX(), rect.y + 42, label, 24, COLOR_WHITE, "sans-bold");
+    } else {
+      draw_external_signal_arrow(s->vg, rect.centerX(), rect.centerY(), signal.getDirection(), color);
+    }
+    ++column;
+  }
+}
+
+
+static void draw_external_navi(UIState *s) {
+  if (!Hardware::EON() || s->scene.navi_select != 7) return;
+  const auto received = s->sm->rcv_time("externalNavi");
+  const bool fresh = received != 0 && nanos_since_boot() - received < 1000000000ULL &&
+                     s->sm->valid("externalNavi");
+  const auto data = fresh ? (*s->sm)["externalNavi"].getExternalNavi() : cereal::ExternalNavi::Reader();
+  if (data.getSimulation() && (s->scene.ignition || !s->is_OpenpilotViewEnabled)) return;
+  draw_external_navi_data(s, data);
+}
+
 static void ui_draw_vision_header(UIState *s) {
   NVGpaint gradient = nvgLinearGradient(s->vg, 0, header_h - (header_h / 2.5), 0, header_h,
                                         nvgRGBAf(0, 0, 0, 0.45), nvgRGBAf(0, 0, 0, 0));
@@ -1661,14 +1813,16 @@ static void ui_draw_vision_header(UIState *s) {
   } else {
     ui_draw_vision_maxspeed_org(s);
   }
-  ui_draw_vision_speed(s);
+  ui_draw_vision_speed(s, (*s->sm)["carState"].getCarState().getVEgo());
   ui_draw_vision_event(s);
+  draw_external_navi(s);
   if (s->scene.comma_stock_ui != 1) {
-    bb_ui_draw_UI(s);
+    bb_ui_draw_UI(s, (*s->sm)["radarState"].getRadarState().getLeadOne());
     if (s->scene.controls_state.getEnabled()) {
       ui_draw_standstill(s);
     }
-    if ((s->scene.navi_select > 0 && s->scene.navi_select < 4) || s->scene.mapbox_running) {
+    if ((s->scene.navi_select > 0 && s->scene.navi_select < 4) ||
+        (s->scene.mapbox_running && s->scene.navi_select != 7)) {
       draw_safetysign(s);
     } else if ((s->scene.navi_select == 4 || s->scene.navi_select == 5) &&
                s->scene.mapSign != 20 && s->scene.mapSign != 21) {
@@ -2120,6 +2274,137 @@ static void ui_draw_vision(UIState *s) {
   }
 }
 
+static void draw_hud_preview(UIState *s) {
+  using Source = cereal::ExternalNavi::Source;
+  using Direction = cereal::ExternalNavi::Signal::Direction;
+  using SignalState = cereal::ExternalNavi::Signal::State;
+  using Gear = cereal::CarState::GearShifter;
+  const auto scenario = s->hud_preview;
+  const bool all = scenario == HudPreview::All;
+  const bool gear = scenario >= HudPreview::GearPark && scenario <= HudPreview::GearUnknown;
+
+  // A separate render state and in-memory messages keep test values out of the live UI and bus.
+  UIState demo{};
+  demo.fb_w = s->fb_w;
+  demo.fb_h = s->fb_h;
+  demo.vg = s->vg;
+  demo.images = s->images;
+  auto &scene = demo.scene;
+  scene.is_metric = s->scene.is_metric;
+  scene.getGearShifter = Gear::DRIVE;
+  scene.lateralControlMethod = 3;
+  scene.vSetDis = 65;
+  scene.cruiseAccStatus = true;
+  scene.cpuTemp = 54;
+  scene.cpuPerc = 41;
+  scene.batTemp = 34;
+  scene.liveENaviData.eopkrconalive = scenario != HudPreview::Disconnected;
+  scene.mapbox_running = scenario == HudPreview::MapButtons;
+  scene.laneless_mode = scene.mapbox_running ? 0 : scenario == HudPreview::Buttons ? 1 : 2;
+  scene.dm_active = true;
+  const bool show_wheel = all || scenario == HudPreview::WheelEngaged || scenario == HudPreview::WheelStandby;
+  scene.controlAllowed = show_wheel && scenario != HudPreview::WheelStandby;
+  demo.status = scene.controlAllowed ? STATUS_ENGAGED : STATUS_DISENGAGED;
+  if (gear) {
+    constexpr Gear gears[] = {Gear::PARK, Gear::REVERSE, Gear::NEUTRAL, Gear::DRIVE, Gear::SPORT, Gear::BRAKE, Gear::UNKNOWN};
+    scene.getGearShifter = gears[static_cast<int>(scenario) - static_cast<int>(HudPreview::GearPark)];
+  }
+  const float kph = scenario == HudPreview::AutoHold || scenario == HudPreview::GearPark ||
+                    scenario == HudPreview::GearNeutral || scenario == HudPreview::GearUnknown ? 0 :
+                    scenario == HudPreview::GearReverse ? 4 : scenario == HudPreview::GearBrake ? 22 : 47;
+  capnp::MallocMessageBuilder car_message;
+  auto car = car_message.initRoot<cereal::CarState>();
+  car.setSteeringAngleDeg(scenario == HudPreview::WheelStandby ? -37 : 22);
+  car.setVEgo(kph / 3.6f);
+  scene.car_state = car.asReader();
+
+  capnp::MallocMessageBuilder navi_message;
+  auto data = navi_message.initRoot<cereal::ExternalNavi>();
+  const bool navi_case = all || (scenario >= HudPreview::RoadLimit && scenario <= HudPreview::Disconnected);
+  if (navi_case && scenario != HudPreview::Disconnected) {
+    data.setSource(scenario == HudPreview::Signals ? Source::NAVER : Source::TMAP);
+    if (all || scenario == HudPreview::RoadLimit || scenario == HudPreview::Camera) data.setRoadLimitSpeed(60);
+    if (all || scenario == HudPreview::Camera || scenario == HudPreview::Section ||
+        scenario == HudPreview::CameraWithoutLimit) {
+      data.setCameraDistance(scenario == HudPreview::Section ? 1250 : 320);
+      if (scenario != HudPreview::CameraWithoutLimit) data.setCameraSpeedLimit(scenario == HudPreview::Section ? 80 : 50);
+      data.setSectionControl(scenario == HudPreview::Section);
+    }
+    if (all || scenario == HudPreview::Bump) data.setBumpDistance(95);
+    if (all || scenario == HudPreview::Signals) {
+      data.setSignalSource(Source::TMAP);
+      data.setSignalDistance(106);
+      const int count = all ? 3 : 4;
+      auto signal_phases = data.initSignals(count);
+      constexpr Direction directions[] = {Direction::STRAIGHT, Direction::LEFT, Direction::RIGHT, Direction::UTURN};
+      constexpr SignalState states[] = {SignalState::RED, SignalState::GREEN, SignalState::YELLOW, SignalState::GREEN};
+      constexpr int remain[] = {12, 8, 3, -1};
+      for (int i = 0; i < count; ++i) {
+        signal_phases[i].setDirection(directions[i]);
+        signal_phases[i].setState(states[i]);
+        signal_phases[i].setRemainingSec(remain[i]);
+      }
+    }
+  }
+
+  ui_draw_vision_speed(&demo, kph / 3.6f);
+  ui_draw_steering_or_gear(&demo, show_wheel);
+  if (navi_case) draw_external_navi_data(&demo, data.asReader());
+  capnp::MallocMessageBuilder controls_message;
+  if (all || scenario == HudPreview::AutoHold || scenario == HudPreview::Buttons) {
+    capnp::MallocMessageBuilder radar_message;
+    auto lead = radar_message.initRoot<cereal::RadarState>().initLeadOne();
+    lead.setStatus(true);
+    lead.setDRel(35);
+    lead.setVRel(-2);
+    bb_ui_draw_UI(&demo, lead.asReader());
+    auto controls = controls_message.initRoot<cereal::ControlsState>();
+    controls.setVCruise(65);
+    controls.setSafetySpeed(62);
+    scene.controls_state = controls.asReader();
+    ui_draw_vision_cruise_speed(&demo);
+  }
+  if (scenario == HudPreview::AutoHold) ui_draw_auto_hold(&demo);
+  if (s->hud_preview_buttons) {
+    draw_navi_button(&demo);
+    draw_laneless_button(&demo);
+    screen_draw_button(&demo, scenario == HudPreview::Buttons);
+    ui_draw_vision_face(&demo);
+  }
+  if (s->hud_preview_logs) {
+    scene.nDebugUi1 = scene.nDebugUi2 = scene.nDebugUi3 = scene.OPKR_Debug = true;
+    scene.navi_select = 7;
+    scene.alertTextMsg1 = "DEMO  CAN 100 Hz / GPS valid / radar 2 targets";
+    scene.alertTextMsg2 = "DEMO  carState / controlsState / externalNavi";
+    scene.alertTextMsg3 = "DEMO  lane change ready / controller TORQUE";
+    scene.liveParams.steerRatio = 15.2f;
+    scene.liveParams.angleOffsetAverage = -.4f;
+    scene.liveParams.stiffnessFactor = .96f;
+    scene.steer_actuator_delay = .15f;
+    scene.output_scale = .12f;
+    scene.lateralPlan.lProb = .91f;
+    scene.lateralPlan.rProb = .88f;
+    scene.lateralPlan.dProb = .86f;
+    scene.lateralPlan.laneWidth = 3.6f;
+    scene.liveENaviData.eopkr0 = "DEMO navigation connected";
+    scene.liveENaviData.eopkr1 = "camera 50 km/h / 320m";
+    scene.liveENaviData.eopkr2 = "bump 95m / signal 106m";
+    for (int i = 0; i < 13; ++i) {
+      scene.longitudinalPlan.lead0[i] = 32 + i * 1.6f;
+      scene.longitudinalPlan.lead1[i] = 48 + i * 2.1f;
+      scene.longitudinalPlan.cruisetg[i] = 13.9f + i * .25f;
+      scene.longitudinalPlan.e2ex[i] = i * 2.8f;
+      scene.longitudinalPlan.stopline[i] = 106 - i * 3.2f;
+    }
+    scene.longitudinalPlan.stopprob = .82f;
+    ui_draw_debug(&demo);
+  }
+  nvgTextAlign(s->vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+  const Rect tag{s->fb_w / 2 - 90, bdr_s + 6, 180, 43};
+  ui_fill_rect(s->vg, tag, COLOR_BLACK_ALPHA(190), 10);
+  ui_draw_text(s, tag.centerX(), tag.centerY(), "UI DEMO", 27, nvgRGBA(255, 211, 80, 255), "sans-bold");
+}
+
 void ui_draw(UIState *s, int w, int h) {
   // Update intrinsics matrix after possible wide camera toggle change
   if (s->fb_w != w || s->fb_h != h) {
@@ -2128,8 +2413,12 @@ void ui_draw(UIState *s, int w, int h) {
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
   nvgBeginFrame(s->vg, s->fb_w, s->fb_h, 1.0f);
-  ui_draw_vision(s);
-  dashcam(s);
+  if (s->hud_preview != HudPreview::None && s->canPreviewHud()) {
+    draw_hud_preview(s);
+  } else {
+    ui_draw_vision(s);
+    dashcam(s);
+  }
   nvgEndFrame(s->vg);
   glDisable(GL_BLEND);
 }

@@ -445,11 +445,8 @@ GitHash::GitHash() : AbstractControl(tr("Commit (Local/Remote)"), "", "") {
   hlayout->addWidget(&remote_hash);
 }
 
-OpenpilotView::OpenpilotView() : AbstractControl(tr("Driving Camera"), tr("Preview the open pilot driving screen."), "") {
-
-  // setup widget
-  hlayout->addStretch(1);
-
+OpenpilotView::OpenpilotView() : AbstractControl(tr("Driving Camera"),
+    tr("Preview the driving camera or use UI Preview to inspect sample navigation and vehicle indicators while parked.")) {
   btn.setStyleSheet(R"(
     padding: 0;
     border-radius: 50px;
@@ -472,6 +469,13 @@ OpenpilotView::OpenpilotView() : AbstractControl(tr("Driving Camera"), tr("Previ
   btnc.setFixedSize(250, 100);
   hlayout->addWidget(&btnc);
   hlayout->addWidget(&btn);
+  if (Hardware::EON()) {
+    hud_button.setText(tr("UI Preview"));
+    hud_button.setFixedSize(250, 100);
+    hud_button.setStyleSheet(btn.styleSheet());
+    hlayout->addWidget(&hud_button);
+    connect(&hud_button, &QPushButton::clicked, this, &OpenpilotView::showHudPreview);
+  }
 
   QObject::connect(&btn, &QPushButton::clicked, [=]() {
     bool stat = params.getBool("IsOpenpilotViewEnabled");
@@ -498,9 +502,15 @@ OpenpilotView::OpenpilotView() : AbstractControl(tr("Driving Camera"), tr("Previ
   refresh();
 }
 
+void OpenpilotView::showEvent(QShowEvent *event) {
+  AbstractControl::showEvent(event);
+  refresh();
+}
+
 void OpenpilotView::refresh() {
   bool param = params.getBool("IsOpenpilotViewEnabled");
   QString car_param = QString::fromStdString(params.get("CarParams"));
+  hud_button.setEnabled(!param && QUIState::ui_state.canPreviewHud());
   if (param) {
     btn.setText(tr("UNVIEW"));
     btnc.setText(tr("UNVIEW"));
@@ -5746,7 +5756,14 @@ void GetOffAlert::refresh() {
   }
 }
 
-OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"), tr("Select a navigation source for OPKR."), "../assets/offroad/icon_shell.png") {
+OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"),
+    tr("<p><b>External Navigation</b><br>Receives driving information from the modified TMAP or Naver Map app on your phone. "
+       "C2 shows road speed limits, speed cameras and speed bumps, and available traffic lights with their remaining time.</p>"
+       "<p><b>How to connect</b><br>Connect your phone and C2 to the same network, select External Navigation, "
+       "then start safety driving or route guidance on the phone. If automatic discovery fails, enter the phone's IPv4 address "
+       "under External Device IP.</p>"
+       "<p>See the <a href='%1' style='color:#9DB6FF'>navigation app guide</a> for supported builds and detailed instructions.</p>")
+        .arg(QStringLiteral("https://github.com/multikyd/navi_app"))) {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");

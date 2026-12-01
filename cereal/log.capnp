@@ -1750,6 +1750,45 @@ struct NaviSafetySupplement {
   speedBumpDistance @2 :Float32;
 }
 
+struct ExternalNavi {
+  source @0 :Source;
+  simulation @1 :Bool;
+  roadLimitSpeed @2 :UInt16;
+  cameraSpeedLimit @3 :UInt16;
+  cameraDistance @4 :Float32;
+  sectionControl @5 :Bool;
+  bumpDistance @6 :Float32;
+  signalSource @7 :Source;
+  signalDistance @8 :Float32;
+  signals @9 :List(Signal);
+
+  enum Source {
+    unknown @0;
+    tmap @1;
+    naver @2;
+  }
+
+  struct Signal {
+    direction @0 :Direction;
+    state @1 :State;
+    remainingSec @2 :Int16 = -1;
+
+    enum Direction {
+      straight @0;
+      left @1;
+      right @2;
+      uturn @3;
+    }
+
+    enum State {
+      unknown @0;
+      red @1;
+      green @2;
+      yellow @3;
+    }
+  }
+}
+
 struct LiveNaviData {
   speedLimit @0 :Int32;
   safetyDistance @1 :Float32;
@@ -2023,6 +2062,7 @@ struct Event {
     liveMapData @92: LiveMapData;
     liveENaviData @93: LiveENaviData;
     naviSafetySupplement @94 :NaviSafetySupplement;
+    externalNavi @95 :ExternalNavi;
 
     # navigation
     navInstruction @82 :NavInstruction;

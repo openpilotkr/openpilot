@@ -27,6 +27,7 @@ signals:
   void offroadTransition(bool offroad);
   void reviewTrainingGuide();
   void showDriverView();
+  void showHudPreview();
 
 private:
   QPushButton *sidebar_alert_widget;
@@ -42,6 +43,7 @@ public:
 signals:
   void reviewTrainingGuide();
   void showDriverView();
+  void showHudPreview();
 
 private slots:
   void poweroff();

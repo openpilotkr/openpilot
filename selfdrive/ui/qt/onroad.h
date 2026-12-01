@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QComboBox>
+#include <QPushButton>
 #include <QStackedLayout>
 #include <QWidget>
 
@@ -45,10 +47,18 @@ class OnroadWindow : public QWidget {
 public:
   OnroadWindow(QWidget* parent = 0);
   bool isMapVisible() const { return map && map->isVisible(); }
+  bool showHudPreview();
 
 private:
   void paintEvent(QPaintEvent *event);
   void mousePressEvent(QMouseEvent* e) override;
+  void resizeEvent(QResizeEvent *event) override;
+  void closeHudPreview();
+  void positionHudPreviewBar();
+  QWidget *hud_preview_bar = nullptr;
+  QComboBox *hud_preview_choices = nullptr;
+  QPushButton *hud_preview_logs = nullptr;
+  QPushButton *hud_preview_buttons = nullptr;
   OnroadAlerts *alerts;
   NvgWindow *nvg;
   QColor bg = bg_colors[STATUS_DISENGAGED];
@@ -57,6 +67,7 @@ private:
 
 signals:
   void updateStateSignal(const UIState &s);
+  void hudPreviewClosed();
   void offroadTransitionSignal(bool offroad);
 
 private slots:

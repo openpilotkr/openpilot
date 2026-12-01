@@ -234,8 +234,8 @@ bool ConfirmationDialog::confirm(const QString &prompt_text, QWidget *parent) {
 
 // RichTextDialog
 
-RichTextDialog::RichTextDialog(const QString &prompt_text, const QString &btn_text,
-                               QWidget *parent) : QDialogBase(parent) {
+RichTextDialog::RichTextDialog(const QString &prompt_text, const QString &btn_text, QWidget *parent,
+                               bool open_external_links) : QDialogBase(parent) {
   QFrame *container = new QFrame(this);
   container->setStyleSheet("QFrame { background-color: #1B1B1B; }");
   QVBoxLayout *main_layout = new QVBoxLayout(container);
@@ -245,6 +245,10 @@ RichTextDialog::RichTextDialog(const QString &prompt_text, const QString &btn_te
   prompt->setWordWrap(true);
   prompt->setAlignment(Qt::AlignLeft);
   prompt->setTextFormat(Qt::RichText);
+  if (open_external_links) {
+    prompt->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+    prompt->setOpenExternalLinks(true);
+  }
   prompt->setStyleSheet("font-size: 40px; font-weight: light; color: #C9C9C9; margin: 25px;");
   main_layout->addWidget(new ScrollView(prompt, this), 1, Qt::AlignTop);
 

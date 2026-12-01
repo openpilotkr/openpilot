@@ -418,6 +418,12 @@ typedef struct UIScene {
 
 } UIScene;
 
+enum class HudPreview {
+  None, All, RoadLimit, Camera, Section, CameraWithoutLimit, Bump, Signals, Disconnected,
+  WheelEngaged, WheelStandby, Buttons, MapButtons, AutoHold, GearPark, GearReverse, GearNeutral,
+  GearDrive, GearManual, GearBrake, GearUnknown,
+};
+
 typedef struct UIState {
   int fb_w = 0, fb_h = 0;
   NVGcontext *vg;
@@ -434,6 +440,10 @@ typedef struct UIState {
   bool has_prime = false;
   bool sidebar_view;
   bool is_OpenpilotViewEnabled = false;
+  HudPreview hud_preview = HudPreview::None;
+  bool hud_preview_logs = false;
+  bool hud_preview_buttons = true;
+  bool canPreviewHud() const { return !scene.started && !scene.ignition && !is_OpenpilotViewEnabled; }
 
   QTransform car_space_transform;
   bool wide_camera;

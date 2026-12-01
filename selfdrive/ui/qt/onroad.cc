@@ -3,6 +3,7 @@
 #include <QDebug>
 #include <QFileInfo>
 #include <QDateTime>
+#include <QMouseEvent>
 
 #include "selfdrive/common/timing.h"
 #include "selfdrive/ui/paint.h"
@@ -37,12 +38,124 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
   // setup stacking order
   alerts->raise();
 
+  if (Hardware::EON()) {
+    hud_preview_bar = new QWidget(this);
+    hud_preview_bar->setObjectName("hudPreviewBar");
+    hud_preview_bar->setStyleSheet(R"(
+      #hudPreviewBar { background-color: #202020; border-radius: 16px; }
+      QComboBox, QPushButton {
+        color: white; background-color: #393939; border: 0; border-radius: 10px;
+        font-size: 31px; padding: 8px 14px;
+      }
+      QPushButton:checked { background-color: #385A49; }
+      QComboBox QAbstractItemView { background-color: #282828; color: white; font-size: 31px; }
+    )");
+    auto *layout = new QHBoxLayout(hud_preview_bar);
+    layout->setContentsMargins(12, 12, 12, 12);
+    layout->setSpacing(8);
+    hud_preview_choices = new QComboBox(hud_preview_bar);
+    hud_preview_choices->setFixedSize(325, 68);
+    hud_preview_choices->setMaxVisibleItems(8);
+    const auto add = [this](const QString &name, HudPreview scenario) {
+      hud_preview_choices->addItem(name, static_cast<int>(scenario));
+    };
+    add(tr("All indicators"), HudPreview::All);
+    add(tr("Road speed limit"), HudPreview::RoadLimit);
+    add(tr("Speed camera"), HudPreview::Camera);
+    add(tr("Section camera"), HudPreview::Section);
+    add(tr("Camera without speed limit"), HudPreview::CameraWithoutLimit);
+    add(tr("Speed bump"), HudPreview::Bump);
+    add(tr("Traffic signals"), HudPreview::Signals);
+    add(tr("Navigation disconnected"), HudPreview::Disconnected);
+    add(tr("Engaged steering"), HudPreview::WheelEngaged);
+    add(tr("Standby steering"), HudPreview::WheelStandby);
+    add(tr("Controls and recording"), HudPreview::Buttons);
+    add(tr("Map and lane buttons"), HudPreview::MapButtons);
+    add(tr("Auto hold"), HudPreview::AutoHold);
+    add(tr("Gear P"), HudPreview::GearPark);
+    add(tr("Gear R"), HudPreview::GearReverse);
+    add(tr("Gear N"), HudPreview::GearNeutral);
+    add(tr("Gear D"), HudPreview::GearDrive);
+    add(tr("Gear M"), HudPreview::GearManual);
+    add(tr("Gear B"), HudPreview::GearBrake);
+    add(tr("Gear unavailable"), HudPreview::GearUnknown);
+    auto *logs = new QPushButton(tr("Logs"), hud_preview_bar);
+    auto *buttons = new QPushButton(tr("Buttons"), hud_preview_bar);
+    auto *close = new QPushButton(tr("Close"), hud_preview_bar);
+    for (auto *button : {logs, buttons, close}) button->setFixedSize(126, 68);
+    logs->setCheckable(true);
+    buttons->setCheckable(true);
+    layout->addWidget(hud_preview_choices);
+    layout->addWidget(logs);
+    layout->addWidget(buttons);
+    layout->addWidget(close);
+    hud_preview_logs = logs;
+    hud_preview_buttons = buttons;
+    hud_preview_bar->hide();
+
+    connect(hud_preview_choices, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+      auto &state = QUIState::ui_state;
+      if (state.hud_preview == HudPreview::None || !state.canPreviewHud()) return;
+      state.hud_preview = static_cast<HudPreview>(hud_preview_choices->itemData(index).toInt());
+      nvg->update();
+    });
+    connect(logs, &QPushButton::toggled, this, [this](bool checked) {
+      QUIState::ui_state.hud_preview_logs = checked;
+      nvg->update();
+    });
+    connect(buttons, &QPushButton::toggled, this, [this](bool checked) {
+      QUIState::ui_state.hud_preview_buttons = checked;
+      nvg->update();
+    });
+    connect(close, &QPushButton::clicked, this, &OnroadWindow::closeHudPreview);
+  }
+
   setAttribute(Qt::WA_OpaquePaintEvent);
   QObject::connect(this, &OnroadWindow::updateStateSignal, this, &OnroadWindow::updateState);
   QObject::connect(this, &OnroadWindow::offroadTransitionSignal, this, &OnroadWindow::offroadTransition);
 }
 
+bool OnroadWindow::showHudPreview() {
+  auto &state = QUIState::ui_state;
+  if (!hud_preview_bar || !state.canPreviewHud() || Params().getBool("IsOpenpilotViewEnabled")) return false;
+  hud_preview_choices->setCurrentIndex(0);
+  hud_preview_logs->setChecked(false);
+  hud_preview_buttons->setChecked(true);
+  state.hud_preview = HudPreview::All;
+  alerts->updateAlert({}, bg);
+  positionHudPreviewBar();
+  hud_preview_bar->show();
+  hud_preview_bar->raise();
+  nvg->update();
+  return true;
+}
+
+void OnroadWindow::closeHudPreview() {
+  auto &state = QUIState::ui_state;
+  if (state.hud_preview == HudPreview::None) return;
+  state.hud_preview = HudPreview::None;
+  hud_preview_bar->hide();
+  nvg->update();
+  emit hudPreviewClosed();
+}
+
+void OnroadWindow::positionHudPreviewBar() {
+  if (!hud_preview_bar) return;
+  hud_preview_bar->adjustSize();
+  hud_preview_bar->move((width() - hud_preview_bar->width()) / 2,
+                        height() - hud_preview_bar->height() - 18);
+}
+
+void OnroadWindow::resizeEvent(QResizeEvent *event) {
+  QWidget::resizeEvent(event);
+  positionHudPreviewBar();
+}
+
 void OnroadWindow::updateState(const UIState &s) {
+  if (s.hud_preview != HudPreview::None) {
+    if (s.canPreviewHud()) return;
+    closeHudPreview();
+  }
   QColor bgColor = bg_colors[s.status];
   Alert alert = Alert::get(*(s.sm), s.scene.started_frame);
   if (s.sm->updated("controlsState") || !alert.equal({})) {
@@ -72,6 +185,10 @@ void OnroadWindow::updateState(const UIState &s) {
 }
 
 void OnroadWindow::mousePressEvent(QMouseEvent* e) {
+  if (QUIState::ui_state.hud_preview != HudPreview::None) {
+    e->accept();
+    return;
+  }
   // propagation event to parent(HomeWindow)
   QWidget::mousePressEvent(e);
 

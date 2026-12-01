@@ -4,6 +4,9 @@
 #include <cstdlib>
 #include <QPainter>
 #include <QStyleOption>
+#include <QTextDocument>
+
+#include "selfdrive/ui/qt/widgets/input.h"
 
 QFrame *horizontal_line(QWidget *parent) {
   QFrame *line = new QFrame(parent);
@@ -29,49 +32,63 @@ AbstractControl::AbstractControl(const QString &title, const QString &desc, cons
   hlayout->setMargin(0);
   hlayout->setSpacing(20);
 
-  // left icon
-  if (!icon.isEmpty()) {
-    QPixmap pix(icon);
-    QLabel *icon_label = new QLabel();
-    icon_label->setPixmap(pix.scaledToWidth(80, Qt::SmoothTransformation));
-    icon_label->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
+  if (desc.isEmpty() && !icon.isEmpty()) {
+    icon_label = new QLabel(this);
+    icon_label->setPixmap(QPixmap(icon).scaledToWidth(80, Qt::SmoothTransformation));
+    icon_label->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     hlayout->addWidget(icon_label);
   }
 
-  // title
-  title_label = new QPushButton(title);
+  help_button = new QPushButton("?", this);
+  help_button->setFixedSize(80, 80);
+  help_button->setStyleSheet(R"(
+    QPushButton {
+      padding: 0;
+      border: 2px solid #747474;
+      border-radius: 40px;
+      color: #E4E4E4;
+      background-color: #343434;
+      font-size: 46px;
+      font-weight: 600;
+      text-align: center;
+    }
+    QPushButton:pressed, QPushButton:focus { background-color: #4A4A4A; }
+  )");
+  hlayout->addWidget(help_button);
+
+  title_label = new QLabel(this);
+  title_label->setTextFormat(Qt::PlainText);
+  title_label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
   title_label->setFixedHeight(120);
-  title_label->setStyleSheet("font-size: 50px; font-weight: 400; text-align: left");
-  // opkr
-  if (!title.isEmpty()) {
-    hlayout->addWidget(title_label);
-  }
-
+  title_label->setStyleSheet("font-size: 50px; font-weight: 400;");
+  hlayout->addWidget(title_label, 1);
+  setTitle(title);
+  setDescription(desc);
   main_layout->addLayout(hlayout);
-
-  // description
-  if (!desc.isEmpty()) {
-    description = new QLabel(desc);
-    description->setContentsMargins(40, 20, 40, 20);
-    description->setStyleSheet("font-size: 40px; color: grey");
-    description->setWordWrap(true);
-    description->setVisible(false);
-    main_layout->addWidget(description);
-
-    connect(title_label, &QPushButton::clicked, [=]() {
-      if (!description->isVisible()) {
-        emit showDescription();
-      }
-      description->setVisible(!description->isVisible());
-    });
-  }
   main_layout->addStretch();
+
+  connect(help_button, &QPushButton::clicked, this, [this]() {
+    emit showDescription();
+    if (description.trimmed().isEmpty()) return;
+    const QString body = Qt::mightBeRichText(description) ? description :
+                         QString("<p>%1</p>").arg(description.toHtmlEscaped().replace("\n", "<br>"));
+    const QString prompt = QString("<h2>%1</h2>%2").arg(title_label->text().toHtmlEscaped(), body);
+    RichTextDialog dialog(prompt, tr("Close"), this, true);
+    dialog.exec();
+  });
 }
 
-void AbstractControl::hideEvent(QHideEvent *e) {
-  if(description != nullptr) {
-    description->hide();
-  }
+void AbstractControl::setDescription(const QString &desc) {
+  description = desc;
+  help_button->setVisible(!description.isEmpty() && !title_label->text().isEmpty());
+  if (icon_label) icon_label->setVisible(description.isEmpty());
+}
+
+void AbstractControl::setTitle(const QString &title) {
+  title_label->setText(title);
+  title_label->setVisible(!title.isEmpty());
+  help_button->setAccessibleName(tr("Help for %1").arg(title));
+  help_button->setVisible(!description.isEmpty() && !title.isEmpty());
 }
 
 //  MenuControl

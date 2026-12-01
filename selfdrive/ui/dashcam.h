@@ -1,5 +1,6 @@
 #include <time.h>
 #include <dirent.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 
@@ -206,7 +207,7 @@ static void rotate_video(UIState *s) {
   start_capture(s);
 }
 
-static void screen_draw_button(UIState *s) {
+static void screen_draw_button(UIState *s, bool recording) {
   // Set button to bottom left of screen
 //  if (s->vision_connected && s->plus_state == 0) {
   int btn_w = 140;
@@ -221,7 +222,7 @@ static void screen_draw_button(UIState *s) {
   nvgStrokeWidth(s->vg, 6);
   nvgStroke(s->vg);
 
-  if (captureState == CAPTURE_STATE_CAPTURING) {
+  if (recording) {
     NVGcolor fillColor = nvgRGBA(255,0,0,80);
     nvgFillColor(s->vg, fillColor);
     nvgFill(s->vg);
@@ -237,15 +238,6 @@ static void screen_draw_button(UIState *s) {
     nvgText(s->vg, btn_xc, btn_yc, "REC", NULL);
   }
 
-  if (captureState == CAPTURE_STATE_CAPTURING) {
-    //draw_date_time(s);
-
-    elapsed_time = get_time() - start_time;
-
-    if (elapsed_time >= RECORD_INTERVAL) {
-      rotate_video(s);
-    }
-  }
 }
 
 void screen_toggle_record_state(UIState *s) {
@@ -271,7 +263,12 @@ void screen_toggle_lock() {
 
 void dashcam(UIState *s) {
   if (s->scene.comma_stock_ui != 1) {
-    screen_draw_button(s);
+    const bool recording = captureState == CAPTURE_STATE_CAPTURING;
+    screen_draw_button(s, recording);
+    if (recording) {
+      elapsed_time = get_time() - start_time;
+      if (elapsed_time >= RECORD_INTERVAL) rotate_video(s);
+    }
   }
   if (s->scene.touched) {
     click_elapsed_time = get_time() - click_time;

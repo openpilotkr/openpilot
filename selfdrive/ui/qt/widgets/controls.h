@@ -33,27 +33,21 @@ class AbstractControl : public QFrame {
   Q_OBJECT
 
 public:
-  void setDescription(const QString &desc) {
-    if (description) description->setText(desc);
-  }
-
-  void setTitle(const QString &title) {
-    title_label->setText(title);
-  }
+  AbstractControl(const QString &title, const QString &desc = "", const QString &icon = "", QWidget *parent = nullptr);
+  void setDescription(const QString &desc);
+  void setTitle(const QString &title);
 
 signals:
   void showDescription();
 
-
-public:
-  AbstractControl(const QString &title, const QString &desc = "", const QString &icon = "", QWidget *parent = nullptr);
-
 protected:
-  void hideEvent(QHideEvent *e) override;
-
   QHBoxLayout *hlayout;
-  QPushButton *title_label;
-  QLabel *description = nullptr;
+
+private:
+  QLabel *title_label;
+  QLabel *icon_label = nullptr;
+  QPushButton *help_button;
+  QString description;
 };
 
 

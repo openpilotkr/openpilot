@@ -127,7 +127,9 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
   addItem(new LabelControl(tr("Dongle ID"), getDongleId().value_or(tr("N/A"))));
   addItem(new LabelControl(tr("Serial"), params.get("HardwareSerial").c_str()));
 
-  addItem(new OpenpilotView());
+  auto *driving_camera = new OpenpilotView();
+  connect(driving_camera, &OpenpilotView::showHudPreview, this, &DevicePanel::showHudPreview);
+  addItem(driving_camera);
 
   // offroad-only buttons
 
@@ -699,6 +701,7 @@ SettingsWindow::SettingsWindow(QWidget *parent) : QFrame(parent) {
   SoftwarePanel *software = new SoftwarePanel(this);
   QObject::connect(device, &DevicePanel::reviewTrainingGuide, this, &SettingsWindow::reviewTrainingGuide);
   QObject::connect(device, &DevicePanel::showDriverView, this, &SettingsWindow::showDriverView);
+  QObject::connect(device, &DevicePanel::showHudPreview, this, &SettingsWindow::showHudPreview);
   QObject::connect(software, &SoftwarePanel::closeSettings, this, &SettingsWindow::closeSettings);
 
   QList<QPair<QString, QWidget *>> panels = {

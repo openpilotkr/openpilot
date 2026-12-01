@@ -69,7 +69,8 @@ class RichTextDialog : public QDialogBase {
   Q_OBJECT
 
 public:
-  explicit RichTextDialog(const QString &prompt_text, const QString &btn_text, QWidget* parent);
+  explicit RichTextDialog(const QString &prompt_text, const QString &btn_text, QWidget *parent,
+                          bool open_external_links = false);
   static bool alert(const QString &prompt_text, QWidget *parent);
 };
 

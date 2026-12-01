@@ -441,6 +441,8 @@ selfdrive/modeld/runners/thneedmodel.h
 selfdrive/modeld/runners/runmodel.h
 selfdrive/modeld/runners/run.h
 
+selfdrive/navi/navi_app.py
+
 selfdrive/monitoring/dmonitoringd.py
 selfdrive/monitoring/driver_monitor.py
 

@@ -32,6 +32,13 @@ HomeWindow::HomeWindow(QWidget* parent) : QWidget(parent) {
 
   onroad = new OnroadWindow(this);
   slayout->addWidget(onroad);
+  connect(onroad, &OnroadWindow::hudPreviewClosed, this, [this]() {
+    const auto &scene = QUIState::ui_state.scene;
+    if (scene.started) return;
+    slayout->setCurrentWidget(home);
+    sidebar->show();
+    if (!scene.ignition) emit openSettings();
+  });
 
   QObject::connect(this, &HomeWindow::update, onroad, &OnroadWindow::updateStateSignal);
   QObject::connect(this, &HomeWindow::offroadTransitionSignal, onroad, &OnroadWindow::offroadTransitionSignal);
@@ -56,6 +63,13 @@ void HomeWindow::offroadTransition(bool offroad) {
     slayout->setCurrentWidget(onroad);
   }
   emit offroadTransitionSignal(offroad);
+}
+
+void HomeWindow::showHudPreview() {
+  if (!onroad->showHudPreview()) return;
+  slayout->setCurrentWidget(onroad);
+  sidebar->hide();
+  emit closeSettings();
 }
 
 void HomeWindow::showDriverView(bool show) {
@@ -303,8 +317,12 @@ void HomeWindow::mousePressMULTI(QMouseEvent* e, int nDir) {
   }
 }
 
-void HomeWindow::mousePressEvent(QMouseEvent* e) 
+void HomeWindow::mousePressEvent(QMouseEvent* e)
 {
+  if (QUIState::ui_state.hud_preview != HudPreview::None) {
+    e->accept();
+    return;
+  }
   //float max_lat_accel = QUIState::ui_state.scene.torqueMaxLatAccel;
 
   printf( "mousePressEvent = (%d,%d)\n", e->x(), e->y() );

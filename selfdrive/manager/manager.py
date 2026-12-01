@@ -365,7 +365,7 @@ def manager_thread() -> None:
   if EON:
     pm_apply_packages('enable')
 
-  ensure_running(managed_processes.values(), started=False, not_run=ignore)
+  ensure_running(managed_processes.values(), started=False, not_run=ignore + ["externalnavi"])
 
   started_prev = False
   sm = messaging.SubMaster(['deviceState'])
@@ -374,6 +374,8 @@ def manager_thread() -> None:
   while True:
     sm.update()
     not_run = ignore[:]
+    if EON and params.get("OPKRNaviSelect") != b"7":
+      not_run.append("externalnavi")
 
     started = sm['deviceState'].started
     driverview = params.get_bool("IsDriverViewEnabled")

@@ -985,11 +985,17 @@ class OpenpilotView : public AbstractControl {
 public:
   OpenpilotView();
 
+signals:
+  void showHudPreview();
+
+protected:
+  void showEvent(QShowEvent *event) override;
+
 private:
   QPushButton btn;
   QPushButton btnc;
+  QPushButton hud_button;
   Params params;
-  
   void refresh();
 };
 

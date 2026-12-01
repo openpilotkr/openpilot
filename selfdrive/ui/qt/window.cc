@@ -29,6 +29,8 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
     homeWindow->showDriverView(true);
   });
 
+  QObject::connect(settingsWindow, &SettingsWindow::showHudPreview, homeWindow, &HomeWindow::showHudPreview);
+
   onboardingWindow = new OnboardingWindow(this);
   main_layout->addWidget(onboardingWindow);
   QObject::connect(onboardingWindow, &OnboardingWindow::onboardingDone, [=]() {

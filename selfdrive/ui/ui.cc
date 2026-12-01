@@ -541,7 +541,7 @@ static void update_status(UIState *s) {
   // Start the selected Android navigation app once per on-road session.
   auto &scene = s->scene;
   const auto frame = s->sm->frame;
-  if (scene.started && !scene.navi_on_boot && frame - scene.started_frame > 5*UI_FREQ) {
+  if (s->hud_preview == HudPreview::None && scene.started && !scene.navi_on_boot && frame - scene.started_frame > 5*UI_FREQ) {
     const bool navi_available = scene.navi_select == 2 ||
                                 (scene.navi_select == 3 && scene.deviceState.getConnectName() != "---");
     const bool preview = s->is_OpenpilotViewEnabled && !scene.ignition;
@@ -690,7 +690,7 @@ QUIState::QUIState(QObject *parent) : QObject(parent) {
     "modelV2", "controlsState", "liveCalibration", "radarState", "deviceState", "roadCameraState",
     "pandaStates", "carParams", "driverMonitoringState", "sensorEvents", "carState", "liveLocationKalman",
     "ubloxGnss", "gpsLocationExternal", "liveParameters", "lateralPlan", "liveNaviData",  "liveENaviData","liveMapData", "longitudinalPlan",
-    "naviSafetySupplement",
+    "naviSafetySupplement", "externalNavi",
   });
 
   Params params;

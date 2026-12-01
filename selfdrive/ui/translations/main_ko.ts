@@ -2,6 +2,17 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ko_KR">
 <context>
+    <name>AbstractControl</name>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Help for %1</source>
+        <translation>%1 도움말</translation>
+    </message>
+</context>
+<context>
     <name>RichTextDialog</name>
     <message>
         <location filename="../qt/widgets/input.cc" line="259"/>
@@ -1304,14 +1315,18 @@
 <context>
     <name>OpenpilotView</name>
     <message>
+        <source>UI Preview</source>
+        <translation>UI 보기</translation>
+    </message>
+    <message>
         <location filename="../qt/widgets/opkr.cc" line="524"/>
         <source>Driving Camera</source>
         <translation>드라이빙 카메라</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="524"/>
-        <source>Preview the open pilot driving screen.</source>
-        <translation>오픈파일럿 주행 화면을 미리 봅니다.</translation>
+        <source>Preview the driving camera or use UI Preview to inspect sample navigation and vehicle indicators while parked.</source>
+        <translation>주행 카메라를 미리 봅니다. 정차 중 UI 보기에서는 가상 값으로 내비·차량 표시와 버튼을 확인할 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="581"/>
@@ -2694,8 +2709,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5869"/>
-        <source>Select a navigation source for OPKR.</source>
-        <translation>OPKR에서 사용할 내비게이션을 선택합니다. 외부내비 연동은 추후 작업을 위한 선택 항목입니다.</translation>
+        <source>&lt;p&gt;&lt;b&gt;External Navigation&lt;/b&gt;&lt;br&gt;Receives driving information from the modified TMAP or Naver Map app on your phone. C2 shows road speed limits, speed cameras and speed bumps, and available traffic lights with their remaining time.&lt;/p&gt;&lt;p&gt;&lt;b&gt;How to connect&lt;/b&gt;&lt;br&gt;Connect your phone and C2 to the same network, select External Navigation, then start safety driving or route guidance on the phone. If automatic discovery fails, enter the phone's IPv4 address under External Device IP.&lt;/p&gt;&lt;p&gt;See the &lt;a href='%1' style='color:#9DB6FF'&gt;navigation app guide&lt;/a&gt; for supported builds and detailed instructions.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;외부내비 연동&lt;/b&gt;&lt;br&gt;휴대폰의 수정 티맵 또는 네이버지도에서 안전운전 정보를 받습니다. C2 화면에 도로 제한속도, 과속카메라·과속방지턱까지의 거리, 제공되는 방향별 신호 상태와 남은 시간을 표시합니다.&lt;/p&gt;&lt;p&gt;&lt;b&gt;연결 방법&lt;/b&gt;&lt;br&gt;휴대폰과 C2를 같은 네트워크에 연결하고, 이 설정에서 외부내비 연동을 선택합니다. 휴대폰에서 안전운전 또는 경로 안내를 시작합니다. 자동 연결이 안 되면 외부 기기 IP에 휴대폰의 IPv4 주소를 입력하세요.&lt;/p&gt;&lt;p&gt;지원되는 앱과 자세한 사용 방법은 &lt;a href='%1' style='color:#9DB6FF'&gt;네비게이션앱 안내&lt;/a&gt;를 참고하세요.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5925"/>
@@ -4276,6 +4291,101 @@
     <message>
         <source>Another Git operation is running.</source>
         <translation>다른 Git 작업이 진행 중입니다.</translation>
+    </message>
+</context>
+<context>
+    <name>OnroadWindow</name>
+    <message>
+        <source>All indicators</source>
+        <translation>전체 표시</translation>
+    </message>
+    <message>
+        <source>Road speed limit</source>
+        <translation>도로 제한속도</translation>
+    </message>
+    <message>
+        <source>Speed camera</source>
+        <translation>과속카메라</translation>
+    </message>
+    <message>
+        <source>Section camera</source>
+        <translation>구간단속</translation>
+    </message>
+    <message>
+        <source>Camera without speed limit</source>
+        <translation>속도 없는 카메라</translation>
+    </message>
+    <message>
+        <source>Speed bump</source>
+        <translation>과속방지턱</translation>
+    </message>
+    <message>
+        <source>Traffic signals</source>
+        <translation>방향별 신호등</translation>
+    </message>
+    <message>
+        <source>Navigation disconnected</source>
+        <translation>외부내비 연결 대기</translation>
+    </message>
+    <message>
+        <source>Engaged steering</source>
+        <translation>핸들 제어 중</translation>
+    </message>
+    <message>
+        <source>Standby steering</source>
+        <translation>핸들 대기</translation>
+    </message>
+    <message>
+        <source>Map and lane buttons</source>
+        <translation>지도·차선 버튼</translation>
+    </message>
+    <message>
+        <source>Controls and recording</source>
+        <translation>버튼·녹화 표시</translation>
+    </message>
+    <message>
+        <source>Auto hold</source>
+        <translation>오토홀드</translation>
+    </message>
+    <message>
+        <source>Gear P</source>
+        <translation>기어 P</translation>
+    </message>
+    <message>
+        <source>Gear R</source>
+        <translation>기어 R</translation>
+    </message>
+    <message>
+        <source>Gear N</source>
+        <translation>기어 N</translation>
+    </message>
+    <message>
+        <source>Gear D</source>
+        <translation>기어 D</translation>
+    </message>
+    <message>
+        <source>Gear M</source>
+        <translation>기어 M</translation>
+    </message>
+    <message>
+        <source>Gear B</source>
+        <translation>기어 B</translation>
+    </message>
+    <message>
+        <source>Gear unavailable</source>
+        <translation>기어 정보 없음</translation>
+    </message>
+    <message>
+        <source>Logs</source>
+        <translation>로그</translation>
+    </message>
+    <message>
+        <source>Buttons</source>
+        <translation>버튼</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
     </message>
 </context>
 </TS>
