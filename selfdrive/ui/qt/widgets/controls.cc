@@ -73,7 +73,7 @@ AbstractControl::AbstractControl(const QString &title, const QString &desc, cons
     const QString body = Qt::mightBeRichText(description) ? description :
                          QString("<p>%1</p>").arg(description.toHtmlEscaped().replace("\n", "<br>"));
     const QString prompt = QString("<h2>%1</h2>%2").arg(title_label->text().toHtmlEscaped(), body);
-    RichTextDialog dialog(prompt, tr("Close"), this, true);
+    RichTextDialog dialog(prompt, tr("Close"), this);
     dialog.exec();
   });
 }

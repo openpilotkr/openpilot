@@ -5762,7 +5762,7 @@ OPKRNaviSelect::OPKRNaviSelect() : AbstractControl(tr("Navigation Select"),
        "<p><b>How to connect</b><br>Connect your phone and C2 to the same network, select External Navigation, "
        "then start safety driving or route guidance on the phone. If automatic discovery fails, enter the phone's IPv4 address "
        "under External Device IP.</p>"
-       "<p>See the <a href='%1' style='color:#9DB6FF'>navigation app guide</a> for supported builds and detailed instructions.</p>")
+       "<p>Navigation app guide<br>%1</p>")
         .arg(QStringLiteral("https://github.com/multikyd/navi_app"))) {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
