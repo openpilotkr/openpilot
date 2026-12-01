@@ -45,6 +45,9 @@ CLateralControlGroup::CLateralControlGroup() : CGroupWidget( tr("Lateral Control
     background-color: #00A12E;
   )");
   method_label->setFixedSize( 500, 100);
+  auto *help = new AbstractControl("", tr("Selects the steering algorithm. PID, INDI, LQR and TORQUE each have their own tuning values. MULTI selects among them by speed or steering angle. Restart C2 to apply a method change."));
+  help->setTitle(tr("Lateral Control(Reboot)"), false);
+  hlayout->addWidget(help);
   hlayout->addWidget(method_label);
   connect(method_label, &QPushButton::clicked, [=]() {
     m_nMethod += 1;
@@ -118,13 +121,13 @@ void  CLateralControlGroup::FrameMULTI(QVBoxLayout *layout)
     layout->addWidget(new MultipleLateralSpeed());
     layout->addWidget(new MultipleLateralAngle());
 
-    layout->addWidget(new AbstractControl("[3.TORQUE]","torque","../assets/offroad/icon_shell.png"));
+    layout->addWidget(new AbstractControl("[3.TORQUE]", tr("Controls steering torque from the requested lateral acceleration. The fields below tune the response, feedforward and friction compensation."),"../assets/offroad/icon_shell.png"));
     FrameTORQUE( layout );
-    layout->addWidget(new AbstractControl("[2.LQR]","lqr","../assets/offroad/icon_shell.png"));
+    layout->addWidget(new AbstractControl("[2.LQR]", tr("Uses a vehicle model and feedback to calculate steering. The fields below adjust the model gain, accumulated error correction and output scale."),"../assets/offroad/icon_shell.png"));
     FrameLQR( layout );
-    layout->addWidget(new AbstractControl("[1.INDI]","indi","../assets/offroad/icon_shell.png"));
+    layout->addWidget(new AbstractControl("[1.INDI]", tr("Uses measured steering response to correct the steering command. The fields below tune the angle and steering-rate feedback loops and the actuator model."),"../assets/offroad/icon_shell.png"));
     FrameINDI( layout );
-    layout->addWidget(new AbstractControl("[0.PID]","pid","../assets/offroad/icon_shell.png"));
+    layout->addWidget(new AbstractControl("[0.PID]", tr("Uses current steering angle error, accumulated error and the rate of change to correct steering. The fields below tune these effects and the feedforward contribution."),"../assets/offroad/icon_shell.png"));
     FramePID( layout );
 }
 
@@ -527,8 +530,8 @@ void OpenpilotView::refresh() {
   }
 }
 
-CarSelectCombo::CarSelectCombo() : AbstractControl("", "", "") 
-{
+CarSelectCombo::CarSelectCombo() : AbstractControl("", tr("Select the exact vehicle model to use for identification and matching vehicle settings. Clear a manual selection to use automatic identification."), "") {
+  setTitle(tr("Vehicle Selection"), false);
   combobox.setStyleSheet(R"(
     subcontrol-origin: padding;
     subcontrol-position: top left;
@@ -614,8 +617,8 @@ void CarSelectCombo::refresh() {
   }
 }
 
-BranchSelectCombo::BranchSelectCombo() : AbstractControl("", "", "") 
-{
+BranchSelectCombo::BranchSelectCombo() : AbstractControl("", tr("Choose the repository branch to install on the C2. The list is filtered to compatible code. The switch fetches the selected branch and restarts the device after applying it."), "") {
+  setTitle(tr("Software Branch"), false);
   combobox.setStyleSheet(R"(
     subcontrol-origin: padding;
     subcontrol-position: top left;
@@ -684,8 +687,8 @@ void BranchSelectCombo::refresh() {
   });
 }
 
-TimeZoneSelectCombo::TimeZoneSelectCombo() : AbstractControl("", "", "") 
-{
+TimeZoneSelectCombo::TimeZoneSelectCombo() : AbstractControl("", tr("Select the time zone used for the C2 clock and local time display. Asia/Seoul matches Korean Standard Time."), "") {
+  setTitle(tr("Time Zone"), false);
   combobox.setStyleSheet(R"(
     subcontrol-origin: padding;
     subcontrol-position: top left;
@@ -2507,7 +2510,7 @@ void CamDecelDistAdd::refresh() {
 }
 
 //Panda
-MaxSteer::MaxSteer() : AbstractControl(tr("MAX_STEER"), tr("Modify the Panda MAX_STEEER value. Press the Run button below to apply."), "../assets/offroad/icon_shell.png") {
+MaxSteer::MaxSteer() : AbstractControl(tr("MAX_STEER"), tr("Sets the steering torque ceiling in the applicable Panda configuration. This is a hardware safety parameter. Use the approved limits for the vehicle and Panda firmware."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -2625,7 +2628,7 @@ void MaxRTDelta::refresh() {
   label.setText(QString::fromStdString(params.get("MaxRTDelta")));
 }
 
-MaxRateUp::MaxRateUp() : AbstractControl(tr("MAX_RATE_UP"), tr("Modify the Panda MAX_RATE_UP value. Press the Run button below to apply."), "../assets/offroad/icon_shell.png") {
+MaxRateUp::MaxRateUp() : AbstractControl(tr("MAX_RATE_UP"), tr("Sets the maximum increase in steering torque per Panda safety check. It affects how quickly steering torque can build. Use the limits for the vehicle and firmware."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -2684,7 +2687,7 @@ void MaxRateUp::refresh() {
   label.setText(QString::fromStdString(params.get("MaxRateUp")));
 }
 
-MaxRateDown::MaxRateDown() : AbstractControl(tr("MAX_RATE_DOWN"), tr("Modify the Panda MAX_RATE_DOWN value. Press the Run button below to apply."), "../assets/offroad/icon_shell.png") {
+MaxRateDown::MaxRateDown() : AbstractControl(tr("MAX_RATE_DOWN"), tr("Sets the maximum reduction in steering torque per Panda safety check. It affects how quickly steering torque can fall. Use the limits for the vehicle and firmware."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -3318,7 +3321,8 @@ void TireStiffnessFactor::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-SteerMax::SteerMax() : AbstractControl("", "", "") {
+SteerMax::SteerMax() : AbstractControl("", tr("SMBase is the base steering torque limit. SMMax is the upper limit for variable steering output when enabled. The vehicle and Panda safety limits still apply."), "") {
+  setTitle(tr("Steering Output Limits"), false);
 
   labell1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   labell1.setText(tr("SMBase: "));
@@ -3448,7 +3452,8 @@ void SteerMax::refreshr() {
   labelr.setText(QString::fromStdString(params.get("SteerMaxAdj")));
 }
 
-SteerDeltaUp::SteerDeltaUp() : AbstractControl("", "", "") {
+SteerDeltaUp::SteerDeltaUp() : AbstractControl("", tr("DtUpBase sets how fast the steering output may increase per command. DtUpMax is the upper value used by variable steering rate. Higher settings allow quicker changes."), "") {
+  setTitle(tr("Steering Increase Rate"), false);
 
   labell1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   labell1.setText(tr("DtUpBase: "));
@@ -3578,7 +3583,8 @@ void SteerDeltaUp::refreshr() {
   labelr.setText(QString::fromStdString(params.get("SteerDeltaUpAdj")));
 }
 
-SteerDeltaDown::SteerDeltaDown() : AbstractControl("", "", "") {
+SteerDeltaDown::SteerDeltaDown() : AbstractControl("", tr("DtDnBase sets how fast steering output may drop per command. DtDnMax is the upper value used by variable steering rate. Higher settings release torque more quickly."), "") {
+  setTitle(tr("Steering Release Rate"), false);
 
   labell1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   labell1.setText(tr("DtDnBase: "));
@@ -4921,7 +4927,7 @@ void TorqueAngDeadZone::refresh() {
   label.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-CruiseGapTR::CruiseGapTR() : AbstractControl(tr("CruiseGap"), tr("Adjust the inter-vehicle distance (TR) according to the cruise gap. TR refers to the time in seconds of collision with the car in front, and the larger it becomes, the farther it is from the car in front."), "") {
+CruiseGapTR::CruiseGapTR() : AbstractControl(tr("CruiseGap"), tr("Sets the desired following time in seconds for each cruise gap. A longer following time keeps more distance at the same speed. These values are used when Custom TR is enabled."), "") {
   QString dtr = QString::fromStdString(params.get("DynamicTRGap"));
   if (dtr == "0") {
     btn1.setStyleSheet(R"(
@@ -5209,7 +5215,8 @@ void DynamicTRGap::refresh() {
   }
 }
 
-LCTimingFactor::LCTimingFactor() : AbstractControl("", "", "") {
+LCTimingFactor::LCTimingFactor() : AbstractControl("", tr("Edit the lane change timing factors for 30, 60, 80 and 110 km/h. The planner interpolates between the values. A higher factor advances the lane change sequence more quickly."), "") {
+  setTitle(tr("Lane Change Timing Values"), false);
 
   btn1.setStyleSheet(R"(
     padding: -10;
@@ -5620,10 +5627,11 @@ void LiveSRPercent::refresh() {
 
 
 
-OCurvSpeedUD::OCurvSpeedUD() : AbstractControl(tr("OSMCurvDecel([TSL] [TargetSpeed])"), tr("Adjust the curve deceleration speed according to turn speed limit of OSM. (interpolation value)"), "../assets/offroad/icon_shell.png") {
+OCurvSpeedUD::OCurvSpeedUD() : AbstractControl(tr("OSMCurvDecel([TSL] [TargetSpeed])"), tr("Sets the cruise target to use at each curve speed reported by OSM. Use the paired input fields below to enter the reference and target lists."), "../assets/offroad/icon_shell.png") {
 }
 
-OCurvSpeed::OCurvSpeed() : AbstractControl("", "", "") {
+OCurvSpeed::OCurvSpeed() : AbstractControl("", tr("Enter matching lists of map curve speeds and desired cruise targets. Put the map values in ascending order. OPKR interpolates between the matching target speeds when OSM curve deceleration is enabled."), "") {
+  setTitle(tr("OSM Curve Speed Table"), false);
   btn.setStyleSheet(R"(
     padding: -10;
     border-radius: 35px;
@@ -6003,7 +6011,7 @@ void OPKRServerAPI::refresh() {
   }
 }
 
-OPKRMapboxStyle::OPKRMapboxStyle() : AbstractControl(tr("Mapbox Style"), tr("Set the Mapbox sytle to Comma/OPKR/User's"), "../assets/offroad/icon_shell.png") {
+OPKRMapboxStyle::OPKRMapboxStyle() : AbstractControl(tr("Mapbox Style"), tr("Selects the visual style for the built-in Mapbox map. Choose the comma style, the OPKR style, or the style configured in the custom Mapbox setting."), "../assets/offroad/icon_shell.png") {
   btn1.setStyleSheet(R"(
     padding: 0;
     border-radius: 50px;
@@ -6393,7 +6401,7 @@ void CurvDecelSelect::refresh() {
   }
 }
 
-AutoRESDelay::AutoRESDelay() : AbstractControl(tr("AutoRES Delay(sec)"), tr("Give delay time to trigger for AutoRES while driving."), "../assets/offroad/icon_shell.png") {
+AutoRESDelay::AutoRESDelay() : AbstractControl(tr("AutoRES Delay(sec)"), tr("Sets the wait in seconds before AutoRES resumes cruise during driving. The timer applies after the normal resume conditions are met and AutoRES is enabled."), "../assets/offroad/icon_shell.png") {
 
   label.setAlignment(Qt::AlignVCenter|Qt::AlignRight);
   label.setStyleSheet("color: #e0e879");
@@ -6457,10 +6465,11 @@ void AutoRESDelay::refresh() {
   btnplus.setText("+");
 }
 
-OSMCustomSpeedLimitUD::OSMCustomSpeedLimitUD() : AbstractControl(tr("CustomSpeedLimit([SL] [TargetSpeed])"), tr("Set the offset speed according to speed limit of OSM or Waze. (interpolation value)"), "../assets/offroad/icon_shell.png") {
+OSMCustomSpeedLimitUD::OSMCustomSpeedLimitUD() : AbstractControl(tr("CustomSpeedLimit([SL] [TargetSpeed])"), tr("Defines a custom target speed for each reported limit. Select the custom offset mode to apply the table. The controller interpolates targets for limits between entries."), "../assets/offroad/icon_shell.png") {
 }
 
-OSMCustomSpeedLimit::OSMCustomSpeedLimit() : AbstractControl("", "", "") {
+OSMCustomSpeedLimit::OSMCustomSpeedLimit() : AbstractControl("", tr("Enter equal-length lists of reported speed limits and their desired targets. Sort the speed limits in ascending order. The values apply when the custom speed limit offset mode is selected."), "") {
+  setTitle(tr("Custom Speed Limit Table"), false);
   btn.setStyleSheet(R"(
     padding: -10;
     border-radius: 35px;
@@ -6625,10 +6634,11 @@ void DesiredCurvatureLimit::refresh() {
   label.setText("＊ " + QString::fromStdString(valuefs.toStdString()));
 }
 
-DynamicTRUD::DynamicTRUD() : AbstractControl(tr("DynamicTR: [Speed] [TRs]"), tr("Set TR of each speeds. (Mid range is interpolation values)"), "../assets/offroad/icon_shell.png") {
+DynamicTRUD::DynamicTRUD() : AbstractControl(tr("DynamicTR: [Speed] [TRs]"), tr("Defines the following time in seconds at selected vehicle speeds. The planner interpolates between the configured times for the cruise gap set to Dynamic TR."), "../assets/offroad/icon_shell.png") {
 }
 
-DynamicTRBySpeed::DynamicTRBySpeed() : AbstractControl("", "", "") {
+DynamicTRBySpeed::DynamicTRBySpeed() : AbstractControl("", tr("Enter ascending vehicle speeds and the same number of following times in seconds. Larger times increase the following distance. The table applies to the cruise gap selected in Dynamic TR."), "") {
+  setTitle(tr("Following Time by Speed"), false);
   btn.setStyleSheet(R"(
     padding: -10;
     border-radius: 35px;
@@ -6761,7 +6771,8 @@ void LaneWidth::refresh() {
 SpeedLaneWidthUD::SpeedLaneWidthUD() : AbstractControl(tr("Speed LaneWidth: [Spd(m/s)] [LaneWidth]"), tr("Set LaneWidths by speed. Speed is m/s values not kph or mph. (Mid range is interpolation values)"), "../assets/offroad/icon_shell.png") {
 }
 
-SpeedLaneWidth::SpeedLaneWidth() : AbstractControl("", "", "") {
+SpeedLaneWidth::SpeedLaneWidth() : AbstractControl("", tr("Enter matching lists of ascending vehicle speeds in m/s and lane widths in meters. At speeds between entries, OPKR interpolates between the widths."), "") {
+  setTitle(tr("Lane Width by Speed"), false);
   btn.setStyleSheet(R"(
     padding: -10;
     border-radius: 35px;
@@ -6912,7 +6923,8 @@ void OPKRTopTextView::refresh() {
   }
 }
 
-OPKREdgeOffset::OPKREdgeOffset() : AbstractControl("", tr("+ value to move car to left, - value to move car to right on each lane."), "") {
+OPKREdgeOffset::OPKREdgeOffset() : AbstractControl("", tr("Set independent offsets near the left and right road edges. Positive values move the planned path left and negative values move it right. Enable the road edge option to apply these values."), "") {
+  setTitle(tr("Road Edge Offsets"), false);
 
   labell1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   labell1.setText(tr("LeftEdge: "));
@@ -7039,7 +7051,8 @@ void OPKREdgeOffset::refreshr() {
   labelr.setText(QString::fromStdString(valuefs.toStdString()));
 }
 
-ToAvoidLKASFault::ToAvoidLKASFault() : AbstractControl("", "", "") {
+ToAvoidLKASFault::ToAvoidLKASFault() : AbstractControl("", tr("MaxAngle sets the steering angle threshold. MaxFrame sets how many consecutive steering frames are allowed past that threshold before the controller briefly releases the LKAS request."), "") {
+  setTitle(tr("LKAS Fault Prevention Thresholds"), false);
 
   labell1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   labell1.setText(tr("MaxAngle: "));
@@ -7159,7 +7172,8 @@ void ToAvoidLKASFault::refreshr() {
   labelr.setText(QString::fromStdString(params.get("AvoidLKASFaultMaxFrame")));
 }
 
-RoutineDriveOption::RoutineDriveOption() : AbstractControl("", "", "") {
+RoutineDriveOption::RoutineDriveOption() : AbstractControl("", tr("CO applies saved camera offsets and SL uses saved speed limits for recognized roads. Enable routine driving and supply matching road data before using these options."), "") {
+  setTitle(tr("Saved Route Options"), false);
 
   btn0.setFixedSize(125, 100);
   btn1.setFixedSize(125, 100);
@@ -7296,7 +7310,7 @@ void RPMAnimatedMaxValue::refresh() {
   label.setText(QString::fromStdString(params.get("AnimatedRPMMax")));
 }
 
-UserSpecificFeature::UserSpecificFeature() : AbstractControl(tr("FeatureNumber"), tr("User Specific Feature"), "") {
+UserSpecificFeature::UserSpecificFeature() : AbstractControl(tr("FeatureNumber"), tr("Selects a vehicle-specific feature number. Zero uses standard behavior. Code 11 changes the gear condition used for steering on supported Hyundai and Kia configurations. Use a code only when specified for your vehicle."), "") {
   btn.setStyleSheet(R"(
     padding: -10;
     border-radius: 35px;
@@ -7407,7 +7421,8 @@ void MultipleLatSelect::refresh() {
   label.setText( strMethod );
 }
 
-MultipleLateralSpeed::MultipleLateralSpeed() : AbstractControl("", "", "") {
+MultipleLateralSpeed::MultipleLateralSpeed() : AbstractControl("", tr("Assign steering controllers to speed ranges and set the transition speeds between them. The table is used when multiple lateral control is configured to switch by speed."), "") {
+  setTitle(tr("Controller Selection by Speed"), false);
   label1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   label1.setText(tr("SPD: "));
   hlayout->addWidget(&label1);
@@ -7649,7 +7664,8 @@ void MultipleLateralSpeed::refreshr() {
   labelr.setText(list[1]);
 }
 
-MultipleLateralAngle::MultipleLateralAngle() : AbstractControl("", "", "") {
+MultipleLateralAngle::MultipleLateralAngle() : AbstractControl("", tr("Assign steering controllers to angle ranges and set the transition angles. The table is used when multiple lateral control is configured to switch by steering angle."), "") {
+  setTitle(tr("Controller Selection by Steering Angle"), false);
   label1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   label1.setText(tr("ANG: "));
   hlayout->addWidget(&label1);
@@ -8124,7 +8140,8 @@ void DoNotDisturbMode::refresh() {
   }
 }
 
-CruiseGapBySpd::CruiseGapBySpd() : AbstractControl("", "", "") {
+CruiseGapBySpd::CruiseGapBySpd() : AbstractControl("", tr("The three speed thresholds divide driving into four ranges. Select a cruise gap for each range. Enable Cruise Gap Change by Speed to use the table."), "") {
+  setTitle(tr("Cruise Gap by Speed"), false);
   label1.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
   label1.setStyleSheet("color: #e0e879");
   label2.setAlignment(Qt::AlignVCenter|Qt::AlignLeft);
@@ -8494,7 +8511,8 @@ VCurvSpeedUD::VCurvSpeedUD() : AbstractControl(tr("VisionCurvDecel([CV] [TargetS
 }
 
 
-VCurvSpeed::VCurvSpeed() : AbstractControl("", "", "") {
+VCurvSpeed::VCurvSpeed() : AbstractControl("", tr("Enter ascending model speeds and the same number of cruise target speeds. Lower model speeds indicate tighter curves. Intermediate targets are interpolated when vision curve deceleration is enabled."), "") {
+  setTitle(tr("Vision Curve Speed Table"), false);
   btn.setStyleSheet(R"(
     padding: -10;
     border-radius: 35px;

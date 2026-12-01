@@ -399,6 +399,10 @@
         <source>Enable SSH</source>
         <translation>SSH 활성화</translation>
     </message>
+    <message>
+        <source>Allows remote terminal access to the device over a reachable network. A client needs the SSH key authorized on this device. The key management settings control which keys are accepted.</source>
+        <translation>같은 네트워크 등에서 기기에 SSH 터미널로 접속할 수 있게 합니다. 접속하는 컴퓨터에는 이 기기에 등록된 키가 필요합니다. 허용 키는 SSH 키 관리에서 설정합니다.</translation>
+    </message>
 </context>
 <context>
     <name>DriverViewScene</name>
@@ -615,6 +619,10 @@
         <location filename="../qt/offroad/settings.cc" line="287"/>
         <source>Disengage to Power Off</source>
         <translation>전원을 종료하려면 해제하세요</translation>
+    </message>
+    <message>
+        <source>Changes the language of the C2 menus, settings and translated alerts. The interface reloads after you select a language.</source>
+        <translation>C2 메뉴와 설정 설명, 번역이 제공되는 알림의 표시 언어를 바꿉니다. 언어를 선택하면 화면을 다시 불러옵니다.</translation>
     </message>
 </context>
 <context>
@@ -851,8 +859,8 @@
     </message>
     <message>
         <location filename="../qt/offroad/settings.cc" line="61"/>
-        <source>Display speed in km/h instead of mph.</source>
-        <translation>mph 대신 km/h로 속도를 표시합니다.</translation>
+        <source>Displays speed in kilometers per hour when enabled and miles per hour when disabled. Some speed tables have separate values for the two unit systems.</source>
+        <translation>켜면 속도를 km/h로 표시하고 끄면 mph로 표시합니다. 커브 감속처럼 단위별로 입력값이 따로 저장되는 설정은 선택한 단위에 해당하는 값을 사용합니다.</translation>
     </message>
     <message>
         <location filename="../qt/offroad/settings.cc" line="66"/>
@@ -891,8 +899,8 @@
     </message>
     <message>
         <location filename="../qt/offroad/settings.cc" line="88"/>
-        <source>Use the driver monitoring function.</source>
-        <translation>드라이버 모니터링을 활성화 합니다. 실시간으로 운전자를 감시합니다.</translation>
+        <source>Uses the driver camera and driver monitoring model to detect distraction. The monitoring system can warn if it cannot see the driver clearly or detects a loss of attention.</source>
+        <translation>운전자 카메라 영상으로 전방 주시 여부를 확인합니다. 운전자의 얼굴을 잘 볼 수 없거나 주의가 분산된 것으로 판단하면 경고를 표시할 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qt/offroad/settings.cc" line="93"/>
@@ -944,8 +952,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/steerWidget.cc" line="115"/>
-        <source>Improve the edge between the driver and the openpilot.</source>
-        <translation>Improve the edge between the driver and the openpilot.</translation>
+        <source>Sets the steering wheel angle at which the smooth steering method begins to reduce assistance. The reduction rates are set in the related fields below.</source>
+        <translation>부드러운 조향 방식에서 보조 토크 감소를 시작하는 핸들 각도를 정합니다. 얼마나 빨리 감소시킬지는 아래의 관련 감소율 항목에서 따로 정합니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/steerWidget.cc" line="124"/>
@@ -954,8 +962,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/steerWidget.cc" line="125"/>
-        <source>Controls smooth torque by the driver  From OpkrMaxSteeringAngle. def:0.002(5sec)</source>
-        <translation>Controls smooth torque by the driver  From OpkrMaxSteeringAngle. def:0.002(5sec)</translation>
+        <source>Sets the torque reduction step when the driver is steering and the wheel angle exceeds the configured angle threshold. A larger step reduces assistance faster.</source>
+        <translation>운전자가 직접 핸들을 조작하면서 기준 각도도 초과했을 때 조향 보조를 줄이는 단계값입니다. 값을 높이면 보조 토크가 더 빠르게 줄어듭니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/steerWidget.cc" line="135"/>
@@ -964,8 +972,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/steerWidget.cc" line="136"/>
-        <source>Controls torque by steering angle From OpkrMaxSteeringAngle. def:0.001(10sec)</source>
-        <translation>Controls torque by steering angle From OpkrMaxSteeringAngle. def:0.001(10sec)</translation>
+        <source>Sets the torque reduction step above the configured steering angle threshold when driver steering is not detected.</source>
+        <translation>운전자 조작이 감지되지 않은 상태에서 핸들 각도만 기준을 넘었을 때 적용할 조향 보조 감소 단계값입니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/steerWidget.cc" line="145"/>
@@ -974,8 +982,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/steerWidget.cc" line="146"/>
-        <source>Controls torque limitation due to normal driver handle intervention. def:0.001(10sec)</source>
-        <translation>Controls torque limitation due to normal driver handle intervention. def:0.001(10sec)</translation>
+        <source>Sets the torque reduction step when driver steering is detected below the configured steering angle threshold.</source>
+        <translation>핸들 각도가 기준보다 작을 때도 운전자가 직접 조작하면 보조 토크를 줄입니다. 이때 사용할 감소 단계값입니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/steerWidget.cc" line="227"/>
@@ -987,6 +995,10 @@
         <source>Set the maximum steering angle of the handle where the openpilot is possible. Please note that some vehicles may experience errors if the angle is set above 90 degrees.</source>
         <translation>오픈파일럿이 가능한 핸들의 최대 조향 각도를 설정합니다. 각도를 90도 이상으로 설정하면 일부 차량에 오류가 발생할 수 있습니다.</translation>
     </message>
+    <message>
+        <source>Selects how steering assistance is reduced when the driver intervenes or reaches the configured wheel angle. Each method shows its relevant torque reduction or angle settings below.</source>
+        <translation>운전자가 핸들을 조작하거나 설정한 핸들 각도에 도달했을 때 조향 보조를 줄이는 방식을 고릅니다. 선택한 방식에 따라 관련 토크 감소율 또는 각도 설정이 아래에 표시됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>CLateralControlGroup</name>
@@ -994,6 +1006,26 @@
         <location filename="../qt/widgets/opkr.cc" line="24"/>
         <source>Lateral Control(Reboot)</source>
         <translation>조향제어 방법(Reboot)</translation>
+    </message>
+    <message>
+        <source>Selects the steering algorithm. PID, INDI, LQR and TORQUE each have their own tuning values. MULTI selects among them by speed or steering angle. Restart C2 to apply a method change.</source>
+        <translation>조향 제어 방식을 선택합니다. PID·INDI·LQR·TORQUE에는 각각 별도의 조정값이 있습니다. MULTI는 차량 속도 또는 핸들 각도에 따라 제어 방식을 전환합니다. 방식을 변경하면 C2를 다시 시작해야 적용됩니다.</translation>
+    </message>
+    <message>
+        <source>Controls steering torque from the requested lateral acceleration. The fields below tune the response, feedforward and friction compensation.</source>
+        <translation>목표 횡가속도를 기준으로 조향 토크를 제어합니다. 아래 항목에서 응답, 사전 토크 명령, 마찰 보정을 설정합니다.</translation>
+    </message>
+    <message>
+        <source>Uses a vehicle model and feedback to calculate steering. The fields below adjust the model gain, accumulated error correction and output scale.</source>
+        <translation>차량 모델과 피드백을 바탕으로 조향을 계산합니다. 아래 항목에서 모델 이득, 누적 오차 보정, 출력 배율을 설정합니다.</translation>
+    </message>
+    <message>
+        <source>Uses measured steering response to correct the steering command. The fields below tune the angle and steering-rate feedback loops and the actuator model.</source>
+        <translation>실제 조향 응답을 바탕으로 명령을 보정합니다. 아래 항목에서 각도와 조향 속도에 대한 피드백 강도, 조향 장치 모델을 조절합니다.</translation>
+    </message>
+    <message>
+        <source>Uses current steering angle error, accumulated error and the rate of change to correct steering. The fields below tune these effects and the feedforward contribution.</source>
+        <translation>현재 조향각 오차, 누적 오차, 오차의 변화 속도로 조향을 보정합니다. 아래 항목에서 각 보정의 강도와 사전 조향량을 설정합니다.</translation>
     </message>
 </context>
 <context>
@@ -1371,6 +1403,14 @@
         <source>SET</source>
         <translation>설정</translation>
     </message>
+    <message>
+        <source>Vehicle Selection</source>
+        <translation>차량 선택</translation>
+    </message>
+    <message>
+        <source>Select the exact vehicle model to use for identification and matching vehicle settings. Clear a manual selection to use automatic identification.</source>
+        <translation>차량을 직접 지정하면 선택한 모델의 차량 설정을 사용합니다. 모델과 연식을 확인하고 선택하세요. 수동 선택을 해제하면 자동 차량 인식으로 돌아갑니다.</translation>
+    </message>
 </context>
 <context>
     <name>BranchSelectCombo</name>
@@ -1419,6 +1459,14 @@
         <source>Could not check out the selected branch.</source>
         <translation>선택한 브랜치의 코드를 준비하지 못했습니다.</translation>
     </message>
+    <message>
+        <source>Software Branch</source>
+        <translation>소프트웨어 브랜치</translation>
+    </message>
+    <message>
+        <source>Choose the repository branch to install on the C2. The list is filtered to compatible code. The switch fetches the selected branch and restarts the device after applying it.</source>
+        <translation>C2에 설치할 원격 저장소 브랜치를 선택합니다. 목록에는 C2용 코드가 있는 브랜치가 표시됩니다. 적용하면 선택한 원격 브랜치를 받아 설치하고 기기를 다시 시작합니다.</translation>
+    </message>
 </context>
 <context>
     <name>TimeZoneSelectCombo</name>
@@ -1447,6 +1495,14 @@
         <location filename="../qt/widgets/opkr.cc" line="869"/>
         <source>SET</source>
         <translation>설정</translation>
+    </message>
+    <message>
+        <source>Time Zone</source>
+        <translation>표준시간대</translation>
+    </message>
+    <message>
+        <source>Select the time zone used for the C2 clock and local time display. Asia/Seoul matches Korean Standard Time.</source>
+        <translation>C2의 시계와 화면에 표시할 현지 시각을 정합니다. 한국에서 사용하면 Asia/Seoul을 선택하세요.</translation>
     </message>
 </context>
 <context>
@@ -2071,8 +2127,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2620"/>
-        <source>Modify the Panda MAX_STEEER value. Press the Run button below to apply.</source>
-        <translation>판다 MAX_STEER 값을 수정합니다. 아래 실행 버튼을 눌러 적용하십시오.</translation>
+        <source>Sets the steering torque ceiling in the applicable Panda configuration. This is a hardware safety parameter. Use the approved limits for the vehicle and Panda firmware.</source>
+        <translation>해당 판다 구성에서 조향 토크에 적용하는 상한입니다. 하드웨어 안전에 영향을 주므로 차량과 판다 펌웨어에 맞는 제한값을 사용해야 합니다.</translation>
     </message>
 </context>
 <context>
@@ -2097,8 +2153,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2738"/>
-        <source>Modify the Panda MAX_RATE_UP value. Press the Run button below to apply.</source>
-        <translation>판다 MAX_RATE_UP 값을 수정합니다. 아래 실행 버튼을 눌러 적용하십시오.</translation>
+        <source>Sets the maximum increase in steering torque per Panda safety check. It affects how quickly steering torque can build. Use the limits for the vehicle and firmware.</source>
+        <translation>판다의 안전 검사에서 조향 토크가 한 번에 증가할 수 있는 최대량입니다. 토크가 얼마나 빨리 커질 수 있는지에 영향을 주며 차량과 판다 펌웨어의 제한값에 맞아야 합니다.</translation>
     </message>
 </context>
 <context>
@@ -2110,8 +2166,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="2797"/>
-        <source>Modify the Panda MAX_RATE_DOWN value. Press the Run button below to apply.</source>
-        <translation>판다 MAX_RATE_DOWN 값을 수정합니다. 아래 실행 버튼을 눌러 적용하십시오.</translation>
+        <source>Sets the maximum reduction in steering torque per Panda safety check. It affects how quickly steering torque can fall. Use the limits for the vehicle and firmware.</source>
+        <translation>판다의 안전 검사에서 조향 토크가 한 번에 감소할 수 있는 최대량입니다. 토크가 얼마나 빨리 줄어들 수 있는지에 영향을 주며 차량과 판다 펌웨어의 제한값에 맞아야 합니다.</translation>
     </message>
 </context>
 <context>
@@ -2227,6 +2283,14 @@
         <source>The value cannot be less than SteerMaxBase</source>
         <translation>값은 SteerMaxBase보다 작을 수 없습니다</translation>
     </message>
+    <message>
+        <source>Steering Output Limits</source>
+        <translation>조향 출력 한계</translation>
+    </message>
+    <message>
+        <source>SMBase is the base steering torque limit. SMMax is the upper limit for variable steering output when enabled. The vehicle and Panda safety limits still apply.</source>
+        <translation>SMBase는 기본 조향 토크 제한입니다. 가변 조향 출력이 켜져 있으면 SMMax가 조절 가능한 상한입니다. 차량과 판다에서 적용하는 안전 제한도 적용됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>SteerDeltaUp</name>
@@ -2250,6 +2314,14 @@
         <source>The value cannot be less than DeltaUp default value</source>
         <translation>값은 DeltaUp 기본값보다 작을 수 없습니다</translation>
     </message>
+    <message>
+        <source>Steering Increase Rate</source>
+        <translation>조향 출력 증가율</translation>
+    </message>
+    <message>
+        <source>DtUpBase sets how fast the steering output may increase per command. DtUpMax is the upper value used by variable steering rate. Higher settings allow quicker changes.</source>
+        <translation>DtUpBase는 한 번의 조향 명령에서 토크를 올릴 수 있는 기본 변화량입니다. 가변 변화율을 쓰면 DtUpMax가 상한입니다. 값이 클수록 조향 출력이 빨리 커질 수 있습니다.</translation>
+    </message>
 </context>
 <context>
     <name>SteerDeltaDown</name>
@@ -2272,6 +2344,14 @@
         <location filename="../qt/widgets/opkr.cc" line="3789"/>
         <source>The value cannot be less than DeltaDown default value</source>
         <translation>값은 DeltaDown 기본값보다 작을 수 없습니다</translation>
+    </message>
+    <message>
+        <source>Steering Release Rate</source>
+        <translation>조향 출력 감소율</translation>
+    </message>
+    <message>
+        <source>DtDnBase sets how fast steering output may drop per command. DtDnMax is the upper value used by variable steering rate. Higher settings release torque more quickly.</source>
+        <translation>DtDnBase는 한 번의 조향 명령에서 토크를 줄일 수 있는 기본 변화량입니다. 가변 변화율을 쓰면 DtDnMax가 상한입니다. 값이 클수록 조향 출력이 빨리 줄어들 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -2530,8 +2610,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5034"/>
-        <source>Adjust the inter-vehicle distance (TR) according to the cruise gap. TR refers to the time in seconds of collision with the car in front, and the larger it becomes, the farther it is from the car in front.</source>
-        <translation>크루즈 차간거리 단계별 시간 간격을 초 단위로 조정합니다. 같은 속도에서는 값이 클수록 앞차와 유지하려는 거리가 길어집니다.</translation>
+        <source>Sets the desired following time in seconds for each cruise gap. A longer following time keeps more distance at the same speed. These values are used when Custom TR is enabled.</source>
+        <translation>크루즈 차간거리 단계마다 유지할 목표 시간 간격을 초 단위로 정합니다. 같은 속도에서 시간이 길수록 앞차와 거리를 더 띄웁니다. 사용자 지정 TR을 켜면 적용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -2622,6 +2702,14 @@
         <source>EDIT</source>
         <translation>변경</translation>
     </message>
+    <message>
+        <source>Vision Curve Speed Table</source>
+        <translation>비전 커브 목표속도 표</translation>
+    </message>
+    <message>
+        <source>Enter ascending model speeds and the same number of cruise target speeds. Lower model speeds indicate tighter curves. Intermediate targets are interpolated when vision curve deceleration is enabled.</source>
+        <translation>카메라 모델이 곡률로 환산한 속도를 낮은 순서대로 입력하고, 같은 개수의 크루즈 목표 속도를 입력합니다. 모델 속도가 낮을수록 급한 커브입니다. 비전 커브 감속에서 중간값은 보간합니다.</translation>
+    </message>
 </context>
 <context>
     <name>OCurvSpeedUD</name>
@@ -2632,8 +2720,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="5733"/>
-        <source>Adjust the curve deceleration speed according to turn speed limit of OSM. (interpolation value)</source>
-        <translation>OSM의 커브 속도 제한에 따라 커브 감속 속도를 조절합니다.(보간값)</translation>
+        <source>Sets the cruise target to use at each curve speed reported by OSM. Use the paired input fields below to enter the reference and target lists.</source>
+        <translation>OSM 지도가 제공하는 커브 기준 속도별로 크루즈 목표 속도를 지정합니다. 아래 두 입력란에 기준 속도 목록과 그에 해당하는 목표 속도 목록을 각각 입력합니다.</translation>
     </message>
 </context>
 <context>
@@ -2662,6 +2750,14 @@
         <location filename="../qt/widgets/opkr.cc" line="5800"/>
         <source>EDIT</source>
         <translation>변경</translation>
+    </message>
+    <message>
+        <source>OSM Curve Speed Table</source>
+        <translation>OSM 커브 목표속도 표</translation>
+    </message>
+    <message>
+        <source>Enter matching lists of map curve speeds and desired cruise targets. Put the map values in ascending order. OPKR interpolates between the matching target speeds when OSM curve deceleration is enabled.</source>
+        <translation>OSM 커브 기준 속도와 해당 구간의 목표 속도를 같은 개수로 입력합니다. 기준 속도는 낮은 순서대로 정렬하세요. OSM 커브 감속을 켜면 중간값은 인접한 목표 속도로 계산합니다.</translation>
     </message>
 </context>
 <context>
@@ -2835,8 +2931,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6120"/>
-        <source>Set the Mapbox sytle to Comma/OPKR/User&apos;s</source>
-        <translation>Mapbox 시스템을 Comma/OPKR/사용자로 설정</translation>
+        <source>Selects the visual style for the built-in Mapbox map. Choose the comma style, the OPKR style, or the style configured in the custom Mapbox setting.</source>
+        <translation>내장 Mapbox 지도의 색상과 지도 요소를 결정하는 스타일을 선택합니다. comma 기본 스타일, OPKR 스타일, 별도로 지정한 사용자 스타일 중 고를 수 있습니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6151"/>
@@ -2965,8 +3061,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6510"/>
-        <source>Give delay time to trigger for AutoRES while driving.</source>
-        <translation>주행 중 자동RES를 실행할 때 지연 시간을 줍니다.</translation>
+        <source>Sets the wait in seconds before AutoRES resumes cruise during driving. The timer applies after the normal resume conditions are met and AutoRES is enabled.</source>
+        <translation>주행 중 자동 RES로 크루즈를 다시 활성화하기 전에 기다릴 시간을 초 단위로 정합니다. 자동 RES가 켜져 있고 설정한 재개 조건도 충족해야 적용됩니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6566"/>
@@ -2983,8 +3079,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6574"/>
-        <source>Set the offset speed according to speed limit of OSM or Waze. (interpolation value)</source>
-        <translation>OSM 혹은 Waze의 제한속도에 따른 오프셋 속도를 설정합니다.(중간값은 보간값)</translation>
+        <source>Defines a custom target speed for each reported limit. Select the custom offset mode to apply the table. The controller interpolates targets for limits between entries.</source>
+        <translation>지도에서 받은 제한속도에 따라 실제로 적용할 목표 속도를 정합니다. 보정 방식에서 사용자 설정을 선택해야 적용되며, 항목 사이의 제한속도에는 보간한 목표 속도를 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3014,6 +3110,14 @@
         <source>EDIT</source>
         <translation>변경</translation>
     </message>
+    <message>
+        <source>Custom Speed Limit Table</source>
+        <translation>제한속도별 목표속도 표</translation>
+    </message>
+    <message>
+        <source>Enter equal-length lists of reported speed limits and their desired targets. Sort the speed limits in ascending order. The values apply when the custom speed limit offset mode is selected.</source>
+        <translation>지도에서 받은 제한속도와 그때 적용할 목표 속도를 같은 개수로 입력합니다. 제한속도 목록은 낮은 순서대로 정렬하세요. 속도 보정 방식에서 사용자 설정을 선택했을 때 사용합니다.</translation>
+    </message>
 </context>
 <context>
     <name>DesiredCurvatureLimit</name>
@@ -3037,8 +3141,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="6742"/>
-        <source>Set TR of each speeds. (Mid range is interpolation values)</source>
-        <translation>각 속도의 TR을 설정합니다. (중간 범위는 보간값입니다.)</translation>
+        <source>Defines the following time in seconds at selected vehicle speeds. The planner interpolates between the configured times for the cruise gap set to Dynamic TR.</source>
+        <translation>설정한 차간거리 단계에서 속도별 차간 시간(초)을 정합니다. 입력값 사이의 속도에서는 인접한 두 시간을 보간해 앞차와 유지할 거리를 계산합니다.</translation>
     </message>
 </context>
 <context>
@@ -3067,6 +3171,14 @@
         <location filename="../qt/widgets/opkr.cc" line="6809"/>
         <source>EDIT</source>
         <translation>변경</translation>
+    </message>
+    <message>
+        <source>Following Time by Speed</source>
+        <translation>속도별 차간 시간</translation>
+    </message>
+    <message>
+        <source>Enter ascending vehicle speeds and the same number of following times in seconds. Larger times increase the following distance. The table applies to the cruise gap selected in Dynamic TR.</source>
+        <translation>차량 속도를 낮은 순서대로 입력하고 같은 개수의 차간 시간(초)을 입력합니다. 시간이 길수록 앞차와 거리를 더 띄웁니다. 동적 TR에서 지정한 차간거리 단계에 적용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3121,6 +3233,14 @@
         <location filename="../qt/widgets/opkr.cc" line="6942"/>
         <source>EDIT</source>
         <translation>변경</translation>
+    </message>
+    <message>
+        <source>Lane Width by Speed</source>
+        <translation>속도별 차선 폭</translation>
+    </message>
+    <message>
+        <source>Enter matching lists of ascending vehicle speeds in m/s and lane widths in meters. At speeds between entries, OPKR interpolates between the widths.</source>
+        <translation>차량 속도를 m/s 단위로 낮은 순서대로 입력하고, 같은 개수의 기준 차선 폭을 m 단위로 입력합니다. 입력값 사이의 속도에서는 두 폭을 보간해 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3180,8 +3300,8 @@
     <name>OPKREdgeOffset</name>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7029"/>
-        <source>+ value to move car to left, - value to move car to right on each lane.</source>
-        <translation>+값은차를 왼쪽으로 이동, -값은 오른쪽으로 이동.</translation>
+        <source>Set independent offsets near the left and right road edges. Positive values move the planned path left and negative values move it right. Enable the road edge option to apply these values.</source>
+        <translation>도로의 왼쪽 가장자리와 오른쪽 가장자리에서 사용할 경로 보정량을 따로 정합니다. 양수는 경로를 왼쪽으로, 음수는 오른쪽으로 옮깁니다. 도로 가장자리 옵션이 켜져 있어야 적용됩니다.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7032"/>
@@ -3192,6 +3312,10 @@
         <location filename="../qt/widgets/opkr.cc" line="7059"/>
         <source>RightEdge: </source>
         <translation>우측엣지: </translation>
+    </message>
+    <message>
+        <source>Road Edge Offsets</source>
+        <translation>도로 가장자리 보정</translation>
     </message>
 </context>
 <context>
@@ -3205,6 +3329,14 @@
         <location filename="../qt/widgets/opkr.cc" line="7186"/>
         <source>MaxFrame: </source>
         <translation>MaxFrame: </translation>
+    </message>
+    <message>
+        <source>LKAS Fault Prevention Thresholds</source>
+        <translation>LKAS 오류 방지 기준</translation>
+    </message>
+    <message>
+        <source>MaxAngle sets the steering angle threshold. MaxFrame sets how many consecutive steering frames are allowed past that threshold before the controller briefly releases the LKAS request.</source>
+        <translation>MaxAngle은 핸들 각도 기준입니다. MaxFrame은 기준을 넘긴 각도로 조향 요청을 연속해서 보낼 수 있는 프레임 수입니다. 이 횟수를 넘으면 LKAS 요청을 잠깐 해제합니다.</translation>
     </message>
 </context>
 <context>
@@ -3229,8 +3361,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7413"/>
-        <source>User Specific Feature</source>
-        <translation>사용자 기능 번호</translation>
+        <source>Selects a vehicle-specific feature number. Zero uses standard behavior. Code 11 changes the gear condition used for steering on supported Hyundai and Kia configurations. Use a code only when specified for your vehicle.</source>
+        <translation>특정 차량 설정에서 사용하는 기능 번호입니다. 0은 기본 동작입니다. 11번은 일부 현대·기아 차량에서 조향 허용에 사용하는 기어 조건을 바꿉니다. 차량 설정에서 지정된 번호가 있을 때만 변경하세요.</translation>
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="7435"/>
@@ -3268,6 +3400,14 @@
         <source>SPD: </source>
         <translation>속도: </translation>
     </message>
+    <message>
+        <source>Controller Selection by Speed</source>
+        <translation>속도별 조향 방식</translation>
+    </message>
+    <message>
+        <source>Assign steering controllers to speed ranges and set the transition speeds between them. The table is used when multiple lateral control is configured to switch by speed.</source>
+        <translation>속도 구간마다 사용할 조향 방식과 구간이 바뀌는 속도를 설정합니다. 복수 조향 제어의 전환 기준을 속도로 선택했을 때 사용합니다.</translation>
+    </message>
 </context>
 <context>
     <name>MultipleLateralAngle</name>
@@ -3275,6 +3415,14 @@
         <location filename="../qt/widgets/opkr.cc" line="7768"/>
         <source>ANG: </source>
         <translation>각도: </translation>
+    </message>
+    <message>
+        <source>Controller Selection by Steering Angle</source>
+        <translation>핸들 각도별 조향 방식</translation>
+    </message>
+    <message>
+        <source>Assign steering controllers to angle ranges and set the transition angles. The table is used when multiple lateral control is configured to switch by steering angle.</source>
+        <translation>핸들 각도 구간마다 사용할 조향 방식과 구간이 바뀌는 각도를 설정합니다. 복수 조향 제어의 전환 기준을 핸들 각도로 선택했을 때 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3312,8 +3460,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.cc" line="135"/>
-        <source>Public KEY (0.8.2 or less) is used when accessing SSH.</source>
-        <translation>SSH 접속시 기존 공개키(0.8.2 혹은 그 이하 버전용)가 사용됩니다.</translation>
+        <source>Selects the legacy SSH public key used with older C2 images. The connecting computer needs the matching private key. This applies to SSH access, independently of vehicle or driving settings.</source>
+        <translation>구형 C2 이미지에서 사용하던 SSH 공개키로 접속을 허용합니다. 접속할 컴퓨터에 이 공개키와 짝이 되는 개인키가 있어야 합니다. 차량 설정과 별도로 적용됩니다.</translation>
     </message>
 </context>
 <context>
@@ -3390,8 +3538,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="207"/>
-        <source>It uses the battery charge control function.</source>
-        <translation>배터리 충전 제어 기능을 사용합니다.</translation>
+        <source>Lets C2 stop charging at the maximum threshold and resume at the minimum threshold. Set the two battery percentages separately.</source>
+        <translation>C2 배터리가 설정한 최대값에 도달하면 충전을 멈추고 최소값 아래로 내려가면 다시 충전합니다. 충전을 멈출 상한과 다시 시작할 하한을 각각 설정합니다.</translation>
     </message>
 </context>
 <context>
@@ -3429,8 +3577,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="248"/>
-        <source>Turn on this function if you use WhitePanda.</source>
-        <translation>화이트 판다를 사용할 경우 이 기능을 켜십시오.</translation>
+        <source>Enables compatibility for the original white Panda interface. Use this option when your C2 is connected to that hardware model.</source>
+        <translation>초기형 흰색 판다 인터페이스와의 연결에 필요한 호환 모드입니다. C2에 실제로 흰색 판다를 연결한 경우에 사용하세요.</translation>
     </message>
 </context>
 <context>
@@ -3455,8 +3603,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="272"/>
-        <source>Live SteerRatio is used instead of variable/fixed SteerRatio.</source>
-        <translation>가변/고정 SteerRatio 대신 라이브 SteerRatio가 사용됩니다.</translation>
+        <source>Uses the steering ratio learned from vehicle response while driving. The learning result can be adjusted with LiveSR Adjust.</source>
+        <translation>주행 중 차량 반응으로 학습한 조향비를 적용합니다. 학습된 값을 보정하려면 라이브 조향비 보정 항목에서 비율을 설정합니다.</translation>
     </message>
 </context>
 <context>
@@ -3520,8 +3668,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="337"/>
-        <source>It automatically runs a hotspot when booting.</source>
-        <translation>C2가 부팅할 때 Wi-Fi 핫스팟을 자동으로 켭니다. 다른 기기를 C2의 핫스팟에 연결할 때 사용합니다.</translation>
+        <source>Turns on the Android Wi-Fi hotspot when C2 boots so a phone or computer can join its network. Configure the network name and password in Android tethering settings.</source>
+        <translation>C2가 부팅하면 Android Wi-Fi 핫스팟을 켜 휴대폰이나 PC가 기기 네트워크에 연결할 수 있게 합니다. 네트워크 이름과 비밀번호는 Android 테더링 설정에서 변경합니다.</translation>
     </message>
 </context>
 <context>
@@ -3544,6 +3692,10 @@
         <source>DEBUG UI 1</source>
         <translation>디버그 보기 1</translation>
     </message>
+    <message>
+        <source>Shows two diagnostic text lines at the bottom of the driving screen. Their content follows the active controller and longitudinal debug settings.</source>
+        <translation>주행 화면 하단에 진단 텍스트 두 줄을 표시합니다. 표시 내용은 현재 제어 모드와 가감속 디버그 설정에 따라 달라집니다.</translation>
+    </message>
 </context>
 <context>
     <name>DebugUiTwoToggle</name>
@@ -3552,6 +3704,10 @@
         <source>DEBUG UI 2</source>
         <translation>디버그 보기 2</translation>
     </message>
+    <message>
+        <source>Shows live steering ratio, steering offset, tire stiffness, actuator delay, and lane detection values on the driving screen.</source>
+        <translation>주행 화면에 학습 조향비, 조향각 보정량, 타이어 강성, 조향 응답 지연, 차선 감지 값을 표시합니다.</translation>
+    </message>
 </context>
 <context>
     <name>DebugUiThreeToggle</name>
@@ -3559,6 +3715,10 @@
         <location filename="../qt/widgets/opkr.h" line="395"/>
         <source>DEBUG UI 3</source>
         <translation>디버그 보기 3</translation>
+    </message>
+    <message>
+        <source>Adds a third diagnostic line and arrays used by longitudinal planning, including lead vehicle predictions, cruise targets and stop line estimates.</source>
+        <translation>진단 텍스트 세 번째 줄과 주행 계획의 예측값을 표시합니다. 앞차 예측, 크루즈 목표, 정지선 예상 위치 등을 확인할 때 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3594,6 +3754,10 @@
         <source>Set LDWS Vehicles</source>
         <translation>LDWS 차량 설정</translation>
     </message>
+    <message>
+        <source>Uses the LKAS message configuration intended for compatible Hyundai and Kia vehicles equipped with LDWS. This setting changes the message sent to the vehicle.</source>
+        <translation>차선이탈경보(LDWS)가 장착된 일부 현대·기아 차량에 맞게 차선 유지 보조 메시지 형식을 바꿉니다. 해당 차량용 설정이 확인된 경우에 사용하세요.</translation>
+    </message>
 </context>
 <context>
     <name>FPTwoToggle</name>
@@ -3604,8 +3768,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="448"/>
-        <source>Activate Fingerprint 2.0. Activate the vehicle with ECU recognition.</source>
-        <translation>핑거프린트 2.0을 활성화합니다. ECU 인식으로 차량을 활성화하십시오.</translation>
+        <source>Enables vehicle identification using firmware versions read from the vehicle ECUs. Identification determines which vehicle configuration OPKR loads.</source>
+        <translation>차량 제어기(ECU)에서 읽은 펌웨어 버전으로 차종을 식별하는 방식입니다. 인식 결과에 따라 OPKR이 적용할 차종 설정을 결정합니다.</translation>
     </message>
 </context>
 <context>
@@ -3643,8 +3807,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="484"/>
-        <source>Automatically execute the navigation (waze) when switching to the driving screen after booting.</source>
-        <translation>부팅 후 주행 화면으로 전환하고 차량 정보가 준비되면 선택한 내비게이션을 자동으로 실행합니다. 잠시 뒤 OPKR 화면으로 돌아와 내비를 백그라운드에서 유지합니다. 아이나비는 주행 화면에서, 네이버지도는 드라이빙 카메라 미리보기에서 자동으로 실행됩니다.</translation>
+        <source>Automatically starts the selected on-device navigation app when the driving screen opens and the start conditions are met. Start the phone app separately when using External Navigation.</source>
+        <translation>차량 상태가 준비되고 주행 화면이 열리면 C2에 설치된 내비를 자동 실행합니다. 외부내비 연동을 사용할 때는 휴대폰에서 연동용 내비를 별도로 시작해야 합니다.</translation>
     </message>
 </context>
 <context>
@@ -3656,8 +3820,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="496"/>
-        <source>This is a toggle for batteryless EON. Related settings apply.</source>
-        <translation>이것은 배터리가 없는 장치를 위한 토글입니다. 관련 설정이 적용됩니다.</translation>
+        <source>Selects the batteryless C2 profile for a device whose battery has been physically removed. OPKR uses this profile for checks and display settings that depend on the device battery.</source>
+        <translation>배터리를 물리적으로 제거한 C2에서 사용하는 설정입니다. OPKR이 배터리 유무와 관련된 상태 확인과 화면 표시를 기기 구성에 맞게 처리합니다.</translation>
     </message>
 </context>
 <context>
@@ -3734,8 +3898,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="580"/>
-        <source>Activate E2E Long. It may work unexpectedly. Be careful.</source>
-        <translation>E2E 롱을 활성화합니다. 예기치 않게 작동할 수 있습니다. 조심하세요.</translation>
+        <source>Allows the driving model trajectory to contribute to openpilot longitudinal planning. This affects the planned speed and stopping behavior in addition to lead tracking.</source>
+        <translation>카메라 주행 모델이 예측한 경로를 오픈파일럿 가감속 계획에 반영합니다. 앞차를 추적하는 정보에 더해 목표 속도와 정지 판단에 영향을 줄 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -3747,8 +3911,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="592"/>
-        <source>Openpilot tries to stop at stop sign depends on Model.</source>
-        <translation>오픈파일럿은 모델에 따라 정지 신호에서 정지를 시도할 수 있습니다.</translation>
+        <source>Allows longitudinal planning to react to stopping points predicted by the driving model. It depends on model detection and can miss a sign or stop line.</source>
+        <translation>카메라 주행 모델이 예측한 정지 위치를 가감속 계획에 반영합니다. 모델이 정지 표지나 정지선을 감지하지 못하면 반응하지 않을 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -3760,8 +3924,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="604"/>
-        <source>Use GoogleMap when you search a destination.</source>
-        <translation>Mapbox 목적지 검색에 Google 검색 서비스를 사용합니다. Mapbox 설정과 Google API 키를 등록해야 하며 검색할 때 인터넷 접속이 필요합니다.</translation>
+        <source>Uses Google as the address and destination search provider for the built-in map. It requires a configured Google API key and a network connection when searching.</source>
+        <translation>내장 지도에서 주소나 목적지를 검색할 때 Google 검색을 사용합니다. Google API 키를 설정해야 하며 검색할 때 인터넷에 연결되어 있어야 합니다.</translation>
     </message>
 </context>
 <context>
@@ -3773,8 +3937,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="616"/>
-        <source>This enables OSM.</source>
-        <translation>OpenStreetMap 도로 데이터를 사용합니다. 온라인 조회 또는 미리 설치한 오프라인 OSM 데이터가 있어야 합니다. 카메라 안내용 아이나비 데이터와는 별도로 관리됩니다.</translation>
+        <source>Enables the OpenStreetMap data process for road information. It uses the configured online or preinstalled offline source. Set curve deceleration and road speed limit behavior separately.</source>
+        <translation>OpenStreetMap 도로 정보를 읽는 프로세스를 켭니다. 설정에 따라 온라인 데이터를 조회하거나 미리 설치한 오프라인 지도를 사용합니다. 커브 감속과 도로 제한속도 적용은 별도 항목에서 설정합니다.</translation>
     </message>
 </context>
 <context>
@@ -3786,8 +3950,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="628"/>
-        <source>This enables OSM speedlimit.</source>
-        <translation>OSM에 기록된 도로 제한속도를 사용합니다. OSM 도로 데이터가 필요하며 제한속도가 없거나 오래된 구간도 있습니다. 실제 도로 표지를 기준으로 확인하세요.</translation>
+        <source>Uses OpenStreetMap speed limits in the existing navigation speed calculation. Coverage depends on the available map data. Roads without a published limit may produce no speed target.</source>
+        <translation>OpenStreetMap에 등록된 제한속도를 기존 내비 목표 속도 계산에 반영합니다. 사용할 수 있는 도로 범위는 지도 데이터에 따르며, 제한속도가 등록되지 않은 도로에서는 목표 속도가 나오지 않을 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -3799,8 +3963,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="640"/>
-        <source>Turn this on, if can error occurs on ISG operation.</source>
-        <translation>ISG 작동중에 오류가 발생하는 경우 이 기능을 켜십시오.</translation>
+        <source>Changes how CAN receive interruptions are handled during the vehicle idle stop and go cycle. Use this only for a confirmed compatibility issue during automatic engine stop or restart.</source>
+        <translation>차량의 ISG가 엔진을 자동으로 끄거나 다시 켤 때 생기는 CAN 수신 중단을 처리하는 방식을 바꿉니다. 엔진 자동 정지·재시동 시점에 재현되는 호환성 문제가 확인된 경우에 사용하세요.</translation>
     </message>
 </context>
 <context>
@@ -3890,8 +4054,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="724"/>
-        <source>This is for C2 users with Comma Power.</source>
-        <translation>C2를 Comma Power에 연결한 차량에서 사용하는 전원 옵션입니다. 시동을 끈 뒤에도 전원이 공급되는 구성에서 기기의 종료 동작에 사용됩니다.</translation>
+        <source>Enables the power management profile for a C2 connected through Comma Power. It changes shutdown handling because the device can remain powered after the ignition is switched off.</source>
+        <translation>Comma Power를 통해 전원을 공급받는 C2용 설정입니다. 시동을 꺼도 장치에 전원이 남는 구성에 맞춰 종료 처리를 변경합니다.</translation>
     </message>
 </context>
 <context>
@@ -3903,8 +4067,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="736"/>
-        <source>to use Custom TR not 1.45(comma default).</source>
-        <translation>1.45(콤마 기본값)가 아닌 사용자 지정 TR을 사용합니다.</translation>
+        <source>Uses the following times configured for individual cruise gap levels. Set those times in Cruise Gap. The standard planner uses a 1.45-second target when the custom option is off.</source>
+        <translation>크루즈 차간거리 단계마다 직접 정한 시간 간격을 사용합니다. 각 단계 값은 크루즈 차간거리 항목에서 설정합니다. 기능을 끄면 기본 시간 간격인 1.45초를 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -3994,8 +4158,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="820"/>
-        <source>Show Animated RPM</source>
-        <translation>주행 화면에 엔진 회전수(RPM)를 애니메이션으로 표시합니다. 차량에서 회전수 정보를 받아야 하며 눈금의 상한은 별도 설정에서 조정합니다.</translation>
+        <source>Shows an animated tachometer using engine RPM read from the vehicle. The Animated RPM Max setting controls the top of the display scale.</source>
+        <translation>차량에서 읽은 엔진 회전수로 주행 화면에 움직이는 RPM 게이지를 표시합니다. 게이지 최대 눈금은 애니메이션 RPM 상한 설정에서 바꿉니다.</translation>
     </message>
 </context>
 <context>
@@ -4007,8 +4171,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="832"/>
-        <source>Show stop line on the screen.</source>
-        <translation>차가 감지한 정지선을 주행 화면에 표시합니다. 정지선 표시 기능이며 실제 정지를 제어하려면 관련 주행 제어 기능이 별도로 동작해야 합니다.</translation>
+        <source>Draws the stop line estimated by the driving model on the driving screen. Longitudinal stopping behavior is configured through separate control settings.</source>
+        <translation>카메라 주행 모델이 추정한 정지선을 화면에 그립니다. 차량이 실제로 정지할지 결정하는 가감속 제어는 별도 설정에서 정합니다.</translation>
     </message>
 </context>
 <context>
@@ -4059,8 +4223,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="880"/>
-        <source>Seems regarding process stability. This uses resource.</source>
-        <translation>OPKR 프로세스의 실행 안정화를 위한 보조 기능입니다. 활성화하면 추가 시스템 자원을 사용합니다.</translation>
+        <source>Starts the C2 RTShield helper at boot. It uses realtime scheduling on a CPU core to influence idle behavior and can increase CPU load. Results depend on the hardware and workload.</source>
+        <translation>부팅할 때 C2의 RTShield 보조 프로세스를 시작합니다. 한 CPU 코어의 실시간 스케줄링과 유휴 동작에 영향을 주므로 CPU 부하가 늘 수 있습니다. 효과는 기기와 동시에 실행하는 작업에 따라 달라집니다.</translation>
     </message>
 </context>
 <context>
@@ -4111,8 +4275,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="928"/>
-        <source>Use Steer Angle On/Off</source>
-        <translation>토크 사용시 스티어링 각도 기반 제어를 사용합니다.</translation>
+        <source>Chooses the curvature input used by torque steering. When enabled, the controller estimates curvature from the steering angle. When disabled, it uses the measured vehicle yaw rate.</source>
+        <translation>토크 조향 제어기가 실제 곡률을 구하는 방식을 바꿉니다. 켜면 핸들 각도로 추정하고, 끄면 차량이 좌우로 회전하는 속도인 요레이트를 사용합니다.</translation>
     </message>
 </context>
 <context>
@@ -4198,8 +4362,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="952"/>
-        <source>Cruise Gap is changeable by vehicle speed.</source>
-        <translation>차량속도에 따른 크루즈갭 변경기능을 사용합니다.(변경 임계속도값 근처 버퍼(5km/h) 적용 포함)</translation>
+        <source>Automatically selects the factory cruise gap based on vehicle speed. Configure the thresholds and the gap for each speed range in the table below.</source>
+        <translation>차량 속도에 따라 순정 크루즈 차간거리 단계를 자동 선택합니다. 아래 표에서 속도 기준과 각 구간에 쓸 차간거리 단계를 설정하세요.</translation>
     </message>
 </context>
 <context>
@@ -4211,8 +4375,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="964"/>
-        <source>Cruise Set with RoadLimitSpeed(Ext Navi)</source>
-        <translation>지원하는 외부 내비에서 현재 도로 제한속도를 받으면 크루즈 설정속도를 그 값에 맞추는 옵션입니다. 안전구간 카메라에 접근할 때만 감속하는 설정과 별개입니다.</translation>
+        <source>Updates the cruise set speed using road limits received on the legacy external navigation channel when cruise button control is enabled. The T and N display uses a separate input and keeps ordinary road limits on screen.</source>
+        <translation>크루즈 버튼 가감속이 켜져 있으면 기존 외부내비 채널에서 받은 도로 제한속도를 크루즈 설정속도에 반영합니다. T·N 아이콘을 쓰는 새 외부내비는 별도 입력을 사용하며 일반 도로 제한속도는 화면에만 표시합니다.</translation>
     </message>
 </context>
 <context>
@@ -4237,8 +4401,8 @@
     </message>
     <message>
         <location filename="../qt/widgets/opkr.h" line="976"/>
-        <source>Run OPKR Debug Mode</source>
-        <translation>문제 진단용 추가 정보를 표시합니다. 내비 로그를 확인하는 등 오류를 조사할 때 켜고, 일반 주행에서 추가 정보가 필요하지 않으면 꺼 두세요.</translation>
+        <source>Shows the numbered navigation diagnostic lines on the driving screen when the selected navigation source provides them. Use it to inspect the received values.</source>
+        <translation>선택한 내비가 진단 데이터를 제공하면 주행 화면에 번호가 붙은 진단 줄을 표시합니다. 화면 표시나 감속을 조사할 때 내비에서 수신한 값을 확인할 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -4382,6 +4546,39 @@
     <message>
         <source>Close</source>
         <translation>닫기</translation>
+    </message>
+</context>
+<context>
+    <name>LCTimingFactor</name>
+    <message>
+        <source>Lane Change Timing Values</source>
+        <translation>속도별 차선 변경 타이밍</translation>
+    </message>
+    <message>
+        <source>Edit the lane change timing factors for 30, 60, 80 and 110 km/h. The planner interpolates between the values. A higher factor advances the lane change sequence more quickly.</source>
+        <translation>30·60·80·110km/h에서 사용할 차선 변경 타이밍 값을 각각 정합니다. 중간 속도는 인접한 두 값을 보간합니다. 값이 클수록 차선 변경 과정이 빨리 진행됩니다.</translation>
+    </message>
+</context>
+<context>
+    <name>RoutineDriveOption</name>
+    <message>
+        <source>Saved Route Options</source>
+        <translation>저장 경로 적용 항목</translation>
+    </message>
+    <message>
+        <source>CO applies saved camera offsets and SL uses saved speed limits for recognized roads. Enable routine driving and supply matching road data before using these options.</source>
+        <translation>CO는 저장한 카메라 위치 보정값을 적용하고, SL은 일치하는 도로의 저장 제한속도를 사용합니다. 루틴 주행을 켜고 해당 도로 데이터가 있어야 반영됩니다.</translation>
+    </message>
+</context>
+<context>
+    <name>CruiseGapBySpd</name>
+    <message>
+        <source>Cruise Gap by Speed</source>
+        <translation>속도별 크루즈 차간 단계</translation>
+    </message>
+    <message>
+        <source>The three speed thresholds divide driving into four ranges. Select a cruise gap for each range. Enable Cruise Gap Change by Speed to use the table.</source>
+        <translation>세 개의 속도 기준으로 주행 속도를 네 구간으로 나누고, 구간별로 사용할 순정 크루즈 차간거리 단계를 지정합니다. 속도별 차간거리 변경 기능을 켜야 적용됩니다.</translation>
     </message>
 </context>
 </TS>

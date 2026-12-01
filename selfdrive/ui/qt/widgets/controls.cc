@@ -84,9 +84,9 @@ void AbstractControl::setDescription(const QString &desc) {
   if (icon_label) icon_label->setVisible(description.isEmpty());
 }
 
-void AbstractControl::setTitle(const QString &title) {
+void AbstractControl::setTitle(const QString &title, bool show_label) {
   title_label->setText(title);
-  title_label->setVisible(!title.isEmpty());
+  title_label->setVisible(show_label && !title.isEmpty());
 #ifndef QT_NO_ACCESSIBILITY
   help_button->setAccessibleName(tr("Help for %1").arg(title));
 #endif

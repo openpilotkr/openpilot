@@ -58,7 +58,7 @@ TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
     {
       "IsMetric",
       tr("Use Metric System"),
-      tr("Display speed in km/h instead of mph."),
+      tr("Displays speed in kilometers per hour when enabled and miles per hour when disabled. Some speed tables have separate values for the two unit systems."),
       "../assets/offroad/icon_metric.png",
     },
     {
@@ -85,7 +85,7 @@ TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
     {
       "OpkrEnableDriverMonitoring",
       tr("Enable Driver Monitoring"),
-      tr("Use the driver monitoring function."),
+      tr("Uses the driver camera and driver monitoring model to detect distraction. The monitoring system can warn if it cannot see the driver clearly or detects a loss of attention."),
       "../assets/offroad/icon_shell.png",
     },
     {
@@ -171,7 +171,7 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
   });
   addItem(resetCalibBtn);
 
-  auto translateBtn = new ButtonControl(tr("Change Language"), tr("CHANGE"), "");
+  auto translateBtn = new ButtonControl(tr("Change Language"), tr("CHANGE"), tr("Changes the language of the C2 menus, settings and translated alerts. The interface reloads after you select a language."));
   connect(translateBtn, &ButtonControl::clicked, [=]() {
     QMap<QString, QString> langs = getSupportedLanguages();
     QString currentLang = QString::fromStdString(Params().get("LanguageSetting"));

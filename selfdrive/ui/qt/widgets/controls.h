@@ -35,7 +35,7 @@ class AbstractControl : public QFrame {
 public:
   AbstractControl(const QString &title, const QString &desc = "", const QString &icon = "", QWidget *parent = nullptr);
   void setDescription(const QString &desc);
-  void setTitle(const QString &title);
+  void setTitle(const QString &title, bool show_label = true);
 
 signals:
   void showDescription();
