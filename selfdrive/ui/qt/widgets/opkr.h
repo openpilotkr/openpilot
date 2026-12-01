@@ -1014,14 +1014,13 @@ private:
   void refresh();
 };
 
-class BranchSelectCombo : public AbstractControl 
+class BranchSelectCombo : public ButtonControl
 {
   Q_OBJECT
 
 public:
   BranchSelectCombo();
 private:
-  QPushButton btn;
   QComboBox combobox;
   Params params;
 

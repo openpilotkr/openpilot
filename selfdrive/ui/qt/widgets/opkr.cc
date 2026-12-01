@@ -619,7 +619,7 @@ void CarSelectCombo::refresh() {
   }
 }
 
-BranchSelectCombo::BranchSelectCombo() : AbstractControl("", tr("Choose the repository branch to install on the C2. The list is filtered to compatible code. The switch fetches the selected branch and restarts the device after applying it."), "") {
+BranchSelectCombo::BranchSelectCombo() : ButtonControl("", tr("RELOAD"), tr("Choose the repository branch to install on the C2. The list is filtered to compatible code. The switch fetches the selected branch and restarts the device after applying it.")) {
   setTitle(tr("Software Branch"), false);
   combobox.setStyleSheet(R"(
     color: white;
@@ -638,25 +638,9 @@ BranchSelectCombo::BranchSelectCombo() : AbstractControl("", tr("Choose the repo
   combobox.setFixedHeight(86);
   combobox.addItem(tr("Select Branch you want to change"));
 
-  btn.setStyleSheet(R"(
-    padding: 0;
-    border-radius: 50px;
-    font-size: 35px;
-    font-weight: 500;
-    color: #E4E4E4;
-    background-color: #393939;
-  )");
-
-  btn.setFixedSize(150, 100);
-  btn.setText(tr("RELOAD"));
-
-  QObject::connect(&btn, &QPushButton::clicked, [=]() {
-    refresh();
-  });
-
-  hlayout->addWidget(&combobox, 1);
-  hlayout->addWidget(&btn);
-  hlayout->addStretch();
+  connect(this, &ButtonControl::clicked, this, &BranchSelectCombo::refresh);
+  hlayout->insertWidget(hlayout->count() - 1, &combobox, 1);
+  hlayout->insertStretch(hlayout->count() - 1);
 
   connect(&combobox, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
     if (index == 0) return;
