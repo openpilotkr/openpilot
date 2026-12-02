@@ -4,6 +4,8 @@
 #include <QFileInfo>
 #include <QDateTime>
 #include <QMouseEvent>
+#include <QProcess>
+#include <QVBoxLayout>
 
 #include "selfdrive/common/timing.h"
 #include "selfdrive/ui/paint.h"
@@ -27,7 +29,12 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
   split = new QHBoxLayout(split_wrapper);
   split->setContentsMargins(0, 0, 0, 0);
   split->setSpacing(0);
-  split->addWidget(nvg);
+  split->addWidget(nvg, 1);
+  if (Hardware::EON()) {
+    inavi_split_spacer = new QWidget(split_wrapper);
+    split->addWidget(inavi_split_spacer);
+    inavi_split_spacer->hide();
+  }
 
   stacked_layout->addWidget(split_wrapper);
 
@@ -133,6 +140,8 @@ void OnroadWindow::closeHudPreview() {
   auto &state = QUIState::ui_state;
   if (state.hud_preview == HudPreview::None) return;
   state.hud_preview = HudPreview::None;
+  inavi_split_requested = false;
+  updateInaviSplit();
   hud_preview_bar->hide();
   nvg->update();
   emit hudPreviewClosed();
@@ -141,16 +150,95 @@ void OnroadWindow::closeHudPreview() {
 void OnroadWindow::positionHudPreviewBar() {
   if (!hud_preview_bar) return;
   hud_preview_bar->adjustSize();
-  hud_preview_bar->move((width() - hud_preview_bar->width()) / 2,
-                        height() - hud_preview_bar->height() - 18);
+  const bool split_visible = inavi_split_spacer && !inavi_split_spacer->isHidden();
+  const int bar_center = split_visible ? width() / 4 : width() / 2;
+  hud_preview_bar->move(bar_center - hud_preview_bar->width() / 2,
+                        height() - hud_preview_bar->height() - (split_visible ? 170 : 18));
 }
 
 void OnroadWindow::resizeEvent(QResizeEvent *event) {
   QWidget::resizeEvent(event);
   positionHudPreviewBar();
+  if (inavi_split_spacer) inavi_split_spacer->setFixedWidth(qMax(0, (width() - 2 * bdr_s) / 2));
+}
+
+bool OnroadWindow::canShowInaviSplit(const UIState &s) const {
+  if (!inavi_split_spacer || s.scene.navi_select != 2 || isMapVisible()) return false;
+  return s.hud_preview != HudPreview::None ? s.canPreviewHud() : s.scene.started;
+}
+
+bool OnroadWindow::handleInaviSplitTap(QMouseEvent *event) {
+  auto &state = QUIState::ui_state;
+  if (!canShowInaviSplit(state) || geometry().x() > 0) return false;
+  if (!inavi_split_process && (inavi_split_spacer->isHidden() || event->x() < width() / 2)) {
+    inavi_split_requested = !inavi_split_open;
+    show_sidebar_after_inavi_close = inavi_split_open && state.hud_preview == HudPreview::None;
+    updateInaviSplit();
+  }
+  event->accept();
+  return true;
+}
+
+void OnroadWindow::updateInaviViewport() {
+  if (!inavi_split_spacer) return;
+  const bool show = inavi_split_requested || inavi_split_open;
+  QUIState::ui_state.inavi_split_active = show;
+  nvg->setInaviSplitVisible(show);
+  if (inavi_split_spacer->isHidden() == show) {
+    inavi_split_spacer->setVisible(show);
+    positionHudPreviewBar();
+    nvg->update();
+  }
+}
+
+void OnroadWindow::updateInaviSplit() {
+  updateInaviViewport();
+  if (inavi_split_process || inavi_split_requested == inavi_split_open) return;
+
+  const bool opening = inavi_split_requested;
+  auto *process = new QProcess(this);
+  inavi_split_process = process;
+  const auto finish = [this, process, opening](bool ok) {
+    if (ok) {
+      inavi_split_open = opening;
+      auto &scene = QUIState::ui_state.scene;
+      scene.map_is_running = true;
+      scene.map_on_top = false;
+      scene.map_on_overlay = !opening;
+      scene.navi_on_boot = true;
+      scene.navi_started_frame = 0;
+      scene.move_to_background = true;
+    } else {
+      qWarning().noquote() << "iNavi window command failed:" << process->readAllStandardError();
+      if (opening) inavi_split_requested = false;
+    }
+    inavi_split_process = nullptr;
+    process->deleteLater();
+    updateInaviViewport();
+    if (!opening) {
+      const bool show_sidebar = ok && show_sidebar_after_inavi_close &&
+                                QUIState::ui_state.scene.started && canShowInaviSplit(QUIState::ui_state);
+      show_sidebar_after_inavi_close = false;
+      if (show_sidebar) emit inaviSplitClosedByTap();
+    }
+    if (ok && inavi_split_open != inavi_split_requested) updateInaviSplit();
+  };
+  connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+          [finish](int code, QProcess::ExitStatus status) { finish(code == 0 && status == QProcess::NormalExit); });
+  connect(process, &QProcess::errorOccurred, this,
+          [finish](QProcess::ProcessError error) { if (error == QProcess::FailedToStart) finish(false); });
+
+  const bool parked = !QUIState::ui_state.scene.ignition;
+  process->start("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, opening ? "open" : "close",
+                 "inavi", parked ? "1" : "0"});
 }
 
 void OnroadWindow::updateState(const UIState &s) {
+  if (inavi_split_requested && !canShowInaviSplit(s)) {
+    inavi_split_requested = false;
+    show_sidebar_after_inavi_close = false;
+    updateInaviSplit();
+  }
   if (s.hud_preview != HudPreview::None) {
     if (s.canPreviewHud()) return;
     closeHudPreview();
@@ -184,17 +272,37 @@ void OnroadWindow::updateState(const UIState &s) {
 }
 
 void OnroadWindow::mousePressEvent(QMouseEvent* e) {
+  if (inavi_split_spacer && !inavi_split_spacer->isHidden() && e->x() >= width() / 2) {
+    e->accept();
+    return;
+  }
   if (QUIState::ui_state.hud_preview != HudPreview::None) {
+    handleInaviSplitTap(e);
     e->accept();
     return;
   }
   // propagation event to parent(HomeWindow)
   QWidget::mousePressEvent(e);
 
-  if ((map_overlay_btn.ptInRect(e->x(), e->y()) || map_btn.ptInRect(e->x(), e->y()) || map_return_btn.ptInRect(e->x(), e->y()) || 
-    rec_btn.ptInRect(e->x(), e->y()) || laneless_btn.ptInRect(e->x(), e->y()) || monitoring_btn.ptInRect(e->x(), e->y()) || speedlimit_btn.ptInRect(e->x(), e->y()) ||
-    stockui_btn.ptInRect(e->x(), e->y()) || tuneui_btn.ptInRect(e->x(), e->y()) || mapbox_btn.ptInRect(e->x(), e->y()) || QUIState::ui_state.scene.map_on_top || 
-    QUIState::ui_state.scene.live_tune_panel_enable)) {return;}
+  const auto &scene = QUIState::ui_state.scene;
+  const bool old_nav_button = (scene.navi_select != 2 || isMapVisible()) && map_btn.ptInRect(e->x(), e->y());
+  if (old_nav_button || rec_btn.ptInRect(e->x(), e->y()) || laneless_btn.ptInRect(e->x(), e->y()) ||
+      monitoring_btn.ptInRect(e->x(), e->y()) || speedlimit_btn.ptInRect(e->x(), e->y()) ||
+      stockui_btn.ptInRect(e->x(), e->y()) || tuneui_btn.ptInRect(e->x(), e->y()) ||
+      mapbox_btn.ptInRect(e->x(), e->y()) || scene.map_on_top || scene.live_tune_panel_enable) {
+    return;
+  }
+  if (e->x() < 72 && canShowInaviSplit(QUIState::ui_state)) {
+    // Leave the left edge available for HomeWindow's sidebar and settings.
+    if (inavi_split_requested || inavi_split_open) {
+      inavi_split_requested = false;
+      show_sidebar_after_inavi_close = true;
+      updateInaviSplit();
+      e->accept();
+    }
+    return;
+  }
+  if (handleInaviSplitTap(e)) return;
   if (map != nullptr) {
     bool sidebarVisible = geometry().x() > 0;
     map->setVisible(!sidebarVisible && !map->isVisible());
@@ -207,6 +315,11 @@ void OnroadWindow::mousePressEvent(QMouseEvent* e) {
 }
 
 void OnroadWindow::offroadTransition(bool offroad) {
+  if (offroad && (inavi_split_requested || inavi_split_open)) {
+    inavi_split_requested = false;
+    show_sidebar_after_inavi_close = false;
+    updateInaviSplit();
+  }
 #ifdef ENABLE_MAPS
   if (!offroad) {
     QString token = QString::fromStdString(Params().get("dp_mapbox_token_sk"));
@@ -320,7 +433,7 @@ void NvgWindow::initializeGL() {
 
 void NvgWindow::paintGL() {
   CameraViewWidget::paintGL();
-  ui_draw(&QUIState::ui_state, width(), height());
+  ui_draw(&QUIState::ui_state, width(), height(), inavi_split_visible);
 
   double cur_draw_t = millis_since_boot();
   double dt = cur_draw_t - prev_draw_t;

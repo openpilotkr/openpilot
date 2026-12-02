@@ -5,8 +5,6 @@
 #include "selfdrive/ui/qt/util.h"
 #include "selfdrive/ui/qt/widgets/input.h"
 
-#include <QProcess>
-#include <QSoundEffect>
 #include <QDateTime>
 
 void Sidebar::drawMetric(QPainter &p, const QPair<QString, QString> &label, QColor c, int y) {
@@ -47,26 +45,7 @@ void Sidebar::mousePressEvent(QMouseEvent *event) {
     trig_settings = true;
     return;
   }
-  // OPKR map overlay
   trig_settings = false;
-  if (overlay_btn.contains(event->pos()) && QUIState::ui_state.scene.started && !QUIState::ui_state.scene.mapbox_running) {
-    QSoundEffect effect;
-    effect.setSource(QUrl::fromLocalFile("/data/openpilot/selfdrive/assets/addon/sound/click.wav"));
-    //effect.setLoopCount(1);
-    //effect.setLoopCount(QSoundEffect::Infinite);
-    //effect.setVolume(0.1);
-    float volume = 0.5f;
-    if (QUIState::ui_state.scene.nVolumeBoost < 0) {
-      volume = 0.0f;
-    } else if (QUIState::ui_state.scene.nVolumeBoost > 1) {
-      volume = QUIState::ui_state.scene.nVolumeBoost * 0.01;
-    }
-    effect.setVolume(volume);
-    effect.play();
-    QProcess::execute("am start --activity-task-on-home com.opkr.maphack/com.opkr.maphack.MainActivity");
-    QUIState::ui_state.scene.map_on_top = false;
-    QUIState::ui_state.scene.map_on_overlay = !QUIState::ui_state.scene.map_on_overlay;
-  }
 }
 
 void Sidebar::mouseReleaseEvent(QMouseEvent *event) {

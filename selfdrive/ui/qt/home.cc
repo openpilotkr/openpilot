@@ -39,6 +39,10 @@ HomeWindow::HomeWindow(QWidget* parent) : QWidget(parent) {
     sidebar->show();
     if (!scene.ignition) emit openSettings();
   });
+  connect(onroad, &OnroadWindow::inaviSplitClosedByTap, this, [this]() {
+    showSidebar(true);
+    QUIState::ui_state.sidebar_view = true;
+  });
 
   QObject::connect(this, &HomeWindow::update, onroad, &OnroadWindow::updateStateSignal);
   QObject::connect(this, &HomeWindow::offroadTransitionSignal, onroad, &OnroadWindow::offroadTransitionSignal);
@@ -326,33 +330,7 @@ void HomeWindow::mousePressEvent(QMouseEvent* e)
   //float max_lat_accel = QUIState::ui_state.scene.torqueMaxLatAccel;
 
   printf( "mousePressEvent = (%d,%d)\n", e->x(), e->y() );
-  // OPKR add map
-  if (QUIState::ui_state.scene.started && map_overlay_btn.ptInRect(e->x(), e->y())) {
-    QSoundEffect effect1;
-    effect1.setSource(QUrl::fromLocalFile("/data/openpilot/selfdrive/assets/addon/sound/click.wav"));
-    //effect1.setLoopCount(1);
-    //effect1.setLoopCount(QSoundEffect::Infinite);
-    float volume1 = 0.5;
-    if (QUIState::ui_state.scene.nVolumeBoost < 0) {
-      volume1 = 0.0;
-    } else if (QUIState::ui_state.scene.nVolumeBoost > 1) {
-      volume1 = QUIState::ui_state.scene.nVolumeBoost * 0.01;
-    }
-    effect1.setVolume(volume1);
-    effect1.play();
-    if (!QUIState::ui_state.scene.mapbox_running) {
-      QProcess::execute("am start --activity-task-on-home com.opkr.maphack/com.opkr.maphack.MainActivity");
-    } else if (QUIState::ui_state.scene.mapbox_running && !QUIState::ui_state.scene.map_on_top && QUIState::ui_state.scene.map_on_overlay) {
-      Params().remove("NavDestination");
-    } else {
-      QProcess::execute("pkill com.android.chrome");
-      QProcess::execute("rm -rf /data/data/com.android.chrome/app_tabs/0");
-    }
-    QUIState::ui_state.scene.map_on_top = false;
-    QUIState::ui_state.scene.map_on_overlay = true;
-    return;
-  }
-  if (QUIState::ui_state.scene.started && !sidebar->isVisible() && !QUIState::ui_state.scene.map_on_top && QUIState::ui_state.scene.navi_select != 7 && map_btn.ptInRect(e->x(), e->y()) && !QUIState::ui_state.scene.mapbox_running) {
+  if (QUIState::ui_state.scene.started && !sidebar->isVisible() && !QUIState::ui_state.scene.map_on_top && QUIState::ui_state.scene.navi_select == 3 && map_btn.ptInRect(e->x(), e->y()) && !QUIState::ui_state.scene.mapbox_running) {
     QSoundEffect effect2;
     effect2.setSource(QUrl::fromLocalFile("/data/openpilot/selfdrive/assets/addon/sound/click.wav"));
     //effect1.setLoopCount(1);
@@ -367,21 +345,13 @@ void HomeWindow::mousePressEvent(QMouseEvent* e)
     effect2.play();
     QUIState::ui_state.scene.map_is_running = !QUIState::ui_state.scene.map_is_running;
     if (QUIState::ui_state.scene.map_is_running) {
-      if (QUIState::ui_state.scene.navi_select == 2) {
-        QProcess::execute("am start com.thinkware.inaviair/com.thinkware.inaviair.UIActivity");
-      } else if (QUIState::ui_state.scene.navi_select == 3) {
-        QProcess::execute("am start com.waze/com.waze.MainActivity");
-      }
+      QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "full", "waze"});
       QUIState::ui_state.scene.map_on_top = true;
       QUIState::ui_state.scene.map_is_running = true;
       QUIState::ui_state.scene.map_on_overlay = false;
       Params().putBool("OpkrMapEnable", true);
     } else {
-      if (QUIState::ui_state.scene.navi_select == 2) {
-        QProcess::execute("pkill com.thinkware.inaviair");
-      } else if (QUIState::ui_state.scene.navi_select == 3) {
-        QProcess::execute("pkill com.waze");
-      }
+      QProcess::execute("pkill com.waze");
       QUIState::ui_state.scene.map_on_top = false;
       QUIState::ui_state.scene.map_on_overlay = false;
       QUIState::ui_state.scene.map_is_running = false;
@@ -403,28 +373,6 @@ void HomeWindow::mousePressEvent(QMouseEvent* e)
     effect4.setVolume(volume2);
     effect4.play();
     QProcess::execute("am start -n com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity -d \"http://localhost:8082\" --activity-clear-task");
-    QUIState::ui_state.scene.map_on_top = true;
-    QUIState::ui_state.scene.map_on_overlay = false;
-    return;
-  }
-  if (QUIState::ui_state.scene.started && QUIState::ui_state.scene.map_is_running && map_return_btn.ptInRect(e->x(), e->y()) && !QUIState::ui_state.scene.mapbox_running) {
-    QSoundEffect effect3;
-    effect3.setSource(QUrl::fromLocalFile("/data/openpilot/selfdrive/assets/addon/sound/click.wav"));
-    //effect1.setLoopCount(1);
-    //effect1.setLoopCount(QSoundEffect::Infinite);
-    float volume3 = 0.5;
-    if (QUIState::ui_state.scene.nVolumeBoost < 0) {
-      volume3 = 0.0;
-    } else if (QUIState::ui_state.scene.nVolumeBoost > 1) {
-      volume3 = QUIState::ui_state.scene.nVolumeBoost * 0.01;
-    }
-    effect3.setVolume(volume3);
-    effect3.play();
-    if (QUIState::ui_state.scene.navi_select == 2) {
-      QProcess::execute("am start --activity-task-on-home com.thinkware.inaviair/com.thinkware.inaviair.UIActivity");
-    } else if (QUIState::ui_state.scene.navi_select == 3) {
-      QProcess::execute("am start --activity-task-on-home com.waze/com.waze.MainActivity");
-    }
     QUIState::ui_state.scene.map_on_top = true;
     QUIState::ui_state.scene.map_on_overlay = false;
     return;

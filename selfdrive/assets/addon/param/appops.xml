@@ -181,10 +181,4 @@
 <op n="68" ns="SU" m="0" t="1635815653196" d="106862" ac="1" />
 </uid>
 </pkg>
-<pkg n="com.opkr.maphack">
-<uid n="10026" p="false">
-<op n="59" ns="READ_EXTERNAL_STORAGE" dm="0" t="1635674182615" pu="0" ac="1" />
-<op n="60" ns="WRITE_EXTERNAL_STORAGE" dm="0" t="1635674182615" pu="0" ac="1" />
-</uid>
-</pkg>
 </app-ops>

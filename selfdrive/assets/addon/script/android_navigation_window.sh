@@ -1,0 +1,111 @@
+#!/system/bin/sh
+
+unset LD_LIBRARY_PATH
+PATH=/system/bin:/system/xbin:/usr/bin:$PATH
+export PATH
+
+action=$1
+provider=$2
+cold=$3
+am=/system/bin/am
+case "$provider" in
+  inavi) activity=com.thinkware.inaviair/com.thinkware.inaviair.UIActivity ;;
+  waze) activity=com.waze/com.waze.MainActivity ;;
+  *) exit 2 ;;
+esac
+package=${activity%/*}
+
+read_stacks() {
+  stacks=$("$am" stack list) || return 1
+  geometry=$(printf '%s\n' "$stacks" |
+    sed -n 's/^Stack id=0 bounds=\[0,0\]\[\([0-9]*\),\([0-9]*\)\] displayId=0$/\1 \2/p')
+  set -- $geometry
+  [ "$#" = 2 ] && [ "$1" -gt "$2" ] && [ "$2" -gt 0 ] || return 1
+  width=$1
+  height=$2
+}
+
+find_task() {
+  id=
+  task=
+  shared=0
+  while read -r line; do
+    case "$line" in
+      'Stack id='*)
+        if [ -n "$task" ]; then
+          printf '%s %s %s\n' "$id" "$task" "$shared"
+          return 0
+        fi
+        id=${line#Stack id=}
+        id=${id%% *}
+        case "$line" in *' displayId=0') ;; *) id= ;; esac
+        shared=0
+        ;;
+      'taskId='*": $package/"*)
+        if [ -n "$id" ]; then
+          task=${line#taskId=}
+          task=${task%%:*}
+        fi
+        ;;
+      'taskId='*) shared=1 ;;
+    esac
+  done <<EOF
+$stacks
+EOF
+  [ -n "$task" ] || return 1
+  printf '%s %s %s\n' "$id" "$task" "$shared"
+}
+
+set_left_edge() {
+  left=$1
+  read_stacks || return 1
+  target=$(find_task) || return 1
+  set -- $target
+  if [ "$3" = 1 ] || [ "$1" = 0 ]; then
+    "$am" task resize "$2" "$left" 0 "$width" "$height" || return 1
+    read_stacks || return 1
+    target=$(find_task) || return 1
+    set -- $target
+  fi
+  [ "$3" = 0 ] && [ "$1" != 0 ] || return 1
+  "$am" stack resize "$1" "$left" 0 "$width" "$height" || return 1
+  info=$("$am" stack info "$1") || return 1
+  case "$info" in *"bounds=[$left,0][$width,$height]"*) return 0 ;; *) return 1 ;; esac
+}
+
+start_activity() {
+  output=$("$am" start -W -n "$activity" 2>&1) || {
+    printf '%s\n' "$output" >&2
+    return 1
+  }
+  case "$output" in
+    *'Status: ok'*) return 0 ;;
+    *) printf '%s\n' "$output" >&2; return 1 ;;
+  esac
+}
+
+read_stacks || exit 1
+case "$action" in
+  open)
+    # A cold launch can cover the camera briefly, so allow it only in previews.
+    if ! find_task >/dev/null; then
+      [ "$cold" = 1 ] && start_activity || exit 1
+    fi
+    if ! set_left_edge "$((width / 2))" || ! start_activity; then
+      set_left_edge "$((width - 1))"
+      exit 1
+    fi
+    ;;
+  close)
+    if find_task >/dev/null; then set_left_edge "$((width - 1))"; fi
+    ;;
+  background)
+    if ! find_task >/dev/null; then start_activity || exit 1; fi
+    set_left_edge "$((width - 1))" && start_activity
+    ;;
+  full)
+    if find_task >/dev/null; then set_left_edge 0 || exit 1; fi
+    start_activity
+    ;;
+  *) exit 2 ;;
+esac

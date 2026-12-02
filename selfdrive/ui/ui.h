@@ -38,6 +38,7 @@
 #define COLOR_GREY nvgRGBA(191, 191, 191, 1)
 
 const int bdr_s = 15;
+constexpr char ANDROID_NAVIGATION_WINDOW_SCRIPT[] = "/data/openpilot/selfdrive/assets/addon/script/android_navigation_window.sh";
 const int header_h = 420;
 const int footer_h = 280;
 
@@ -60,8 +61,6 @@ typedef struct Rect {
   }
 } Rect;
 
-const Rect map_overlay_btn = {0, 465, 150, 150};
-const Rect map_return_btn = {1770, 465, 150, 150};
 const Rect map_btn = {1425, 905, 140, 140};
 const Rect mapbox_btn = {465, 905, 140, 140};
 const Rect rec_btn = {1745, 905, 140, 140};
@@ -440,6 +439,7 @@ typedef struct UIState {
   bool has_prime = false;
   bool sidebar_view;
   bool is_OpenpilotViewEnabled = false;
+  bool inavi_split_active = false;
   HudPreview hud_preview = HudPreview::None;
   bool hud_preview_logs = false;
   bool hud_preview_buttons = true;

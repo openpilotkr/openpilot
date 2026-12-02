@@ -9,6 +9,8 @@
 #include <cstdlib>
 #include <limits>
 
+#include <QProcess>
+
 #include "selfdrive/common/util.h"
 #include "selfdrive/common/watchdog.h"
 #include "selfdrive/hardware/hw.h"
@@ -541,21 +543,22 @@ static void update_status(UIState *s) {
   // Start the selected Android navigation app once per on-road session.
   auto &scene = s->scene;
   const auto frame = s->sm->frame;
-  if (s->hud_preview == HudPreview::None && scene.started && !scene.navi_on_boot && frame - scene.started_frame > 5*UI_FREQ) {
+  if (Hardware::EON() && !s->inavi_split_active && s->hud_preview == HudPreview::None &&
+      scene.started && !scene.navi_on_boot && frame - scene.started_frame > 5*UI_FREQ) {
     const bool navi_available = scene.navi_select == 2 ||
                                 (scene.navi_select == 3 && scene.deviceState.getConnectName() != "---");
     const bool preview = s->is_OpenpilotViewEnabled && !scene.ignition;
     const bool controls_ready = params.getBool("ControlsReady") && !params.get("CarParams").empty();
     if (params.getBool("OpkrRunNaviOnBoot") && navi_available && (preview || controls_ready)) {
       scene.navi_on_boot = true;
-      const char *command = scene.navi_select == 2 ?
-                            "am start com.thinkware.inaviair/com.thinkware.inaviair.UIActivity" :
-                            "am start com.waze/com.waze.MainActivity";
-      if (std::system(command) == 0) {
+      const bool inavi = scene.navi_select == 2;
+      if (QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT,
+                                  inavi ? "background" : "full", inavi ? "inavi" : "waze"})) {
         scene.navi_started_frame = frame;
         scene.map_is_running = true;
-        scene.map_on_top = true;
-        scene.map_on_overlay = false;
+        scene.map_on_top = !inavi;
+        scene.map_on_overlay = inavi;
+        scene.move_to_background = inavi;
         params.putBool("OpkrMapEnable", true);
       }
     }
@@ -566,7 +569,7 @@ static void update_status(UIState *s) {
       frame - scene.navi_started_frame >= 15*UI_FREQ) {
     scene.move_to_background = true;
     if (scene.map_is_running && scene.map_on_top && params.getBool("OpkrMapEnable") &&
-        std::system("am start --activity-task-on-home com.opkr.maphack/com.opkr.maphack.MainActivity") == 0) {
+        QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "close", "waze"})) {
       scene.map_on_top = false;
       scene.map_on_overlay = true;
     }
@@ -583,19 +586,19 @@ static void update_status(UIState *s) {
       s->scene.waze_stop2 = true;
       s->scene.map_on_top = true;
       s->scene.map_on_overlay = false;
-      system("am start --activity-task-on-home com.waze/com.waze.MainActivity");
+      QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "full", "waze"});
     } else if (s->scene.map_is_running && !s->scene.map_on_overlay && s->scene.waze_stop2 && s->scene.liveNaviData.wazealertdistance <= 0) {
       s->scene.waze_stop = false;
       s->scene.waze_stop2 = false;
       s->scene.map_on_top = false;
       s->scene.map_on_overlay = true;
-      system("am start --activity-task-on-home com.opkr.maphack/com.opkr.maphack.MainActivity");
+      QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "close", "waze"});
     } else if (!s->scene.waze_stop && !s->scene.waze_stop2 && s->scene.liveNaviData.wazealertdistance < 200 && s->scene.liveNaviData.wazealertdistance > 0) {
       s->scene.waze_stop = false;
       s->scene.waze_stop2 = true;
       s->scene.map_on_top = true;
       s->scene.map_on_overlay = false;
-      system("am start --activity-task-on-home com.waze/com.waze.MainActivity");
+      QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "full", "waze"});
     }
   }
 
