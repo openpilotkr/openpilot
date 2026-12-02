@@ -41,6 +41,30 @@ def position(lat, lon):
   return lat is not None and lon is not None and (lat != 0 or lon != 0)
 
 
+def route_destination(route):
+  # Kisa route points use [longitude, latitude] or objects with x/y.
+  for _ in range(8):
+    if not isinstance(route, dict):
+      break
+    keys = ("destination", "vrtx", "vertices", "vertexes", "coordinates", "coords", "points", "path", "route")
+    nested = next((route[key] for key in keys if key in route and route[key] is not None), None)
+    if nested is None:
+      break
+    route = nested
+  if isinstance(route, list) and route and isinstance(route[-1], (dict, list)):
+    route = route[-1]
+  if isinstance(route, dict) and route.get("valid", True) is True:
+    lat = route.get("y", route.get("lat", route.get("latitude")))
+    lon = route.get("x", route.get("lon", route.get("longitude")))
+  elif isinstance(route, list) and len(route) >= 2:
+    lon, lat = route[:2]
+  else:
+    return ""
+  # The bundled iNavi geo handler supports domestic coordinates.
+  lat, lon = number(lat, 33, 43), number(lon, 124, 132)
+  return f"geo:{lat:.7f},{lon:.7f}" if lat is not None and lon is not None else ""
+
+
 def safety(data):
   if not isinstance(data, dict) or not position(data.get("vpPosPointLat"), data.get("vpPosPointLon")):
     return None
@@ -120,6 +144,7 @@ class Session:
   guidance: dict = field(default_factory=dict)
   signal: tuple = None
   detailed_signal_at: float = float("-inf")
+  destination: str = ""
 
   def feed(self, payload, now):
     if not isinstance(payload, dict) or payload.get("source") not in SOURCES:
@@ -134,6 +159,7 @@ class Session:
         return
       if instance != self.instance or source != self.source:
         self.guidance_at, self.signal = float("-inf"), None
+        self.destination = ""
         self.detailed_signal_at = float("-inf")
       elif seq <= self.sequence:
         return
@@ -143,11 +169,16 @@ class Session:
       active = state.get("active") is True and state.get("record_only") is not True
     else:
       active = True
+      if source != self.source:
+        self.destination = ""
     self.source = source
     if "simulation" in payload:
       self.simulation = payload["simulation"] is True
     if not active:
       self.guidance_at = float("-inf")
+      self.destination = ""
+    elif "route" in payload:
+      self.destination = route_destination(payload["route"])
     if "rgdata" in payload:
       guidance = safety(payload["rgdata"]) if active else None
       self.guidance = guidance or {}
@@ -205,6 +236,14 @@ def phone_addresses(setting):
   return addresses
 
 
+def destination_to_publish(sessions, selected, allowed):
+  if selected is None:
+    selected = max((session for session in sessions if session.destination and
+                    session.ip in allowed and not session.simulation),
+                   key=lambda session: (session.foreground, session.received_at), default=None)
+  return selected.destination if selected and selected.ip in allowed and not selected.simulation else ""
+
+
 def advertise(udp, addresses, port, onroad):
   for address in addresses:
     try:
@@ -220,12 +259,13 @@ def advertise(udp, addresses, port, onroad):
       continue
 
 
-def serve(publish, settings, host="0.0.0.0", port=TCP_PORT):
+def serve(publish, settings, host="0.0.0.0", port=TCP_PORT, publish_destination=None):
   sessions = {}
   selected = None
   next_advertise = 0
   next_publish = 0
   previous_targets = None
+  last_destination = ""
   with selectors.DefaultSelector() as selector, socket.socket() as server, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server.bind((host, port))
@@ -279,8 +319,8 @@ def serve(publish, settings, host="0.0.0.0", port=TCP_PORT):
             disconnect(sock)
             continue
           for frame in frames:
-            # C4 also sends route geometry and intersection images. C2 only needs guidance and signals.
-            if len(frame) > 65536 and not any(key in frame for key in (b'"rgdata"', b'"ssinf"', b'"sinf"')):
+            # Skip large unrelated payloads, while keeping route geometry for its endpoint.
+            if len(frame) > 65536 and not any(key in frame for key in (b'"rgdata"', b'"ssinf"', b'"sinf"', b'"route"')):
               continue
             try:
               session.feed(json.loads(frame), now)
@@ -296,6 +336,11 @@ def serve(publish, settings, host="0.0.0.0", port=TCP_PORT):
         if now >= next_publish:
           selected, data = snapshot(sessions.values(), selected, now, allow_simulation, allowed if onroad else ())
           publish(data)
+          if publish_destination is not None:
+            destination = destination_to_publish(sessions.values(), selected, allowed)
+            if destination != last_destination:
+              publish_destination(destination)
+              last_destination = destination
           next_publish = now + .25
     finally:
       for sock in list(sessions):
@@ -321,7 +366,15 @@ def main():
     message.externalNavi = data
     publisher.send("externalNavi", message)
 
-  serve(publish, settings)
+  params.remove("ExternalNaviDestination")
+
+  def publish_destination(destination):
+    if destination:
+      params.put("ExternalNaviDestination", destination)
+    else:
+      params.remove("ExternalNaviDestination")
+
+  serve(publish, settings, publish_destination=publish_destination)
 
 
 if __name__ == "__main__":

@@ -75,6 +75,7 @@ private:
   QProcess *inavi_split_process = nullptr;
   bool inavi_split_requested = false;
   bool inavi_split_open = false;
+  QString last_inavi_destination;
   bool show_sidebar_after_inavi_close = false;
   QColor bg = bg_colors[STATUS_DISENGAGED];
   QWidget *map = nullptr;

@@ -6,7 +6,8 @@ export PATH
 
 action=$1
 provider=$2
-cold=$3
+cold=${3:-0}
+destination=${4:-}
 am=/system/bin/am
 case "$provider" in
   inavi) activity=com.thinkware.inaviair/com.thinkware.inaviair.UIActivity ;;
@@ -58,7 +59,6 @@ EOF
 
 set_left_edge() {
   left=$1
-  read_stacks || return 1
   target=$(find_task) || return 1
   set -- $target
   if [ "$3" = 1 ] || [ "$1" = 0 ]; then
@@ -74,14 +74,26 @@ set_left_edge() {
 }
 
 start_activity() {
-  output=$("$am" start -W -n "$activity" 2>&1) || {
+  output=$("$am" start "$@" -n "$activity" 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
   case "$output" in
-    *'Status: ok'*) return 0 ;;
-    *) printf '%s\n' "$output" >&2; return 1 ;;
+    *Error:*|*Exception*|*'Status: timeout'*) printf '%s\n' "$output" >&2; return 1 ;;
+    *) return 0 ;;
   esac
+}
+
+send_destination() {
+  [ "$provider" = inavi ] && [ "$cold" = 1 ] || return 0
+  case "$destination" in
+    geo:[0-9]*,[0-9]*) ;;
+    *) return 0 ;;
+  esac
+  case "${destination#geo:}" in *[!0-9.,]*) return 0 ;; esac
+  output=$("$am" start -a android.intent.action.VIEW -d "$destination" -p "$package" 2>&1) || return 0
+  case "$output" in *Error:*|*Exception*) return 0 ;; esac
+  printf '%s\n' C2_DESTINATION_SENT
 }
 
 read_stacks || exit 1
@@ -89,18 +101,20 @@ case "$action" in
   open)
     # A cold launch can cover the camera briefly, so allow it only in previews.
     if ! find_task >/dev/null; then
-      [ "$cold" = 1 ] && start_activity || exit 1
+      [ "$cold" = 1 ] && start_activity -W && read_stacks || exit 1
     fi
     if ! set_left_edge "$((width / 2))" || ! start_activity; then
+      read_stacks
       set_left_edge "$((width - 1))"
       exit 1
     fi
+    send_destination
     ;;
   close)
     if find_task >/dev/null; then set_left_edge "$((width - 1))"; fi
     ;;
   background)
-    if ! find_task >/dev/null; then start_activity || exit 1; fi
+    if ! find_task >/dev/null; then start_activity -W && read_stacks || exit 1; fi
     set_left_edge "$((width - 1))" && start_activity
     ;;
   full)

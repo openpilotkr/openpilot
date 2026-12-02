@@ -163,7 +163,8 @@ void OnroadWindow::resizeEvent(QResizeEvent *event) {
 }
 
 bool OnroadWindow::canShowInaviSplit(const UIState &s) const {
-  if (!inavi_split_spacer || s.scene.navi_select != 2 || isMapVisible()) return false;
+  const int provider = s.scene.navi_select;
+  if (!inavi_split_spacer || (provider != 2 && provider != 7) || isMapVisible()) return false;
   return s.hud_preview != HudPreview::None ? s.canPreviewHud() : s.scene.started;
 }
 
@@ -196,9 +197,15 @@ void OnroadWindow::updateInaviSplit() {
   if (inavi_split_process || inavi_split_requested == inavi_split_open) return;
 
   const bool opening = inavi_split_requested;
+  const bool parked = !QUIState::ui_state.scene.ignition;
+  // The Android geo handler may briefly open a separate activity.
+  const QString destination = opening && parked ?
+    QString::fromStdString(Params().get("ExternalNaviDestination")) : QString();
+  if (opening && parked && destination.isEmpty()) last_inavi_destination.clear();
+  const QString pending_destination = destination != last_inavi_destination ? destination : QString();
   auto *process = new QProcess(this);
   inavi_split_process = process;
-  const auto finish = [this, process, opening](bool ok) {
+  const auto finish = [this, process, opening, pending_destination](bool ok) {
     if (ok) {
       inavi_split_open = opening;
       auto &scene = QUIState::ui_state.scene;
@@ -208,6 +215,9 @@ void OnroadWindow::updateInaviSplit() {
       scene.navi_on_boot = true;
       scene.navi_started_frame = 0;
       scene.move_to_background = true;
+      if (!pending_destination.isEmpty() && process->readAllStandardOutput().contains("C2_DESTINATION_SENT")) {
+        last_inavi_destination = pending_destination;
+      }
     } else {
       qWarning().noquote() << "iNavi window command failed:" << process->readAllStandardError();
       if (opening) inavi_split_requested = false;
@@ -228,9 +238,8 @@ void OnroadWindow::updateInaviSplit() {
   connect(process, &QProcess::errorOccurred, this,
           [finish](QProcess::ProcessError error) { if (error == QProcess::FailedToStart) finish(false); });
 
-  const bool parked = !QUIState::ui_state.scene.ignition;
   process->start("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, opening ? "open" : "close",
-                 "inavi", parked ? "1" : "0"});
+                 "inavi", parked ? "1" : "0", pending_destination});
 }
 
 void OnroadWindow::updateState(const UIState &s) {
