@@ -1,0 +1,94 @@
+#!/opt/opkr-c2-reports/.venv/bin/python
+"""Interactively replace the admin login of a deployed C2 portal."""
+
+from base64 import b64encode
+import fcntl
+from getpass import getpass
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.error import URLError
+from urllib.request import ProxyHandler, Request, build_opener
+
+from werkzeug.security import generate_password_hash
+
+
+DIRECTORY = Path("/etc/opkr-c2-reports")
+CONFIG = DIRECTORY / "service.env"
+SERVICE = "opkr-c2-reports.service"
+
+
+def write_env(text):
+  with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=DIRECTORY, delete=False) as stream:
+    temp = Path(stream.name)
+    try:
+      stream.write(text)
+      stream.flush()
+      os.fsync(stream.fileno())
+      os.replace(temp, CONFIG)
+    finally:
+      temp.unlink(missing_ok=True)
+
+
+def replace_login(config, username, password):
+  credentials = {
+    "OPKR_REPORT_ADMIN": username,
+    "OPKR_REPORT_PASSWORD_HASH": generate_password_hash(password),
+    "OPKR_REPORT_SECRET": secrets.token_hex(32),
+  }
+  lines = [line for line in config.splitlines() if line.partition("=")[0].strip() not in credentials]
+  lines.extend(f"{key}={value}" for key, value in credentials.items())
+  return "\n".join(lines) + "\n"
+
+
+def restart():
+  subprocess.run(["systemctl", "restart", SERVICE], check=True, timeout=25)
+
+
+def verify_login(username, password):
+  authorization = b64encode(f"{username}:{password}".encode()).decode("ascii")
+  request = Request("http://127.0.0.1:8736/c2/error-logs", headers={"Authorization": "Basic " + authorization})
+  client = build_opener(ProxyHandler({}))
+  for _ in range(12):
+    try:
+      with client.open(request, timeout=1) as response:
+        if response.status == 200:
+          return
+    except (URLError, TimeoutError):
+      pass
+    time.sleep(0.5)
+  raise RuntimeError("새 관리자 로그인을 확인할 수 없습니다.")
+
+
+def main():
+  if os.geteuid() != 0 or not sys.stdin.isatty() or not sys.stderr.isatty():
+    raise SystemExit("서버의 SSH 터미널에서 sudo opkr-c2-admin을 실행하세요.")
+  os.umask(0o077)
+  username = input("새 관리자 아이디 (영문·숫자·점·밑줄·하이픈, 3~40자): ").strip()
+  if not re.fullmatch(r"[A-Za-z0-9_.-]{3,40}", username):
+    raise SystemExit("아이디 형식을 확인하세요.")
+  password = getpass("새 비밀번호 (14자 이상): ")
+  if not 14 <= len(password) <= 256 or password != getpass("새 비밀번호 다시 입력: "):
+    raise SystemExit("비밀번호가 일치하는지와 길이를 확인하세요.")
+  with (DIRECTORY / "admin-update.lock").open("a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    original = CONFIG.read_text(encoding="utf-8")
+    write_env(replace_login(original, username, password))
+    try:
+      restart()
+      verify_login(username, password)
+    except (RuntimeError, OSError, subprocess.SubprocessError, KeyboardInterrupt):
+      write_env(original)
+      restart()
+      raise SystemExit("새 로그인을 확인하지 못해 이전 설정으로 복구했습니다.")
+    (DIRECTORY / "initial-admin-password").unlink(missing_ok=True)
+  print("관리자 로그인을 변경했습니다. 새 브라우저 창에서 새 아이디로 로그인하세요.")
+
+
+if __name__ == "__main__":
+  main()

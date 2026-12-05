@@ -20,4 +20,6 @@
 
 `opkr-c2-reports.service`, `opkr-c2-reports-purge.service`, `opkr-c2-reports-purge.timer`를 시스템 서비스로 설치합니다. HTTP 설정에는 `nginx-zone.conf`, 기존 HTTPS 가상 호스트에는 `nginx-location.conf`를 포함합니다. `nginx -t` 통과 후에만 다시 불러옵니다. `/c2`는 기존 `/apk/` 다운로드와 오류 로그, 기기 관리, 프리셋 식별 코드 메뉴를 엽니다. HTTP에서 HTTPS 전환은 기존 가상 호스트 설정을 사용합니다. 비밀번호나 코드는 URL에 넣지 않습니다.
 
+웹 관리자 로그인을 변경하려면 `opkr-c2-admin`을 루트 소유로 `/usr/local/sbin/opkr-c2-admin`에 설치하고, 서버 SSH 터미널에서 `sudo opkr-c2-admin`을 실행합니다. 새 로그인을 확인하면 초기 비밀번호 파일을 정리합니다. 확인에 실패하면 이전 설정으로 복구합니다.
+
 Gunicorn은 루프백에서만 수신합니다. SQLite는 `/var/lib/opkr-c2-reports`에 저장됩니다. 로그는 SHA-256으로 중복 확인하며, 기기별 시간당 3건·하루 10건, 요청 본문 24 KiB, 저장중인 보고서 5,000건으로 제한합니다. 30일 지난 보고서는 매일 삭제합니다. 운영 백업이 필요하면 이 디렉터리는 접근을 제한하고 동일한 보존 기간으로 관리합니다.
