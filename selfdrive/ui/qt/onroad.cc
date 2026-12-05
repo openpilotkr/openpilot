@@ -214,7 +214,7 @@ void OnroadWindow::updateInaviSplit() {
     if (inavi_stop_retry.isValid() && inavi_stop_retry.elapsed() < 1000) return;
     action = "stop";
   } else if (opening && inavi_split_open) {
-    if (!inavi_destination_poll.isValid() || inavi_destination_poll.elapsed() >= 1000) {
+    if (inavi_expanded_stack.isEmpty() && (!inavi_destination_poll.isValid() || inavi_destination_poll.elapsed() >= 1000)) {
       inavi_destination_poll.start();
       destination = QString::fromStdString(Params().get("ExternalNaviDestination"));
       if (destination.isEmpty()) last_inavi_destination.clear();
@@ -248,6 +248,7 @@ void OnroadWindow::updateInaviSplit() {
         inavi_stop_requested = false;
         inavi_stop_retry.invalidate();
         inavi_split_open = false;
+        inavi_expanded_stack.clear();
         last_inavi_destination.clear();
         inavi_destination_poll.invalidate();
         scene.map_is_running = false;
@@ -262,8 +263,11 @@ void OnroadWindow::updateInaviSplit() {
       }
     } else if (action == "destination") {
       if (ok) last_inavi_destination = destination;
-    } else if (ok && action != "restore") {
+    } else if (action == "restore") {
+      if (ok) inavi_expanded_stack = QString::fromLatin1(process->readAllStandardOutput()).trimmed();
+    } else if (ok) {
       inavi_split_open = action == "open";
+      inavi_expanded_stack.clear();
       scene.map_is_running = true;
       scene.map_on_top = false;
       scene.map_on_overlay = !inavi_split_open;
@@ -295,7 +299,8 @@ void OnroadWindow::updateInaviSplit() {
           [finish](QProcess::ProcessError error) { if (error == QProcess::FailedToStart) finish(false); });
 
   process->start("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, action,
-                 "inavi", parked ? "1" : "0", destination});
+                 "inavi", parked ? "1" : "0", destination, inavi_expanded_stack,
+                 inavi_split_open ? "split" : "background"});
 }
 
 void OnroadWindow::updateState(const UIState &s) {

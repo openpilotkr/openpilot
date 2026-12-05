@@ -82,6 +82,7 @@ private:
   QElapsedTimer inavi_stop_retry;
   bool inavi_checking_android_window = false;
   QElapsedTimer inavi_android_window_poll;
+  QString inavi_expanded_stack;
   QString last_inavi_destination;
   QElapsedTimer inavi_destination_poll;
   bool show_sidebar_after_inavi_close = false;

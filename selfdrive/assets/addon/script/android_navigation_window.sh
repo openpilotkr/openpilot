@@ -8,6 +8,8 @@ action=$1
 provider=$2
 cold=${3:-0}
 destination=${4:-}
+expanded_stack=${5:-}
+inavi_layout=${6:-background}
 am=/system/bin/am
 case "$provider" in
   inavi) activity=com.thinkware.inaviair/com.thinkware.inaviair.UIActivity ;;
@@ -34,11 +36,13 @@ find_task() {
     case "$line" in
       'Stack id='*)
         if [ -n "$task" ]; then
-          printf '%s %s %s\n' "$id" "$task" "$shared"
+          printf '%s %s %s %s\n' "$id" "$task" "$shared" "$bounds"
           return 0
         fi
         id=${line#Stack id=}
         id=${id%% *}
+        bounds=${line#*bounds=}
+        bounds=${bounds%% *}
         case "$line" in *' displayId=0') ;; *) id= ;; esac
         shared=0
         ;;
@@ -54,7 +58,13 @@ find_task() {
 $stacks
 EOF
   [ -n "$task" ] || return 1
-  printf '%s %s %s\n' "$id" "$task" "$shared"
+  printf '%s %s %s %s\n' "$id" "$task" "$shared" "$bounds"
+}
+
+resize_stack() {
+  "$am" stack resize "$1" "$2" 0 "$width" "$height" >&2 || return 1
+  info=$("$am" stack info "$1") || return 1
+  case "$info" in *"bounds=[$2,0][$width,$height]"*) return 0 ;; *) return 1 ;; esac
 }
 
 set_left_edge() {
@@ -68,9 +78,7 @@ set_left_edge() {
     set -- $target
   fi
   [ "$3" = 0 ] && [ "$1" != 0 ] || return 1
-  "$am" stack resize "$1" "$left" 0 "$width" "$height" || return 1
-  info=$("$am" stack info "$1") || return 1
-  case "$info" in *"bounds=[$left,0][$width,$height]"*) return 0 ;; *) return 1 ;; esac
+  resize_stack "$1" "$left"
 }
 
 focused_task() {
@@ -78,32 +86,47 @@ focused_task() {
 }
 
 restore_focused_app() {
-  # Android 6 can launch an activity in the focused iNavi stack. Move its task
-  # back to the display's full-screen stack without restarting the activity.
-  compact=0
-  tasks=
+  target=$(find_task) || return 0
+  set -- $target
+  [ "$1" != 0 ] || return 0
+  if [ "$1" = "$expanded_stack" ] && [ "$4" = "[0,0][$width,$height]" ]; then
+    # Back finishes the external activity and resumes the iNavi task beneath it.
+    if [ "$(focused_task)" = "$2" ]; then
+      left=$((width - 1))
+      [ "$inavi_layout" != split ] || left=$((width / 2))
+      resize_stack "$1" "$left"
+    else
+      printf '%s\n' "$1"
+    fi
+    return $?
+  fi
+  [ "$3" = 1 ] || return 0
+  case "$4" in
+    "[$((width - 1)),0][$width,$height]"|"[$((width / 2)),0][$width,$height]") ;;
+    *) return 0 ;;
+  esac
+
+  focused=$(focused_task)
+  [ -n "$focused" ] && [ "$focused" != "$2" ] || return 0
+  # Keep both tasks in this stack so Android can finish the foreground activity on Back.
+  inside=0
   while read -r line; do
     case "$line" in
-      'Stack id='*"bounds=[$((width - 1)),0][$width,$height] displayId=0"|\
-      'Stack id='*"bounds=[$((width / 2)),0][$width,$height] displayId=0") compact=1 ;;
-      'Stack id='*) compact=0 ;;
+      "Stack id=$1 "*) inside=1 ;;
+      'Stack id='*) inside=0 ;;
       'taskId='*": $package/"*) ;;
-      'taskId='*)
-        if [ "$compact" = 1 ]; then
-          task=${line#taskId=}
-          tasks="$tasks ${task%%:*}"
+      "taskId=$focused:"*)
+        if [ "$inside" = 1 ]; then
+          resize_stack "$1" 0 || return 1
+          printf '%s\n' "$1"
+          return 0
         fi
         ;;
     esac
   done <<EOF
 $stacks
 EOF
-  [ -n "$tasks" ] || return 0
-  focused=$(focused_task)
-  [ -n "$focused" ] || return 0
-  case " $tasks " in
-    *" $focused "*) "$am" stack movetask "$focused" 0 true ;;
-  esac
+  return 0
 }
 
 start_activity() {
