@@ -127,7 +127,46 @@ TogglesPanel::TogglesPanel(SettingsWindow *parent) : ListWidget(parent) {
 
 DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
   setSpacing(settings_row_spacing);
-  addItem(new LabelControl(tr("Dongle ID"), getDongleId().value_or(tr("N/A"))));
+  const QString id = getDongleId().value_or("");
+  auto *dongle = new LabelControl(tr("Dongle ID"), id.isEmpty() ? tr("N/A") : id);
+  addItem(dongle);
+  if (Hardware::EON() && (id.isEmpty() || id == "maintenance")) {
+    dongle->hide();
+    auto *registration = new ButtonControl(tr("Dongle ID"), tr("Register Device"));
+    addItem(registration);
+    registration->setEnabled(params.getBool("IsOffroad"));
+    connect(parent, &SettingsWindow::offroadTransition, registration, [registration](bool offroad) {
+      registration->setEnabled(offroad && !registration->property("registering").toBool());
+    });
+    connect(registration, &ButtonControl::clicked, this, [this, registration, dongle] {
+      if (!params.getBool("IsOffroad")) return;
+      auto *process = new QProcess(this);
+      registration->setProperty("registering", true);
+      registration->setEnabled(false);
+      registration->setText(tr("Registering…"));
+      const auto finished = [this, registration, dongle, process] {
+        process->disconnect(this);
+        process->deleteLater();
+        registration->setProperty("registering", false);
+        const auto id = getDongleId().value_or("");
+        if (!id.isEmpty() && id != "maintenance") {
+          dongle->setText(id);
+          dongle->show();
+          registration->hide();
+        } else {
+          registration->setText(tr("Register Device"));
+          registration->setEnabled(params.getBool("IsOffroad"));
+          if (isVisible()) ConfirmationDialog::alert(tr("Could not register this C2. Check the network and try again."), this);
+        }
+      };
+      connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, finished);
+      connect(process, &QProcess::errorOccurred, this, [finished](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) finished();
+      });
+      QTimer::singleShot(20000, process, [process] { if (process->state() != QProcess::NotRunning) process->kill(); });
+      process->start("python3", {"/data/openpilot/selfdrive/athena/registration.py"});
+    });
+  }
   addItem(new LabelControl(tr("Serial"), params.get("HardwareSerial").c_str()));
 
   auto *driving_camera = new OpenpilotView();
@@ -396,6 +435,18 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
  // addItem(new GitPullOnBootToggle());
 
   addItem(new CPresetWidget());
+  if (Hardware::EON()) {
+    auto *errors = new ButtonControl(tr("Error details"), tr("VIEW"));
+    connect(errors, &ButtonControl::clicked, this, [this] {
+      if (!params.getBool("IsOffroad")) {
+        ConfirmationDialog::alert(tr("Open diagnostic logs while off-road."), this);
+        return;
+      }
+      C2ReportDialog dialog("build", {}, this);
+      dialog.exec();
+    });
+    addItem(errors);
+  }
 
   addItem(new CGitGroup());
 

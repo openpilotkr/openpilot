@@ -7,6 +7,9 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QScroller>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QTimer>
 
 #include "selfdrive/hardware/hw.h"
 #include "selfdrive/ui/qt/util.h"
@@ -357,6 +360,165 @@ QString MultiOptionDialog::getSelection(const QString &prompt_text, const QStrin
   return "";
 }
 
+
+C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWidget *parent)
+    : QDialogBase(parent), kind(kind) {
+  auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(48, 36, 48, 36);
+  const bool preset = kind.startsWith("preset");
+  const bool loading = kind == "preset-view" || kind == "preset-import";
+  auto *heading = new QLabel(preset ? tr("Server parameter preset") : tr("Error details"), this);
+  heading->setStyleSheet("font-size: 58px; font-weight: bold;");
+  layout->addWidget(heading);
+
+  preview = new QLabel(this);
+  preview->setTextFormat(Qt::PlainText);
+  preview->setWordWrap(true);
+  preview->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+  preview->setStyleSheet("font-size: 37px; padding: 18px;");
+  auto *scroll = new ScrollView(preview, this);
+  enable_touch_scrollbar(scroll);
+  layout->addWidget(scroll, 1);
+
+  status = new QLabel(this);
+  status->setTextFormat(Qt::PlainText);
+  status->setWordWrap(true);
+  status->setStyleSheet("font-size: 34px;");
+  layout->addWidget(status);
+
+  auto *buttons = new QHBoxLayout;
+  auto *close = new QPushButton(tr("Close"), this);
+  action = new QPushButton(loading ? tr("Retrieve from server") :
+                           (preset ? tr("Save to server") : tr("Send error log")), this);
+  buttons->addWidget(close);
+  buttons->addWidget(action);
+  if (kind == "preset-import") {
+    preset_one = new QPushButton(tr("To Preset 1"), this);
+    preset_two = new QPushButton(tr("To Preset 2"), this);
+    for (auto *button : {preset_one, preset_two}) {
+      button->hide();
+      buttons->addWidget(button);
+    }
+    connect(preset_one, &QPushButton::clicked, this, [this] { importPreset(1); });
+    connect(preset_two, &QPushButton::clicked, this, [this] { importPreset(2); });
+  }
+  layout->addLayout(buttons);
+  connect(close, &QPushButton::clicked, this, &QDialog::reject);
+  connect(action, &QPushButton::clicked, this, &C2ReportDialog::transfer);
+
+  if (loading) {
+    preview->setText(tr("Enter your preset code to open the settings saved on the server."));
+  } else {
+    action->setEnabled(false);
+    status->setText(tr("Preparing preview…"));
+    run(preset ? QStringList{"preset"} : QStringList{"collect", kind}, message.toUtf8(),
+        [this, preset](const QJsonObject &data) {
+      if (data.isEmpty() || (preset && data.value("parameters").toObject().isEmpty()) ||
+          (!preset && data.value("message").toString().isEmpty() && data.value("log").toString().isEmpty())) {
+        status->setText(tr("No data is available to send."));
+        return;
+      }
+      payload = data;
+      showPayload(data);
+      status->setText(preset ? tr("Saving replaces the server backup for this preset code.") :
+                      tr("Review the excerpt before sending it to opkr.o-r.kr."));
+      action->setEnabled(true);
+    });
+  }
+}
+
+void C2ReportDialog::run(const QStringList &arguments, const QByteArray &data,
+                         const std::function<void(const QJsonObject &)> &completed) {
+  auto *process = new QProcess(this);
+  busy = true;
+  connect(process, &QProcess::started, this, [process, data] {
+    process->write(data);
+    process->closeWriteChannel();
+  });
+  const auto finish = [this, process, completed](bool ok) {
+    busy = false;
+    const auto response = ok ? QJsonDocument::fromJson(process->readAllStandardOutput()).object() : QJsonObject{};
+    process->disconnect(this);
+    process->deleteLater();
+    completed(response);
+  };
+  connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+          [finish](int code, QProcess::ExitStatus status) { finish(code == 0 && status == QProcess::NormalExit); });
+  connect(process, &QProcess::errorOccurred, this,
+          [finish](QProcess::ProcessError error) { if (error == QProcess::FailedToStart) finish(false); });
+  QTimer::singleShot(22000, process, [process] { if (process->state() != QProcess::NotRunning) process->kill(); });
+  process->start("python3", QStringList{"/data/openpilot/selfdrive/c2_error_report.py"} + arguments);
+}
+
+void C2ReportDialog::showPayload(const QJsonObject &data) {
+  QStringList lines;
+  const auto revision = data.value("revision").toString();
+  if (!revision.isEmpty()) lines << tr("Git revision %1").arg(revision);
+  if (kind.startsWith("preset")) {
+    const auto parameters = data.value("parameters").toObject();
+    for (auto it = parameters.constBegin(); it != parameters.constEnd(); ++it) lines << it.key() + " = " + it.value().toString();
+  } else {
+    lines << data.value("message").toString() << data.value("log").toString();
+  }
+  preview->setText(lines.join('\n').trimmed());
+}
+
+void C2ReportDialog::transfer() {
+  if (busy) return;
+  const bool preset = kind.startsWith("preset");
+  const bool loading = kind == "preset-view" || kind == "preset-import";
+  QString code;
+  if (preset || ask_for_code || !QFileInfo::exists("/data/.opkr-c2-report-token")) {
+    code = InputDialog::getText(preset ? tr("Preset identification code") : tr("Device upload code"),
+                                this, tr("Enter the code issued by the OPKR administrator."), true).trimmed();
+    if (code.isEmpty()) return;
+  }
+  action->setEnabled(false);
+  if (preset_one) {
+    preset_one->hide();
+    preset_two->hide();
+  }
+  status->setText(loading ? tr("Retrieving settings…") : tr("Sending…"));
+  run({loading ? "view" : "send"}, QJsonDocument(QJsonObject{{"report", payload}, {"token", code}}).toJson(QJsonDocument::Compact),
+      [this](const QJsonObject &data) { result(data); });
+}
+
+void C2ReportDialog::importPreset(int slot) {
+  if (busy || !ConfirmationDialog::confirm(tr("Replace local Preset %1 with these settings?").arg(slot), this)) return;
+  run({"import", QString::number(slot)}, QJsonDocument(payload.value("parameters").toObject()).toJson(QJsonDocument::Compact),
+      [this](const QJsonObject &data) { result(data); });
+}
+
+void C2ReportDialog::result(const QJsonObject &data) {
+  const auto outcome = data.value("status").toString();
+  action->setEnabled(outcome != "sent");
+  if (outcome == "sent") {
+    status->setText(tr("Saved on server. Reference %1").arg(data.value("receipt").toString()));
+  } else if (outcome == "loaded") {
+    payload = data;
+    showPayload(data);
+    status->setText(tr("Server settings retrieved."));
+    if (preset_one) {
+      preset_one->show();
+      preset_two->show();
+    }
+  } else if (outcome == "imported") {
+    status->setText(tr("Saved %1 settings to the local preset.").arg(data.value("count").toInt()));
+  } else if (outcome == "token") {
+    ask_for_code = true;
+    status->setText(tr("The code is invalid or revoked. Enter another code."));
+  } else if (outcome == "registration") {
+    status->setText(tr("Register this C2 before sending error logs."));
+  } else if (outcome == "missing") {
+    status->setText(tr("No settings have been saved for this code."));
+  } else if (outcome == "limited") {
+    status->setText(tr("The server limit was reached. Try again later."));
+  } else if (outcome == "offroad") {
+    status->setText(tr("Save to a local preset while off-road."));
+  } else {
+    status->setText(tr("Could not complete the request. Check the connection and try again."));
+  }
+}
 
 // Update Info
 

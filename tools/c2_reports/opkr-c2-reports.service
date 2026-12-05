@@ -1,0 +1,22 @@
+[Unit]
+Description=OPKR C2 diagnostic inbox and preset storage
+After=network.target
+
+[Service]
+Type=simple
+User=opkr-c2-reports
+Group=opkr-c2-reports
+StateDirectory=opkr-c2-reports
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/opkr-c2-reports
+EnvironmentFile=/etc/opkr-c2-reports/service.env
+ExecStart=/opt/opkr-c2-reports/.venv/bin/gunicorn --bind 127.0.0.1:8736 --workers 2 --timeout 20 tools.c2_reports.server:create_app()
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

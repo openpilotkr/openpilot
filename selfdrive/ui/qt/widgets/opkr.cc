@@ -353,6 +353,25 @@ CPresetWidget::CPresetWidget() : CGroupWidget( tr("Parameter Preset") )
 
   pBoxLayout->addLayout( presetone_layout );
   pBoxLayout->addLayout( presettwo_layout );
+  if (Hardware::EON()) {
+    const QVector<QPair<QString, QString>> server_actions = {
+      {tr("Save user settings to server"), "preset"},
+      {tr("View saved settings on server"), "preset-view"},
+      {tr("Retrieve settings from server"), "preset-import"},
+    };
+    for (const auto &entry : server_actions) {
+      auto *button = new ButtonControl(entry.first, tr("OPEN"));
+      connect(button, &ButtonControl::clicked, this, [this, mode = entry.second] {
+        if (!Params().getBool("IsOffroad")) {
+          ConfirmationDialog::alert(tr("Open server presets while off-road."), this);
+          return;
+        }
+        C2ReportDialog dialog(mode, {}, this);
+        dialog.exec();
+      });
+      pBoxLayout->addWidget(button);
+    }
+  }
   pBoxLayout->addWidget( paraminit_btn );
 
 

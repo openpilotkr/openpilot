@@ -2,7 +2,7 @@
 
 #include <QDebug>
 #include <QFileInfo>
-#include <QDateTime>
+#include <cmath>
 #include <QMouseEvent>
 #include <QProcess>
 #include <QVBoxLayout>
@@ -46,6 +46,17 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
   alerts->raise();
 
   if (Hardware::EON()) {
+    error_report_button = new QPushButton(tr("Error details"), this);
+    error_report_button->setFixedSize(440, 80);
+    error_report_button->setStyleSheet("font-size: 36px; color: white; background: #373737; border-radius: 14px;");
+    error_report_button->hide();
+    connect(error_report_button, &QPushButton::clicked, this, [this] {
+      if (error_report_dialog || error_report_kind.isEmpty()) return;
+      C2ReportDialog dialog(error_report_kind, error_report_message, this);
+      error_report_dialog = &dialog;
+      dialog.exec();
+      error_report_dialog = nullptr;
+    });
     hud_preview_bar = new QWidget(this);
     hud_preview_bar->setObjectName("hudPreviewBar");
     hud_preview_bar->setStyleSheet(R"(
@@ -158,6 +169,7 @@ void OnroadWindow::positionHudPreviewBar() {
 void OnroadWindow::resizeEvent(QResizeEvent *event) {
   QWidget::resizeEvent(event);
   positionHudPreviewBar();
+  if (error_report_button) error_report_button->move((width() - error_report_button->width()) / 2, 35);
   if (inavi_split_spacer) inavi_split_spacer->setFixedWidth(qMax(0, (width() - 2 * bdr_s) / 2));
 }
 
@@ -304,23 +316,30 @@ void OnroadWindow::updateState(const UIState &s) {
   }
   QColor bgColor = bg_colors[s.status];
   Alert alert = Alert::get(*(s.sm), s.scene.started_frame);
+  if (error_report_button) {
+    if (s.sm->frame % UI_FREQ == 0) tmux_error_available = QFileInfo::exists("/data/log/error.txt");
+    const bool unavailable = alert.type == "controlsWaiting" || alert.type == "controlsUnresponsive" ||
+                             alert.text1 == "openpilot Unavailable" || alert.text1 == QStringLiteral("오픈파일럿 사용불가");
+    const bool stopped = !s.scene.ignition || (s.sm->alive("carState") && s.sm->valid("carState") &&
+                         std::abs((*s.sm)["carState"].getCarState().getVEgo()) < 0.1f);
+    const bool engaged = s.sm->alive("controlsState") && (*s.sm)["controlsState"].getControlsState().getEnabled();
+    const bool available = s.scene.started && stopped && !engaged && !s.is_OpenpilotViewEnabled &&
+                           (unavailable || (tmux_error_available && s.scene.show_error));
+    const bool newly_available = available && error_report_button->isHidden();
+    error_report_button->setVisible(available);
+    if (available) {
+      error_report_kind = unavailable ? "controls" : "process";
+      error_report_message = unavailable ? (alert.text1 + '\n' + alert.text2).trimmed() : QString{};
+      if (newly_available) error_report_button->raise();
+    }
+    if ((!stopped || engaged || !s.scene.started) && error_report_dialog) error_report_dialog->reject();
+  }
   if (s.sm->updated("controlsState") || !alert.equal({})) {
     if (alert.type == "controlsUnresponsive") {
       bgColor = bg_colors[STATUS_ALERT];
     }
     if (!QUIState::ui_state.is_OpenpilotViewEnabled) {
-      // opkr
-      if (QFileInfo::exists("/data/log/error.txt") && s.scene.show_error && !s.scene.tmux_error_check) {
-        QFileInfo fileInfo;
-        fileInfo.setFile("/data/log/error.txt");
-        QDateTime modifiedtime = fileInfo.lastModified();
-        QString modified_time = modifiedtime.toString("yyyy-MM-dd hh:mm:ss ");
-        const std::string txt = util::read_file("/data/log/error.txt");
-        if (RichTextDialog::alert(modified_time + QString::fromStdString(txt), this)) {
-          QUIState::ui_state.scene.tmux_error_check = true;
-        }
-      }
-	  alerts->updateAlert(alert, bgColor);
+      alerts->updateAlert(alert, bgColor);
     }
   }
   if (bg != bgColor) {

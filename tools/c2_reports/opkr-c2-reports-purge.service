@@ -1,0 +1,16 @@
+[Unit]
+Description=Expire old C2 diagnostic reports
+
+[Service]
+Type=oneshot
+User=opkr-c2-reports
+Group=opkr-c2-reports
+StateDirectory=opkr-c2-reports
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/opkr-c2-reports
+ExecStart=/opt/opkr-c2-reports/.venv/bin/python -m tools.c2_reports.server purge
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes

@@ -1,9 +1,15 @@
 #include "selfdrive/ui/qt/window.h"
 
 #include <QFontDatabase>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QProcess>
+#include <QTimer>
 
 #include "selfdrive/hardware/hw.h"
 #include "selfdrive/common/params.h"
+#include "selfdrive/ui/qt/widgets/input.h"
 
 MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
   main_layout = new QStackedLayout(this);
@@ -44,6 +50,7 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
   QObject::connect(&qs, &QUIState::uiUpdate, &device, &Device::update);
   QObject::connect(&qs, &QUIState::offroadTransition, [=](bool offroad) {
     if (!offroad) {
+      if (auto *notice = homeWindow->findChild<RichTextDialog *>("c2ReportNotice")) notice->reject();
       closeSettings();
     }
   });
@@ -75,6 +82,56 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
     }
   )");
   setAttribute(Qt::WA_NoSystemBackground);
+  if (Hardware::EON()) QTimer::singleShot(4000, this, &MainWindow::checkC2Notices);
+}
+
+void MainWindow::checkC2Notices() {
+  if (!QFileInfo::exists("/data/.opkr-c2-report-token")) return;
+  if (!Params().getBool("IsOffroad") || main_layout->currentWidget() != homeWindow || QApplication::activeModalWidget()) {
+    QTimer::singleShot(60000, this, &MainWindow::checkC2Notices);
+    return;
+  }
+  auto *process = new QProcess(this);
+  const auto finished = [this, process](bool ok) {
+    process->disconnect(this);
+    const QJsonObject response = ok ? QJsonDocument::fromJson(process->readAllStandardOutput()).object() : QJsonObject{};
+    process->deleteLater();
+    if (response.value("status").toString() == "inactive") return;
+    if (response.value("status").toString() != "ok" || main_layout->currentWidget() != homeWindow ||
+        !Params().getBool("IsOffroad") || QApplication::activeModalWidget()) {
+      QTimer::singleShot(60000, this, &MainWindow::checkC2Notices);
+      return;
+    }
+    const auto notices = response.value("notices").toArray();
+    for (const auto &entry : notices) {
+      if (!Params().getBool("IsOffroad") || main_layout->currentWidget() != homeWindow) break;
+      const auto item = entry.toObject();
+      const QString reply = item.value("reply").toString().left(700);
+      if (reply.isEmpty()) continue;
+      const QString number = item.value("id").toString();
+      const QString text = (tr("Update on error report %1").arg(number) + "\n\n" + reply).toHtmlEscaped().replace('\n', "<br>");
+      RichTextDialog notice(text, RichTextDialog::tr("Ok"), homeWindow);
+      notice.setObjectName("c2ReportNotice");
+      if (notice.exec() == QDialog::Accepted) {
+        auto *ack = new QProcess(this);
+        const auto data = QJsonDocument(QJsonObject{{"id", number}, {"notice", item.value("notice")}}).toJson(QJsonDocument::Compact);
+        connect(ack, &QProcess::started, ack, [ack, data] { ack->write(data); ack->closeWriteChannel(); });
+        connect(ack, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), ack, &QObject::deleteLater);
+        connect(ack, &QProcess::errorOccurred, ack, [ack](QProcess::ProcessError error) {
+          if (error == QProcess::FailedToStart) ack->deleteLater();
+        });
+        QTimer::singleShot(12000, ack, [ack] { if (ack->state() != QProcess::NotRunning) ack->kill(); });
+        ack->start("python3", {"/data/openpilot/selfdrive/c2_error_report.py", "ack"});
+      }
+    }
+  };
+  connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+          [finished](int code, QProcess::ExitStatus status) { finished(code == 0 && status == QProcess::NormalExit); });
+  connect(process, &QProcess::errorOccurred, this, [finished](QProcess::ProcessError error) {
+    if (error == QProcess::FailedToStart) finished(false);
+  });
+  QTimer::singleShot(12000, process, [process] { if (process->state() != QProcess::NotRunning) process->kill(); });
+  process->start("python3", {"/data/openpilot/selfdrive/c2_error_report.py", "notices"});
 }
 
 void MainWindow::openSettings() {

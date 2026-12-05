@@ -1,0 +1,95 @@
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import re
+import tempfile
+
+import jwt
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from werkzeug.security import generate_password_hash
+
+from tools.c2_reports.server import PREFIX, create_app
+
+
+with tempfile.TemporaryDirectory() as data:
+  os.environ.update(OPKR_REPORT_DB=str(Path(data) / 'test.db'), OPKR_REPORT_ADMIN='admin',
+                    OPKR_REPORT_PASSWORD_HASH=generate_password_hash('local-fixture-password'),
+                    OPKR_REPORT_SECRET='local-fixture-session-secret-for-test')
+  app = create_app()
+  c = app.test_client()
+  admin = {'auth': ('admin', 'local-fixture-password'), 'base_url': 'https://opkr.o-r.kr'}
+  assert c.get(PREFIX).status_code == 401
+  assert '오류 로그 확인' in c.get('/c2').get_data(as_text=True)
+
+  private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+  public = private.public_key().public_bytes(serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH).decode()
+
+  def register(instance, **extra):
+    now = int(datetime.now(timezone.utc).timestamp())
+    claims = {'aud': 'opkr-c2-registration', 'iat': now, 'exp': now + 90, 'sub': instance, **extra}
+    return c.post(PREFIX + '/register', json=dict(public_key=public, proof=jwt.encode(claims, private, algorithm='RS256')))
+
+  first = register('1' * 32)
+  first_id = first.json['dongle_id']
+  assert first.status_code == 201
+  assert register('1' * 32).json['dongle_id'] == first_id
+  second_id = register('2' * 32).json['dongle_id']
+  assert first_id != second_id
+  assert register('1' * 32, aud='other').status_code == 401
+
+  def csrf(path):
+    text = c.get(PREFIX + path, **admin).get_data(as_text=True)
+    return re.search(r'name="csrf" value="([a-f0-9]+)"', text)[1]
+
+  def code(path, **values):
+    result = c.post(PREFIX + path, data={'csrf': csrf(path), **values}, **admin)
+    assert result.status_code == 200, result.get_data(as_text=True)
+    return re.search(r'<code>([a-f0-9]{24})</code>', result.get_data(as_text=True))[1]
+
+  assert c.post(PREFIX + '/devices', data={'dongle': first_id, 'label': 'A'}, **admin).status_code == 403
+  first_code = code('/devices', dongle=first_id, label='첫 기기')
+  second_code = code('/devices', dongle=second_id, label='다른 기기')
+  first_auth = {'Authorization': 'Bearer ' + first_code, 'X-OPKR-Dongle': first_id}
+  second_auth = {'Authorization': 'Bearer ' + second_code, 'X-OPKR-Dongle': second_id}
+  error = {'kind': 'process', 'revision': 'abcdef0', 'message': '오류 <script>',
+           'log': 'Traceback\npassword=test-value\nerror from 192.168.0.10'}
+  assert c.post(PREFIX + '/upload', json=error).status_code == 401
+  assert c.post(PREFIX + '/upload', json=error, headers={**first_auth, 'X-OPKR-Dongle': second_id}).status_code == 401
+  receipt = c.post(PREFIX + '/upload', json=error, headers=first_auth).json['receipt']
+  duplicate = c.post(PREFIX + '/upload', json=error, headers=first_auth)
+  assert duplicate.status_code == 200 and duplicate.json['receipt'] == receipt
+  for attempt in range(1, 4):
+    result = c.post(PREFIX + '/upload', json={**error, 'message': 'Exception ' + str(attempt)}, headers=first_auth)
+    assert result.status_code == (429 if attempt == 3 else 201)
+  assert c.post(PREFIX + '/upload', json={**error, 'log': 'a' * 30000}, headers=first_auth).status_code == 413
+
+  path = '/report/' + receipt
+  detail = c.get(PREFIX + path, **admin).get_data(as_text=True)
+  assert 'test-value' not in detail and '192.168.0.10' not in detail and '&lt;script&gt;' in detail
+  result = c.post(PREFIX + path, data={'csrf': csrf(path), 'action': 'status', 'status': 'resolved', 'reply': '해결 완료'}, **admin)
+  assert result.status_code == 303
+  notices = c.get(PREFIX + '/notices', headers=first_auth).json['notices']
+  assert len(notices) == 1 and notices[0]['id'] == receipt and notices[0]['reply'] == '해결 완료'
+  assert c.get(PREFIX + '/notices', headers=second_auth).json == {'notices': []}
+  assert c.post(PREFIX + '/notices/' + receipt, json=notices[0], headers=second_auth).status_code == 404
+  assert c.post(PREFIX + '/notices/' + receipt, json=notices[0], headers=first_auth).status_code == 200
+  assert c.get(PREFIX + '/notices', headers=first_auth).json == {'notices': []}
+
+  backup = code('/backup-codes', label='첫 사용자')
+  other_backup = code('/backup-codes', label='두 번째 사용자')
+  preset_auth = {'Authorization': 'Bearer ' + backup}
+  params = {'kind': 'preset', 'revision': 'abcdef0', 'parameters': {'OpkrAutoShutdown': '2'}}
+  assert c.put(PREFIX + '/preset', json=params, headers=first_auth).status_code == 401
+  assert c.put(PREFIX + '/preset', json={**params, 'parameters': {'GithubSshKeys': '123'}}, headers=preset_auth).status_code == 400
+  assert c.put(PREFIX + '/preset', json=params, headers=preset_auth).status_code == 201
+  pulled = c.get(PREFIX + '/preset', headers={**preset_auth, 'X-OPKR-Dongle': second_id})
+  assert pulled.status_code == 200 and pulled.json['parameters'] == params['parameters']
+  assert c.get(PREFIX + '/preset', headers={'Authorization': 'Bearer ' + other_backup}).status_code == 404
+
+  rotated = code('/devices', dongle=first_id, label='첫 기기')
+  assert rotated != first_code and c.get(PREFIX + '/notices', headers=first_auth).status_code == 401
+  assert c.get(PREFIX + path, **admin).status_code == 200
+  assert c.post(PREFIX + path, data={'csrf': csrf(path), 'action': 'delete', 'confirm': 'yes'}, **admin).status_code == 303
+  assert c.get(PREFIX + path, **admin).status_code == 404
+  print('PASS registration, scoped uploads, rate limiting, redaction, private presets, notices and admin controls')

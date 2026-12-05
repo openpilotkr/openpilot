@@ -4,6 +4,7 @@
 
 #include <QDialog>
 #include <QLabel>
+#include <QJsonObject>
 #include <QLineEdit>
 #include <QString>
 #include <QVBoxLayout>
@@ -14,6 +15,7 @@
 #include "selfdrive/ui/qt/widgets/keyboard.h"
 #include "selfdrive/common/params.h"
 
+class QPushButton;
 
 class QDialogBase : public QDialog {
   Q_OBJECT
@@ -81,6 +83,31 @@ public:
   explicit MultiOptionDialog(const QString &prompt_text, const QStringList &l, const QString &current, QWidget *parent);
   static QString getSelection(const QString &prompt_text, const QStringList &l, const QString &current, QWidget *parent);
   QString selection;
+};
+
+class C2ReportDialog : public QDialogBase {
+  Q_OBJECT
+
+public:
+  explicit C2ReportDialog(const QString &kind, const QString &message, QWidget *parent);
+
+private:
+  void run(const QStringList &arguments, const QByteArray &payload,
+           const std::function<void(const QJsonObject &)> &completed);
+  void transfer();
+  void importPreset(int slot);
+  void showPayload(const QJsonObject &data);
+  void result(const QJsonObject &data);
+
+  QString kind;
+  QJsonObject payload;
+  QLabel *preview;
+  QLabel *status;
+  QPushButton *action;
+  QPushButton *preset_one = nullptr;
+  QPushButton *preset_two = nullptr;
+  bool ask_for_code = false;
+  bool busy = false;
 };
 
 // UpdateInfoDialog

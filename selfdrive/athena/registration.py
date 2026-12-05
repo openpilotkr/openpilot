@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 import time
 import json
+import os
+import re
+import secrets
 import jwt
+import requests
 from pathlib import Path
 
 from datetime import datetime, timedelta
@@ -15,6 +19,37 @@ from selfdrive.swaglog import cloudlog
 
 
 UNREGISTERED_DONGLE_ID = "maintenance"
+OPKR_C2_REGISTER = "https://opkr.o-r.kr/c2/error-logs/register"
+
+
+def register_opkr_c2(pubkey):
+  instance_path = pubkey.parent / "opkr_c2_instance"
+  try:
+    try:
+      fd = os.open(str(instance_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+      pass
+    else:
+      with os.fdopen(fd, "w") as stream:
+        stream.write(secrets.token_hex(16))
+    instance = instance_path.read_text().strip()
+    if not re.fullmatch(r"[a-f0-9]{32}", instance):
+      return UNREGISTERED_DONGLE_ID
+    now = int(time.time())
+    proof = jwt.encode({"sub": instance, "iat": now, "exp": now + 90, "aud": "opkr-c2-registration"},
+                       pubkey.with_name("id_rsa").read_text(), algorithm="RS256")
+    if isinstance(proof, bytes):
+      proof = proof.decode("ascii")
+    with requests.post(OPKR_C2_REGISTER, json={"public_key": pubkey.read_text().strip(), "proof": proof},
+                       timeout=(3, 5), allow_redirects=False, stream=True) as response:
+      if response.status_code in (200, 201):
+        dongle = json.loads(response.raw.read(512).decode("utf-8")).get("dongle_id", "")
+        if isinstance(dongle, str) and re.fullmatch(r"[a-f0-9]{16}", dongle):
+          return dongle
+      cloudlog.info("OPKR C2 registration unavailable, HTTP %s", response.status_code)
+  except (OSError, ValueError, TypeError, AttributeError, jwt.PyJWTError, requests.exceptions.RequestException) as error:
+    cloudlog.warning("OPKR C2 registration failed (%s)", type(error).__name__)
+  return UNREGISTERED_DONGLE_ID
 
 
 def is_registered_device() -> bool:
@@ -34,10 +69,26 @@ def register(show_spinner=False) -> str:
   needs_registration = None in (IMEI, HardwareSerial, dongle_id)
 
   pubkey = Path(PERSIST+"/comma/id_rsa.pub")
+  opkr_c2 = EON and params.get("OPKRServer", encoding="utf8") in (None, "0") and not os.getenv("API_HOST")
   if not pubkey.is_file():
     dongle_id = UNREGISTERED_DONGLE_ID
     cloudlog.warning(f"missing public key: {pubkey}")
-  elif needs_registration:
+  elif opkr_c2:
+    if dongle_id in (None, "", UNREGISTERED_DONGLE_ID):
+      if show_spinner:
+        spinner = Spinner()
+        spinner.update("registering device")
+      dongle_id = register_opkr_c2(pubkey)
+      if show_spinner:
+        spinner.close()
+    if HardwareSerial is None:
+      try:
+        serial = HARDWARE.get_serial()
+        if serial:
+          params.put("HardwareSerial", serial)
+      except Exception:
+        cloudlog.warning("C2 hardware serial not available")
+  elif needs_registration or dongle_id == UNREGISTERED_DONGLE_ID:
     if show_spinner:
       spinner = Spinner()
       spinner.update("registering device")

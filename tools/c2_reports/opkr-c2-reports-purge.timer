@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily C2 diagnostic retention
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

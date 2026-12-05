@@ -640,6 +640,18 @@
         <source>Changes the language of the C2 menus, settings and translated alerts. The interface reloads after you select a language.</source>
         <translation>C2 메뉴와 설정 설명, 번역이 제공되는 알림의 표시 언어를 바꿉니다. 언어를 선택하면 화면을 다시 불러옵니다.</translation>
     </message>
+    <message>
+        <source>Register Device</source>
+        <translation>기기 등록</translation>
+    </message>
+    <message>
+        <source>Registering…</source>
+        <translation>기기 등록 중…</translation>
+    </message>
+    <message>
+        <source>Could not register this C2. Check the network and try again.</source>
+        <translation>C2를 등록할 수 없습니다. 네트워크를 확인한 뒤 다시 시도하세요.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -793,6 +805,18 @@
         <location filename="../qt/offroad/settings.cc" line="395"/>
         <source>CHECK</source>
         <translation>확인</translation>
+    </message>
+    <message>
+        <source>Error details</source>
+        <translation>오류 메시지 확인</translation>
+    </message>
+    <message>
+        <source>Open diagnostic logs while off-road.</source>
+        <translation>오프로드 상태에서 오류 로그를 열 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>VIEW</source>
+        <translation>보기</translation>
     </message>
 </context>
 <context>
@@ -1247,6 +1271,26 @@
         <location filename="../qt/widgets/opkr.cc" line="335"/>
         <source>Initialize parameters. Changes in the EON menu are changed to the initial set value. Do you want to proceed?</source>
         <translation>파라미터를 초기화합니다. 메뉴의 변경 사항이 초기 설정 값으로 변경됩니다. 계속하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Save user settings to server</source>
+        <translation>서버에 사용자 설정 저장</translation>
+    </message>
+    <message>
+        <source>View saved settings on server</source>
+        <translation>서버에 저장된 사용자 설정 보기</translation>
+    </message>
+    <message>
+        <source>Retrieve settings from server</source>
+        <translation>서버에서 설정 가져오기</translation>
+    </message>
+    <message>
+        <source>OPEN</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>Open server presets while off-road.</source>
+        <translation>오프로드 상태에서 서버 프리셋을 열 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -4575,6 +4619,10 @@
         <source>Close</source>
         <translation>닫기</translation>
     </message>
+    <message>
+        <source>Error details</source>
+        <translation>오류 메시지 확인</translation>
+    </message>
 </context>
 <context>
     <name>LCTimingFactor</name>
@@ -4607,6 +4655,132 @@
     <message>
         <source>The three speed thresholds divide driving into four ranges. Select a cruise gap for each range. Enable Cruise Gap Change by Speed to use the table.</source>
         <translation>세 개의 속도 기준으로 주행 속도를 네 구간으로 나누고, 구간별로 사용할 순정 크루즈 차간거리 단계를 지정합니다. 속도별 차간거리 변경 기능을 켜야 적용됩니다.</translation>
+    </message>
+</context>
+<context>
+    <name>C2ReportDialog</name>
+    <message>
+        <source>Server parameter preset</source>
+        <translation>서버 파라미터 프리셋</translation>
+    </message>
+    <message>
+        <source>Error details</source>
+        <translation>오류 메시지 확인</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Retrieve from server</source>
+        <translation>서버에서 불러오기</translation>
+    </message>
+    <message>
+        <source>Save to server</source>
+        <translation>서버에 저장</translation>
+    </message>
+    <message>
+        <source>Send error log</source>
+        <translation>오류 로그 전송</translation>
+    </message>
+    <message>
+        <source>To Preset 1</source>
+        <translation>프리셋 1에 저장</translation>
+    </message>
+    <message>
+        <source>To Preset 2</source>
+        <translation>프리셋 2에 저장</translation>
+    </message>
+    <message>
+        <source>Enter your preset code to open the settings saved on the server.</source>
+        <translation>식별 코드를 입력하면 서버에 저장된 설정을 볼 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Preparing preview…</source>
+        <translation>미리보기 준비 중…</translation>
+    </message>
+    <message>
+        <source>No data is available to send.</source>
+        <translation>보낼 데이터가 없습니다.</translation>
+    </message>
+    <message>
+        <source>Saving replaces the server backup for this preset code.</source>
+        <translation>저장하면 이 식별 코드의 기존 서버 백업을 덮어씁니다.</translation>
+    </message>
+    <message>
+        <source>Review the excerpt before sending it to opkr.o-r.kr.</source>
+        <translation>opkr.o-r.kr에 보내기 전에 내용을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Git revision %1</source>
+        <translation>Git 커밋 %1</translation>
+    </message>
+    <message>
+        <source>Preset identification code</source>
+        <translation>프리셋 식별 코드</translation>
+    </message>
+    <message>
+        <source>Device upload code</source>
+        <translation>기기 전송 코드</translation>
+    </message>
+    <message>
+        <source>Enter the code issued by the OPKR administrator.</source>
+        <translation>OPKR 관리자가 발급한 코드를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Retrieving settings…</source>
+        <translation>설정을 가져오는 중…</translation>
+    </message>
+    <message>
+        <source>Sending…</source>
+        <translation>전송 중…</translation>
+    </message>
+    <message>
+        <source>Replace local Preset %1 with these settings?</source>
+        <translation>이 설정을 로컬 프리셋 %1에 덮어쓸까요?</translation>
+    </message>
+    <message>
+        <source>Saved on server. Reference %1</source>
+        <translation>서버에 저장했습니다. 접수 번호 %1</translation>
+    </message>
+    <message>
+        <source>Server settings retrieved.</source>
+        <translation>서버 설정을 가져왔습니다.</translation>
+    </message>
+    <message>
+        <source>Saved %1 settings to the local preset.</source>
+        <translation>설정 %1개를 로컬 프리셋에 저장했습니다.</translation>
+    </message>
+    <message>
+        <source>The code is invalid or revoked. Enter another code.</source>
+        <translation>유효하지 않거나 폐기된 코드입니다. 다른 코드를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Register this C2 before sending error logs.</source>
+        <translation>장치 메뉴에서 C2를 등록한 뒤 오류 로그를 보내세요.</translation>
+    </message>
+    <message>
+        <source>No settings have been saved for this code.</source>
+        <translation>이 코드로 저장된 설정이 없습니다.</translation>
+    </message>
+    <message>
+        <source>The server limit was reached. Try again later.</source>
+        <translation>서버 제한에 도달했습니다. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Save to a local preset while off-road.</source>
+        <translation>오프로드 상태에서 로컬 프리셋에 저장하세요.</translation>
+    </message>
+    <message>
+        <source>Could not complete the request. Check the connection and try again.</source>
+        <translation>요청을 완료할 수 없습니다. 연결 상태를 확인한 뒤 다시 시도하세요.</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>Update on error report %1</source>
+        <translation>오류 보고서 %1 처리 결과</translation>
     </message>
 </context>
 </TS>

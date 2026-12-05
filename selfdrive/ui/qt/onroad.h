@@ -47,6 +47,7 @@ private:
 
 // container for all onroad widgets
 class QProcess;
+class C2ReportDialog;
 
 class OnroadWindow : public QWidget {
   Q_OBJECT
@@ -68,6 +69,11 @@ private:
   void updateInaviSplit();
   void updateInaviViewport();
   QWidget *hud_preview_bar = nullptr;
+  QPushButton *error_report_button = nullptr;
+  C2ReportDialog *error_report_dialog = nullptr;
+  QString error_report_kind;
+  QString error_report_message;
+  bool tmux_error_available = false;
   QComboBox *hud_preview_choices = nullptr;
   QPushButton *hud_preview_logs = nullptr;
   QPushButton *hud_preview_buttons = nullptr;
