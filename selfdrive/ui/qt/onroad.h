@@ -80,12 +80,10 @@ private:
   bool inavi_session_active = false;
   bool inavi_stop_requested = false;
   QElapsedTimer inavi_stop_retry;
-  bool inavi_checking_android_window = false;
   QElapsedTimer inavi_android_window_poll;
   QString inavi_expanded_stack;
   QString last_inavi_destination;
   QElapsedTimer inavi_destination_poll;
-  bool show_sidebar_after_inavi_close = false;
   QColor bg = bg_colors[STATUS_DISENGAGED];
   QWidget *map = nullptr;
   QHBoxLayout* split;
@@ -93,7 +91,7 @@ private:
 signals:
   void updateStateSignal(const UIState &s);
   void hudPreviewClosed();
-  void inaviSplitClosedByTap();
+  void inaviSidebarRequested();
   void offroadTransitionSignal(bool offroad);
 
 private slots:

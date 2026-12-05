@@ -39,7 +39,7 @@ HomeWindow::HomeWindow(QWidget* parent) : QWidget(parent) {
     sidebar->show();
     if (!scene.ignition) emit openSettings();
   });
-  connect(onroad, &OnroadWindow::inaviSplitClosedByTap, this, [this]() {
+  connect(onroad, &OnroadWindow::inaviSidebarRequested, this, [this]() {
     showSidebar(true);
     QUIState::ui_state.sidebar_view = true;
   });

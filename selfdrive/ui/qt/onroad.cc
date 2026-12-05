@@ -170,10 +170,9 @@ bool OnroadWindow::canShowInaviSplit(const UIState &s) const {
 bool OnroadWindow::handleInaviSplitTap(QMouseEvent *event) {
   auto &state = QUIState::ui_state;
   if (!canShowInaviSplit(state) || geometry().x() > 0) return false;
-  if ((!inavi_split_process || inavi_checking_android_window) &&
-      (inavi_split_spacer->isHidden() || event->x() < width() / 2)) {
-    inavi_split_requested = !inavi_split_open;
-    show_sidebar_after_inavi_close = inavi_split_open && state.hud_preview == HudPreview::None;
+  if (!inavi_stop_requested && (inavi_split_spacer->isHidden() || event->x() < width() / 2)) {
+    inavi_split_requested = !inavi_split_requested;
+    if (!inavi_split_requested && state.hud_preview == HudPreview::None) emit inaviSidebarRequested();
     updateInaviSplit();
   }
   event->accept();
@@ -182,7 +181,6 @@ bool OnroadWindow::handleInaviSplitTap(QMouseEvent *event) {
 
 void OnroadWindow::stopInaviSession() {
   inavi_split_requested = false;
-  show_sidebar_after_inavi_close = false;
   if (inavi_session_active) inavi_stop_requested = true;
   updateInaviSplit();
 }
@@ -236,7 +234,6 @@ void OnroadWindow::updateInaviSplit() {
     inavi_android_window_poll.start();
     action = "restore";
   }
-  inavi_checking_android_window = action == "restore";
   if (action == "open" || action == "background") inavi_session_active = true;
   auto *process = new QProcess(this);
   inavi_split_process = process;
@@ -281,16 +278,9 @@ void OnroadWindow::updateInaviSplit() {
     if (!ok && !(action == "destination" && process->exitCode() == 75)) {
       qWarning().noquote() << "iNavi command failed:" << action << process->readAllStandardError();
     }
-    inavi_checking_android_window = false;
     inavi_split_process = nullptr;
     process->deleteLater();
     updateInaviViewport();
-    if (action == "close") {
-      const bool show_sidebar = ok && show_sidebar_after_inavi_close &&
-                                QUIState::ui_state.scene.started && canShowInaviSplit(QUIState::ui_state);
-      show_sidebar_after_inavi_close = false;
-      if (show_sidebar) emit inaviSplitClosedByTap();
-    }
     if (inavi_stop_requested || ((ok || action == "restore") && inavi_split_open != inavi_split_requested)) updateInaviSplit();
   };
   connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
@@ -306,7 +296,6 @@ void OnroadWindow::updateInaviSplit() {
 void OnroadWindow::updateState(const UIState &s) {
   if (inavi_split_requested && !canShowInaviSplit(s)) {
     inavi_split_requested = false;
-    show_sidebar_after_inavi_close = false;
   }
   updateInaviSplit();
   if (s.hud_preview != HudPreview::None) {
@@ -366,7 +355,7 @@ void OnroadWindow::mousePressEvent(QMouseEvent* e) {
     // Leave the left edge available for HomeWindow's sidebar and settings.
     if (inavi_split_requested || inavi_split_open) {
       inavi_split_requested = false;
-      show_sidebar_after_inavi_close = true;
+      emit inaviSidebarRequested();
       updateInaviSplit();
       e->accept();
     }

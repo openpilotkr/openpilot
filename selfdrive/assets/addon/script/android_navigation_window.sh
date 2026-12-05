@@ -78,6 +78,7 @@ set_left_edge() {
     set -- $target
   fi
   [ "$3" = 0 ] && [ "$1" != 0 ] || return 1
+  [ "$4" != "[$left,0][$width,$height]" ] || return 0
   resize_stack "$1" "$left"
 }
 
@@ -140,6 +141,16 @@ start_activity() {
   esac
 }
 
+show_at_edge() {
+  edge=$1
+  target=$(find_task) || return 1
+  set -- $target
+  current_task=$(focused_task)
+  set_left_edge "$edge" || return 1
+  # A resumed task can finish startup or redraw without receiving another launch intent.
+  [ "$current_task" = "$2" ] || start_activity
+}
+
 send_destination() {
   [ "$provider" = inavi ] || return 1
   case "$destination" in
@@ -173,15 +184,19 @@ fi
 read_stacks || exit 1
 case "$action" in
   open)
-    # A cold launch can cover the camera briefly, so allow it only in previews.
+    # A cold launch is only allowed in previews. Position the task before waiting for a frame.
     if ! find_task >/dev/null; then
-      [ "$cold" = 1 ] && start_activity -W && read_stacks || exit 1
+      [ "$cold" = 1 ] && start_activity --ez opkr_preview_cached_start true || exit 1
+      for attempt in 1 2 3; do
+        read_stacks || exit 1
+        if find_task >/dev/null; then break; fi
+      done
+      if set_left_edge "$((width / 2))"; then exit 0; fi
+    elif show_at_edge "$((width / 2))"; then
+      exit 0
     fi
-    if ! set_left_edge "$((width / 2))" || ! start_activity; then
-      read_stacks
-      set_left_edge "$((width - 1))"
-      exit 1
-    fi
+    read_stacks && set_left_edge "$((width - 1))"
+    exit 1
     ;;
   destination) send_destination ;;
   restore) restore_focused_app ;;
