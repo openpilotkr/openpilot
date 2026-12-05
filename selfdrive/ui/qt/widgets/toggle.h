@@ -11,6 +11,7 @@ class Toggle : public QAbstractButton {
 public:
   Toggle(QWidget* parent = nullptr);
   void togglePosition();
+  void setPosition(bool state);
   bool on;
   int animation_duration = 150;
   int immediateOffset = 0;

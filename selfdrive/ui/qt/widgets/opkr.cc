@@ -307,11 +307,7 @@ CPresetWidget::CPresetWidget() : CGroupWidget( tr("Parameter Preset") )
   QPushButton *presetoneload_btn = new QPushButton(tr("Load Preset1"));
   presetoneload_btn->setStyleSheet("height: 120px;border-radius: 15px;background-color: #393939;");
   presetone_layout->addWidget(presetoneload_btn);
-  QObject::connect(presetoneload_btn, &QPushButton::clicked, [=]() {
-    if (ConfirmationDialog::confirm(tr("Do you want to load Preset1?"), this)) {
-      QProcess::execute("/data/openpilot/selfdrive/assets/addon/script/load_preset1.sh");
-    }
-  });
+  connect(presetoneload_btn, &QPushButton::clicked, this, [this] { loadPreset(1); });
 
   QPushButton *presetonesave_btn = new QPushButton(tr("Save Preset1"));
   presetonesave_btn->setStyleSheet("height: 120px;border-radius: 15px;background-color: #393939;");
@@ -329,11 +325,7 @@ CPresetWidget::CPresetWidget() : CGroupWidget( tr("Parameter Preset") )
   QPushButton *presettwoload_btn = new QPushButton(tr("Load Preset2"));
   presettwoload_btn->setStyleSheet("height: 120px;border-radius: 15px;background-color: #393939;");
   presettwo_layout->addWidget(presettwoload_btn);
-  QObject::connect(presettwoload_btn, &QPushButton::clicked, [=]() {
-    if (ConfirmationDialog::confirm(tr("Do you want to load Preset2?"), this)) {
-      QProcess::execute("/data/openpilot/selfdrive/assets/addon/script/load_preset2.sh");
-    }
-  });
+  connect(presettwoload_btn, &QPushButton::clicked, this, [this] { loadPreset(2); });
 
   QPushButton *presettwosave_btn = new QPushButton(tr("Save Preset2"));
   presettwosave_btn->setStyleSheet("height: 120px;border-radius: 15px;background-color: #393939;");
@@ -377,6 +369,43 @@ CPresetWidget::CPresetWidget() : CGroupWidget( tr("Parameter Preset") )
 
   main_layout->addStretch();
   refresh();
+}
+
+void CPresetWidget::loadPreset(int slot) {
+  QFile file(QString("/data/preset%1").arg(slot));
+  if (!file.open(QIODevice::ReadOnly)) {
+    ConfirmationDialog::alert(tr("Could not read Preset %1. Save a preset first.").arg(slot), this);
+    return;
+  }
+  const QByteArray contents = file.readAll();
+  file.close();
+  QStringList parameters;
+  for (const QString &line : QString::fromUtf8(contents).split('\n')) {
+    const int separator = line.indexOf(':');
+    if (separator > 0) {
+      parameters.append(QString("%1 = %2").arg(line.left(separator).trimmed(), line.mid(separator + 1).trimmed()).toHtmlEscaped());
+    }
+  }
+  if (parameters.isEmpty()) {
+    ConfirmationDialog::alert(tr("Preset %1 has no settings to load.").arg(slot), this);
+    return;
+  }
+
+  const QString heading = tr("Preset %1 · %2 settings").arg(slot).arg(parameters.size());
+  RichTextDialog review("<b>" + heading.toHtmlEscaped() + "</b><br><br>" + parameters.join("<br>"),
+                        tr("Load preset"), this, 48, tr("Cancel"));
+  if (review.exec() != QDialog::Accepted) return;
+
+  if (!file.open(QIODevice::ReadOnly) || file.readAll() != contents) {
+    ConfirmationDialog::alert(tr("Preset %1 changed. Review it again before loading.").arg(slot), this);
+    return;
+  }
+  file.close();
+  if (QProcess::execute(QString("/data/openpilot/selfdrive/assets/addon/script/load_preset%1.sh").arg(slot), {}) != 0) {
+    ConfirmationDialog::alert(tr("Could not apply Preset %1.").arg(slot), this);
+    return;
+  }
+  ConfirmationDialog::alert(tr("Applied %1 settings from Preset %2.").arg(parameters.size()).arg(slot), this);
 }
 
 void CPresetWidget::refresh( int nID )

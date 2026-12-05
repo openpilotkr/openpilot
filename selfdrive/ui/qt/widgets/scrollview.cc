@@ -7,8 +7,8 @@ void enable_touch_scrollbar(QAbstractScrollArea *view) {
   view->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   auto *bar = view->verticalScrollBar();
   bar->setStyleSheet(R"(
-    QScrollBar:vertical { width: 48px; margin: 0; background: #303030; border-radius: 20px; }
-    QScrollBar::handle:vertical { min-height: 96px; background: #ABABAB; border-radius: 20px; }
+    QScrollBar:vertical { width: 62px; margin: 0; background: #303030; border-radius: 20px; }
+    QScrollBar::handle:vertical { min-height: 112px; background: #ABABAB; border-radius: 20px; }
     QScrollBar::handle:vertical:pressed { background: #E4E4E4; }
     QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
     QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }

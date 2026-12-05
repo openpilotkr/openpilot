@@ -73,7 +73,8 @@ class RichTextDialog : public QDialogBase {
   Q_OBJECT
 
 public:
-  explicit RichTextDialog(const QString &prompt_text, const QString &btn_text, QWidget *parent, int text_size = 40);
+  explicit RichTextDialog(const QString &prompt_text, const QString &btn_text, QWidget *parent, int text_size = 40,
+                          const QString &cancel_text = {});
   static bool alert(const QString &prompt_text, QWidget *parent);
 };
 

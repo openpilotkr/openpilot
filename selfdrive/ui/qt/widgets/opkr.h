@@ -92,6 +92,9 @@ class CPresetWidget : public CGroupWidget
 public:
   explicit CPresetWidget();
 
+private:
+  void loadPreset(int slot);
+
 public slots:  
   virtual void refresh(int nID = 0);
 
@@ -112,7 +115,7 @@ class SshLegacyToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  SshLegacyToggle() : ToggleControl(tr("Use Legacy SSH Key"), tr("Selects the legacy SSH public key used with older C2 images. The connecting computer needs the matching private key. This applies to SSH access, independently of vehicle or driving settings."), "", Params().getBool("OpkrSSHLegacy")) {
+  SshLegacyToggle() : ToggleControl(tr("Use Legacy SSH Key"), tr("Selects the legacy SSH public key used with older C2 images. The connecting computer needs the matching private key. This applies to SSH access, independently of vehicle or driving settings."), "", QStringLiteral("OpkrSSHLegacy")) {
     QObject::connect(this, &SshLegacyToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrSSHLegacy", status);
@@ -124,7 +127,7 @@ class AutoResumeToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  AutoResumeToggle() : ToggleControl(tr("Use Auto Resume at Stop"), tr("It uses the automatic departure function when stopping while using SCC."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrAutoResume")) {
+  AutoResumeToggle() : ToggleControl(tr("Use Auto Resume at Stop"), tr("It uses the automatic departure function when stopping while using SCC."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrAutoResume")) {
     QObject::connect(this, &AutoResumeToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrAutoResume", status);
@@ -136,7 +139,7 @@ class VariableCruiseToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  VariableCruiseToggle() : ToggleControl(tr("Use Cruise Button Spamming"), tr("Allows OPKR to adjust the set speed using the cruise buttons while SCC is active. With External Navigation and the phone address configured, camera and section limits can lower the target in a mode that uses safety guidance."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrVariableCruise")) {
+  VariableCruiseToggle() : ToggleControl(tr("Use Cruise Button Spamming"), tr("Allows OPKR to adjust the set speed using the cruise buttons while SCC is active. With External Navigation and the phone address configured, camera and section limits can lower the target in a mode that uses safety guidance."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrVariableCruise")) {
     QObject::connect(this, &VariableCruiseToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrVariableCruise", status);
@@ -148,7 +151,7 @@ class CruiseGapAdjustToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  CruiseGapAdjustToggle() : ToggleControl(tr("Change Cruise Gap at Stop"), tr("For a quick start when stopping, the cruise gap will be changed to 1 step, and after departure, it will return to the original cruise gap according to certain conditions."), "../assets/offroad/icon_shell.png", Params().getBool("CruiseGapAdjust")) {
+  CruiseGapAdjustToggle() : ToggleControl(tr("Change Cruise Gap at Stop"), tr("For a quick start when stopping, the cruise gap will be changed to 1 step, and after departure, it will return to the original cruise gap according to certain conditions."), "../assets/offroad/icon_shell.png", QStringLiteral("CruiseGapAdjust")) {
     QObject::connect(this, &CruiseGapAdjustToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("CruiseGapAdjust", status);
@@ -160,7 +163,7 @@ class AutoEnabledToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  AutoEnabledToggle() : ToggleControl(tr("Use Auto Engagement"), tr("If the cruise button status is standby (CRUISE indication only and speed is not specified) in the Disengagement state, activate the automatic Engagement."), "../assets/offroad/icon_shell.png", Params().getBool("AutoEnable")) {
+  AutoEnabledToggle() : ToggleControl(tr("Use Auto Engagement"), tr("If the cruise button status is standby (CRUISE indication only and speed is not specified) in the Disengagement state, activate the automatic Engagement."), "../assets/offroad/icon_shell.png", QStringLiteral("AutoEnable")) {
     QObject::connect(this, &AutoEnabledToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("AutoEnable", status);
@@ -172,7 +175,7 @@ class CruiseAutoResToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  CruiseAutoResToggle() : ToggleControl(tr("Use Auto RES while Driving"), tr("If the brake is applied while using the SCC and the standby mode is changed (CANCEL is not applicable), set it back to the previous speed when the brake pedal is released/accelerated pedal is operated. It operates when the cruise speed is set and the vehicle speed is more than 30 km/h or the car in front is recognized."), "../assets/offroad/icon_shell.png", Params().getBool("CruiseAutoRes")) {
+  CruiseAutoResToggle() : ToggleControl(tr("Use Auto RES while Driving"), tr("If the brake is applied while using the SCC and the standby mode is changed (CANCEL is not applicable), set it back to the previous speed when the brake pedal is released/accelerated pedal is operated. It operates when the cruise speed is set and the vehicle speed is more than 30 km/h or the car in front is recognized."), "../assets/offroad/icon_shell.png", QStringLiteral("CruiseAutoRes")) {
     QObject::connect(this, &CruiseAutoResToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("CruiseAutoRes", status);
@@ -184,7 +187,7 @@ class BatteryChargingControlToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  BatteryChargingControlToggle() : ToggleControl(tr("Enable Battery Charging Control"), tr("Lets C2 stop charging at the maximum threshold and resume at the minimum threshold. Set the two battery percentages separately."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrBatteryChargingControl")) {
+  BatteryChargingControlToggle() : ToggleControl(tr("Enable Battery Charging Control"), tr("Lets C2 stop charging at the maximum threshold and resume at the minimum threshold. Set the two battery percentages separately."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrBatteryChargingControl")) {
     QObject::connect(this, &BatteryChargingControlToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrBatteryChargingControl", status);
@@ -196,7 +199,7 @@ class BlindSpotDetectToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  BlindSpotDetectToggle() : ToggleControl(tr("Show BSM Status"), tr("If a car is detected in the rear, it will be displayed on the screen."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrBlindSpotDetect")) {
+  BlindSpotDetectToggle() : ToggleControl(tr("Show BSM Status"), tr("If a car is detected in the rear, it will be displayed on the screen."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrBlindSpotDetect")) {
     QObject::connect(this, &BlindSpotDetectToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrBlindSpotDetect", status);
@@ -213,7 +216,7 @@ class UFCModeEnabledToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  UFCModeEnabledToggle() : ToggleControl(tr("User-Friendly Control(UFC) Mode"), tr("OP activates with Main Cruise Switch, AutoRES while driving, Seperate Lat/Long and etc"), "../assets/offroad/icon_shell.png", Params().getBool("UFCModeEnabled")) {
+  UFCModeEnabledToggle() : ToggleControl(tr("User-Friendly Control(UFC) Mode"), tr("OP activates with Main Cruise Switch, AutoRES while driving, Seperate Lat/Long and etc"), "../assets/offroad/icon_shell.png", QStringLiteral("UFCModeEnabled")) {
     QObject::connect(this, &UFCModeEnabledToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("UFCModeEnabled", status);
@@ -225,7 +228,7 @@ class WhitePandaSupportToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  WhitePandaSupportToggle() : ToggleControl(tr("Support WhitePanda"), tr("Enables compatibility for the original white Panda interface. Use this option when your C2 is connected to that hardware model."), "../assets/offroad/icon_shell.png", Params().getBool("WhitePandaSupport")) {
+  WhitePandaSupportToggle() : ToggleControl(tr("Support WhitePanda"), tr("Enables compatibility for the original white Panda interface. Use this option when your C2 is connected to that hardware model."), "../assets/offroad/icon_shell.png", QStringLiteral("WhitePandaSupport")) {
     QObject::connect(this, &WhitePandaSupportToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("WhitePandaSupport", status);
@@ -237,7 +240,7 @@ class SteerWarningFixToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  SteerWarningFixToggle() : ToggleControl(tr("Ignore of Steering Warning"), tr("Turn on the function when a steering error occurs in the vehicle and the open pilot cannot be executed (some vehicles only). Do not turn on the function if it occurs in a normal error environment while driving."), "../assets/offroad/icon_shell.png", Params().getBool("SteerWarningFix")) {
+  SteerWarningFixToggle() : ToggleControl(tr("Ignore of Steering Warning"), tr("Turn on the function when a steering error occurs in the vehicle and the open pilot cannot be executed (some vehicles only). Do not turn on the function if it occurs in a normal error environment while driving."), "../assets/offroad/icon_shell.png", QStringLiteral("SteerWarningFix")) {
     QObject::connect(this, &SteerWarningFixToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("SteerWarningFix", status);
@@ -249,7 +252,7 @@ class LiveSteerRatioToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  LiveSteerRatioToggle() : ToggleControl(tr("Use Live SteerRatio"), tr("Uses the steering ratio learned from vehicle response while driving. The learning result can be adjusted with LiveSR Adjust."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrLiveSteerRatio")) {
+  LiveSteerRatioToggle() : ToggleControl(tr("Use Live SteerRatio"), tr("Uses the steering ratio learned from vehicle response while driving. The learning result can be adjusted with LiveSR Adjust."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrLiveSteerRatio")) {
     QObject::connect(this, &LiveSteerRatioToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrLiveSteerRatio", status);
@@ -261,7 +264,7 @@ class VariableSteerMaxToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  VariableSteerMaxToggle() : ToggleControl(tr("SteerMax/Variable SteerMax Toggle"), tr("Use the variable SteerMax by curvature. If this is off, runs only with base value below. STBase: SteerMax Default value. STMax: SteerMax Maximum value."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrVariableSteerMax")) {
+  VariableSteerMaxToggle() : ToggleControl(tr("SteerMax/Variable SteerMax Toggle"), tr("Use the variable SteerMax by curvature. If this is off, runs only with base value below. STBase: SteerMax Default value. STMax: SteerMax Maximum value."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrVariableSteerMax")) {
     QObject::connect(this, &VariableSteerMaxToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrVariableSteerMax", status);
@@ -273,7 +276,7 @@ class VariableSteerDeltaToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  VariableSteerDeltaToggle() : ToggleControl(tr("DeltaUpDown/Variable Delta Toggle"), tr("Use variable SteerDelta by curvature. If this is off, runs only with base value below. DUBase: Steer DeltaUp Default value. DUMax: Steer DeltaUp Maximum value. DDBase: Steer DeltaDown Default value. DDMax: Steer DeltaDown Maximum value."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrVariableSteerDelta")) {
+  VariableSteerDeltaToggle() : ToggleControl(tr("DeltaUpDown/Variable Delta Toggle"), tr("Use variable SteerDelta by curvature. If this is off, runs only with base value below. DUBase: Steer DeltaUp Default value. DUMax: Steer DeltaUp Maximum value. DDBase: Steer DeltaDown Default value. DDMax: Steer DeltaDown Maximum value."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrVariableSteerDelta")) {
     QObject::connect(this, &VariableSteerDeltaToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrVariableSteerDelta", status);
@@ -285,7 +288,7 @@ class DrivingRecordToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  DrivingRecordToggle() : ToggleControl(tr("Use Auto Screen Record"), tr("Automatically record/stop the screen while driving. Recording begins after departure, and recording ends when the vehicle stops."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrDrivingRecord")) {
+  DrivingRecordToggle() : ToggleControl(tr("Use Auto Screen Record"), tr("Automatically record/stop the screen while driving. Recording begins after departure, and recording ends when the vehicle stops."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrDrivingRecord")) {
     QObject::connect(this, &DrivingRecordToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrDrivingRecord", status);
@@ -302,7 +305,7 @@ class TurnSteeringDisableToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  TurnSteeringDisableToggle() : ToggleControl(tr("Stop Steer Assist on Turn Signals"), tr("When driving below the lane change speed, the automatic steering is temporarily paused while the turn signals on."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrTurnSteeringDisable")) {
+  TurnSteeringDisableToggle() : ToggleControl(tr("Stop Steer Assist on Turn Signals"), tr("When driving below the lane change speed, the automatic steering is temporarily paused while the turn signals on."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrTurnSteeringDisable")) {
     QObject::connect(this, &TurnSteeringDisableToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrTurnSteeringDisable", status);
@@ -314,7 +317,7 @@ class HotspotOnBootToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  HotspotOnBootToggle() : ToggleControl(tr("HotSpot on Boot"), tr("Turns on the Android Wi-Fi hotspot when C2 boots so a phone or computer can join its network. Configure the network name and password in Android tethering settings."), "", Params().getBool("OpkrHotspotOnBoot")) {
+  HotspotOnBootToggle() : ToggleControl(tr("HotSpot on Boot"), tr("Turns on the Android Wi-Fi hotspot when C2 boots so a phone or computer can join its network. Configure the network name and password in Android tethering settings."), "", QStringLiteral("OpkrHotspotOnBoot")) {
     QObject::connect(this, &HotspotOnBootToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrHotspotOnBoot", status);
@@ -326,7 +329,7 @@ class CruiseOverMaxSpeedToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  CruiseOverMaxSpeedToggle() : ToggleControl(tr("Reset MaxSpeed Over CurrentSpeed"), tr("If the current speed exceeds the set speed, synchronize the set speed with the current speed."), "../assets/offroad/icon_shell.png", Params().getBool("CruiseOverMaxSpeed")) {
+  CruiseOverMaxSpeedToggle() : ToggleControl(tr("Reset MaxSpeed Over CurrentSpeed"), tr("If the current speed exceeds the set speed, synchronize the set speed with the current speed."), "../assets/offroad/icon_shell.png", QStringLiteral("CruiseOverMaxSpeed")) {
     QObject::connect(this, &CruiseOverMaxSpeedToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("CruiseOverMaxSpeed", status);
@@ -338,7 +341,7 @@ class DebugUiOneToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  DebugUiOneToggle() : ToggleControl(tr("DEBUG UI 1"), tr("Shows two diagnostic text lines at the bottom of the driving screen. Their content follows the active controller and longitudinal debug settings."), "../assets/offroad/icon_shell.png", Params().getBool("DebugUi1")) {
+  DebugUiOneToggle() : ToggleControl(tr("DEBUG UI 1"), tr("Shows two diagnostic text lines at the bottom of the driving screen. Their content follows the active controller and longitudinal debug settings."), "../assets/offroad/icon_shell.png", QStringLiteral("DebugUi1")) {
     QObject::connect(this, &DebugUiOneToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("DebugUi1", status);
@@ -355,7 +358,7 @@ class DebugUiTwoToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  DebugUiTwoToggle() : ToggleControl(tr("DEBUG UI 2"), tr("Shows live steering ratio, steering offset, tire stiffness, actuator delay, and lane detection values on the driving screen."), "../assets/offroad/icon_shell.png", Params().getBool("DebugUi2")) {
+  DebugUiTwoToggle() : ToggleControl(tr("DEBUG UI 2"), tr("Shows live steering ratio, steering offset, tire stiffness, actuator delay, and lane detection values on the driving screen."), "../assets/offroad/icon_shell.png", QStringLiteral("DebugUi2")) {
     QObject::connect(this, &DebugUiTwoToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("DebugUi2", status);
@@ -372,7 +375,7 @@ class DebugUiThreeToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  DebugUiThreeToggle() : ToggleControl(tr("DEBUG UI 3"), tr("Adds a third diagnostic line and arrays used by longitudinal planning, including lead vehicle predictions, cruise targets and stop line estimates."), "../assets/offroad/icon_shell.png", Params().getBool("DebugUi3")) {
+  DebugUiThreeToggle() : ToggleControl(tr("DEBUG UI 3"), tr("Adds a third diagnostic line and arrays used by longitudinal planning, including lead vehicle predictions, cruise targets and stop line estimates."), "../assets/offroad/icon_shell.png", QStringLiteral("DebugUi3")) {
     QObject::connect(this, &DebugUiThreeToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("DebugUi3", status);
@@ -389,7 +392,7 @@ class LongLogToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  LongLogToggle() : ToggleControl(tr("Show LongControl LOG"), tr("Display logs for long tuning debugs instead of variable cruise logs on the screen."), "../assets/offroad/icon_shell.png", Params().getBool("LongLogDisplay")) {
+  LongLogToggle() : ToggleControl(tr("Show LongControl LOG"), tr("Display logs for long tuning debugs instead of variable cruise logs on the screen."), "../assets/offroad/icon_shell.png", QStringLiteral("LongLogDisplay")) {
     QObject::connect(this, &LongLogToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("LongLogDisplay", status);
@@ -401,7 +404,7 @@ class PrebuiltToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  PrebuiltToggle() : ToggleControl(tr("Use Smart Prebuilt"), tr("Create a Prebuilt file and speed up booting. When this function is turned on, the booting speed is accelerated using the cache, and if you press the update button in the menu after modifying the code, or if you rebooted with the 'gi' command in the command window, remove it automatically and compile it."), "../assets/offroad/icon_shell.png", Params().getBool("PutPrebuiltOn")) {
+  PrebuiltToggle() : ToggleControl(tr("Use Smart Prebuilt"), tr("Create a Prebuilt file and speed up booting. When this function is turned on, the booting speed is accelerated using the cache, and if you press the update button in the menu after modifying the code, or if you rebooted with the 'gi' command in the command window, remove it automatically and compile it."), "../assets/offroad/icon_shell.png", QStringLiteral("PutPrebuiltOn")) {
     QObject::connect(this, &PrebuiltToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("PutPrebuiltOn", status);
@@ -413,7 +416,7 @@ class LDWSToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  LDWSToggle() : ToggleControl(tr("Set LDWS Vehicles"), tr("Uses the LKAS message configuration intended for compatible Hyundai and Kia vehicles equipped with LDWS. This setting changes the message sent to the vehicle."), "../assets/offroad/icon_shell.png", Params().getBool("LdwsCarFix")) {
+  LDWSToggle() : ToggleControl(tr("Set LDWS Vehicles"), tr("Uses the LKAS message configuration intended for compatible Hyundai and Kia vehicles equipped with LDWS. This setting changes the message sent to the vehicle."), "../assets/offroad/icon_shell.png", QStringLiteral("LdwsCarFix")) {
     QObject::connect(this, &LDWSToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("LdwsCarFix", status);
@@ -425,7 +428,7 @@ class FPTwoToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  FPTwoToggle() : ToggleControl(tr("Use FingerPrint 2.0"), tr("Enables vehicle identification using firmware versions read from the vehicle ECUs. Identification determines which vehicle configuration OPKR loads."), "../assets/offroad/icon_shell.png", Params().getBool("FingerprintTwoSet")) {
+  FPTwoToggle() : ToggleControl(tr("Use FingerPrint 2.0"), tr("Enables vehicle identification using firmware versions read from the vehicle ECUs. Identification determines which vehicle configuration OPKR loads."), "../assets/offroad/icon_shell.png", QStringLiteral("FingerprintTwoSet")) {
     QObject::connect(this, &FPTwoToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("FingerprintTwoSet", status);
@@ -437,7 +440,7 @@ class GearDToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  GearDToggle() : ToggleControl(tr("Set DriverGear by Force"), tr("It is used when the gear recognition problem. Basically, CABANA data should be analyzed, but it is temporarily resolved."), "../assets/offroad/icon_shell.png", Params().getBool("JustDoGearD")) {
+  GearDToggle() : ToggleControl(tr("Set DriverGear by Force"), tr("It is used when the gear recognition problem. Basically, CABANA data should be analyzed, but it is temporarily resolved."), "../assets/offroad/icon_shell.png", QStringLiteral("JustDoGearD")) {
     QObject::connect(this, &GearDToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("JustDoGearD", status);
@@ -449,7 +452,7 @@ class ComIssueToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  ComIssueToggle() : ToggleControl(tr("Turn Off Communication Issue Alarm"), tr("Hides alerts when required process messages stop arriving, arrive too slowly, or are marked invalid, or when CAN receive errors occur. The underlying communication condition can still occur."), "../assets/offroad/icon_shell.png", Params().getBool("ComIssueGone")) {
+  ComIssueToggle() : ToggleControl(tr("Turn Off Communication Issue Alarm"), tr("Hides alerts when required process messages stop arriving, arrive too slowly, or are marked invalid, or when CAN receive errors occur. The underlying communication condition can still occur."), "../assets/offroad/icon_shell.png", QStringLiteral("ComIssueGone")) {
     QObject::connect(this, &ComIssueToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("ComIssueGone", status);
@@ -461,7 +464,7 @@ class RunNaviOnBootToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  RunNaviOnBootToggle() : ToggleControl(tr("Run Navigation on Boot"), tr("Automatically starts the selected on-device navigation app when the driving screen opens and the start conditions are met. Start the phone app separately when using External Navigation."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrRunNaviOnBoot")) {
+  RunNaviOnBootToggle() : ToggleControl(tr("Run Navigation on Boot"), tr("Automatically starts the selected on-device navigation app when the driving screen opens and the start conditions are met. Start the phone app separately when using External Navigation."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrRunNaviOnBoot")) {
     QObject::connect(this, &RunNaviOnBootToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrRunNaviOnBoot", status);
@@ -473,7 +476,7 @@ class BattLessToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  BattLessToggle() : ToggleControl(tr("Set BatteryLess Eon"), tr("Selects the batteryless C2 profile for a device whose battery has been physically removed. OPKR uses this profile for checks and display settings that depend on the device battery."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrBattLess")) {
+  BattLessToggle() : ToggleControl(tr("Set BatteryLess Eon"), tr("Selects the batteryless C2 profile for a device whose battery has been physically removed. OPKR uses this profile for checks and display settings that depend on the device battery."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrBattLess")) {
     QObject::connect(this, &BattLessToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrBattLess", status);
@@ -485,7 +488,7 @@ class LiveTunePanelToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  LiveTunePanelToggle() : ToggleControl(tr("Use LiveTune and Show UI"), tr("Display the UI related to live tuning on the screen. Various tuning values can be adjusted live on the driving screen. It is reflected in the parameter when adjusting, and the value is maintained even after turning off the toggle and rebooting."), "../assets/offroad/icon_shell.png", Params().getBool("OpkrLiveTunePanelEnable")) {
+  LiveTunePanelToggle() : ToggleControl(tr("Use LiveTune and Show UI"), tr("Display the UI related to live tuning on the screen. Various tuning values can be adjusted live on the driving screen. It is reflected in the parameter when adjusting, and the value is maintained even after turning off the toggle and rebooting."), "../assets/offroad/icon_shell.png", QStringLiteral("OpkrLiveTunePanelEnable")) {
     QObject::connect(this, &LiveTunePanelToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OpkrLiveTunePanelEnable", status);
@@ -504,7 +507,7 @@ class GitPullOnBootToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  GitPullOnBootToggle() : ToggleControl(tr("Git Pull On Boot"), tr("If there is an update after the boot, run Git Pull automatically and reboot."), "", Params().getBool("GitPullOnBoot")) {
+  GitPullOnBootToggle() : ToggleControl(tr("Git Pull On Boot"), tr("If there is an update after the boot, run Git Pull automatically and reboot."), "", QStringLiteral("GitPullOnBoot")) {
     QObject::connect(this, &GitPullOnBootToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("GitPullOnBoot", status);
@@ -516,7 +519,7 @@ class StoppingDistAdjToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  StoppingDistAdjToggle() : ToggleControl(tr("Adjust Stopping Distance"), tr("Stop a little further ahead than the radar stop distance. If you approach the car in front of you at a high speed, it may sometimes be difficult to stop enough, so if you are uncomfortable, turn off the function."), "../assets/offroad/icon_shell.png", Params().getBool("StoppingDistAdj")) {
+  StoppingDistAdjToggle() : ToggleControl(tr("Adjust Stopping Distance"), tr("Stop a little further ahead than the radar stop distance. If you approach the car in front of you at a high speed, it may sometimes be difficult to stop enough, so if you are uncomfortable, turn off the function."), "../assets/offroad/icon_shell.png", QStringLiteral("StoppingDistAdj")) {
     QObject::connect(this, &StoppingDistAdjToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("StoppingDistAdj", status);
@@ -528,7 +531,7 @@ class ShowErrorToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  ShowErrorToggle() : ToggleControl(tr("Show TMUX Error"), tr("Display the error on the EON screen when a process error occurs while driving or off-road."), "../assets/offroad/icon_shell.png", Params().getBool("ShowError")) {
+  ShowErrorToggle() : ToggleControl(tr("Show TMUX Error"), tr("Display the error on the EON screen when a process error occurs while driving or off-road."), "../assets/offroad/icon_shell.png", QStringLiteral("ShowError")) {
     QObject::connect(this, &ShowErrorToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("ShowError", status);
@@ -545,7 +548,7 @@ class StockNaviSpeedToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  StockNaviSpeedToggle() : ToggleControl(tr("Use Stock SafetyCAM Speed"), tr("When decelerating the safety section, use the safety speed from the vehicle navigation system (limited to some vehicles with the corresponding data)."), "../assets/offroad/icon_shell.png", Params().getBool("StockNaviSpeedEnabled")) {
+  StockNaviSpeedToggle() : ToggleControl(tr("Use Stock SafetyCAM Speed"), tr("When decelerating the safety section, use the safety speed from the vehicle navigation system (limited to some vehicles with the corresponding data)."), "../assets/offroad/icon_shell.png", QStringLiteral("StockNaviSpeedEnabled")) {
     QObject::connect(this, &StockNaviSpeedToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("StockNaviSpeedEnabled", status);
@@ -557,7 +560,7 @@ class E2ELongToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  E2ELongToggle() : ToggleControl(tr("Enable E2E Long"), tr("Allows the driving model trajectory to contribute to openpilot longitudinal planning. This affects the planned speed and stopping behavior in addition to lead tracking."), "../assets/offroad/icon_shell.png", Params().getBool("E2ELong")) {
+  E2ELongToggle() : ToggleControl(tr("Enable E2E Long"), tr("Allows the driving model trajectory to contribute to openpilot longitudinal planning. This affects the planned speed and stopping behavior in addition to lead tracking."), "../assets/offroad/icon_shell.png", QStringLiteral("E2ELong")) {
     QObject::connect(this, &E2ELongToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("E2ELong", status);
@@ -569,7 +572,7 @@ class StopAtStopSignToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  StopAtStopSignToggle() : ToggleControl(tr("Stop at Stop Sign"), tr("Allows longitudinal planning to react to stopping points predicted by the driving model. It depends on model detection and can miss a sign or stop line."), "../assets/offroad/icon_shell.png", Params().getBool("StopAtStopSign")) {
+  StopAtStopSignToggle() : ToggleControl(tr("Stop at Stop Sign"), tr("Allows longitudinal planning to react to stopping points predicted by the driving model. It depends on model detection and can miss a sign or stop line."), "../assets/offroad/icon_shell.png", QStringLiteral("StopAtStopSign")) {
     QObject::connect(this, &StopAtStopSignToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("StopAtStopSign", status);
@@ -581,7 +584,7 @@ class GoogleMapEnabledToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  GoogleMapEnabledToggle() : ToggleControl(tr("Use GoogleMap for Mapbox"), tr("Uses Google as the address and destination search provider for the built-in map. It requires a configured Google API key and a network connection when searching."), "../assets/offroad/icon_shell.png", Params().getBool("GoogleMapEnabled")) {
+  GoogleMapEnabledToggle() : ToggleControl(tr("Use GoogleMap for Mapbox"), tr("Uses Google as the address and destination search provider for the built-in map. It requires a configured Google API key and a network connection when searching."), "../assets/offroad/icon_shell.png", QStringLiteral("GoogleMapEnabled")) {
     QObject::connect(this, &GoogleMapEnabledToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("GoogleMapEnabled", status);
@@ -593,7 +596,7 @@ class OSMEnabledToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  OSMEnabledToggle() : ToggleControl(tr("Enable OSM"), tr("Enables the OpenStreetMap data process for road information. It uses the configured online or preinstalled offline source. Set curve deceleration and road speed limit behavior separately."), "../assets/offroad/icon_shell.png", Params().getBool("OSMEnable")) {
+  OSMEnabledToggle() : ToggleControl(tr("Enable OSM"), tr("Enables the OpenStreetMap data process for road information. It uses the configured online or preinstalled offline source. Set curve deceleration and road speed limit behavior separately."), "../assets/offroad/icon_shell.png", QStringLiteral("OSMEnable")) {
     QObject::connect(this, &OSMEnabledToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OSMEnable", status);
@@ -605,7 +608,7 @@ class OSMSpeedLimitEnabledToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  OSMSpeedLimitEnabledToggle() : ToggleControl(tr("Enable OSM SpeedLimit"), tr("Uses OpenStreetMap speed limits in the existing navigation speed calculation. Coverage depends on the available map data. Roads without a published limit may produce no speed target."), "../assets/offroad/icon_shell.png", Params().getBool("OSMSpeedLimitEnable")) {
+  OSMSpeedLimitEnabledToggle() : ToggleControl(tr("Enable OSM SpeedLimit"), tr("Uses OpenStreetMap speed limits in the existing navigation speed calculation. Coverage depends on the available map data. Roads without a published limit may produce no speed target."), "../assets/offroad/icon_shell.png", QStringLiteral("OSMSpeedLimitEnable")) {
     QObject::connect(this, &OSMSpeedLimitEnabledToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OSMSpeedLimitEnable", status);
@@ -617,7 +620,7 @@ class IgnoreCanErroronISGToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  IgnoreCanErroronISGToggle() : ToggleControl(tr("Ignore Can Error on ISG"), tr("Changes how CAN receive interruptions are handled during the vehicle idle stop and go cycle. Use this only for a confirmed compatibility issue during automatic engine stop or restart."), "../assets/offroad/icon_shell.png", Params().getBool("IgnoreCANErroronISG")) {
+  IgnoreCanErroronISGToggle() : ToggleControl(tr("Ignore Can Error on ISG"), tr("Changes how CAN receive interruptions are handled during the vehicle idle stop and go cycle. Use this only for a confirmed compatibility issue during automatic engine stop or restart."), "../assets/offroad/icon_shell.png", QStringLiteral("IgnoreCANErroronISG")) {
     QObject::connect(this, &IgnoreCanErroronISGToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("IgnoreCANErroronISG", status);
@@ -629,7 +632,7 @@ class StockLKASEnabledatDisenagedStatusToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  StockLKASEnabledatDisenagedStatusToggle() : ToggleControl(tr("StockLKAS Enabled at Disengagement"), tr("Turn this on, if you want to use Stock LKAS at OP disengaged status. Seems this related to cluster error when OP active because Stock CAN messages over PANDA or not."), "../assets/offroad/icon_shell.png", Params().getBool("StockLKASEnabled")) {
+  StockLKASEnabledatDisenagedStatusToggle() : ToggleControl(tr("StockLKAS Enabled at Disengagement"), tr("Turn this on, if you want to use Stock LKAS at OP disengaged status. Seems this related to cluster error when OP active because Stock CAN messages over PANDA or not."), "../assets/offroad/icon_shell.png", QStringLiteral("StockLKASEnabled")) {
     QObject::connect(this, &StockLKASEnabledatDisenagedStatusToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("StockLKASEnabled", status);
@@ -641,7 +644,7 @@ class FCA11MessageToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  FCA11MessageToggle() : ToggleControl(tr("Enable FCA11 Message"), tr("Turn this on, if you get an error with forward collision warning.(reboot required)"), "../assets/offroad/icon_shell.png", Params().getBool("FCA11Message")) {
+  FCA11MessageToggle() : ToggleControl(tr("Enable FCA11 Message"), tr("Turn this on, if you get an error with forward collision warning.(reboot required)"), "../assets/offroad/icon_shell.png", QStringLiteral("FCA11Message")) {
     QObject::connect(this, &FCA11MessageToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("FCA11Message", status);
@@ -653,7 +656,7 @@ class StandstillResumeAltToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  StandstillResumeAltToggle() : ToggleControl(tr("Standstill Resume Alternative"), tr("Turn this on, if auto resume doesn't work at standstill. some cars only(ex. GENESIS). before enable, try to adjust RES message counts above.(reboot required)"), "../assets/offroad/icon_shell.png", Params().getBool("StandstillResumeAlt")) {
+  StandstillResumeAltToggle() : ToggleControl(tr("Standstill Resume Alternative"), tr("Turn this on, if auto resume doesn't work at standstill. some cars only(ex. GENESIS). before enable, try to adjust RES message counts above.(reboot required)"), "../assets/offroad/icon_shell.png", QStringLiteral("StandstillResumeAlt")) {
     QObject::connect(this, &StandstillResumeAltToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("StandstillResumeAlt", status);
@@ -665,7 +668,7 @@ class MapboxEnabledToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  MapboxEnabledToggle() : ToggleControl(tr("Enable Mapbox"), tr("If you want to use Mapbox, turn on and then connect to device using web browser http://(device ip):8082  Mapbox setting will show up and type mapbox pk and sk token(you can created this on mapbox.com website). If you want to search destinations with googlemap, first, you should create google api key and enable Enable GoogleMap for Mapbox"), "../assets/offroad/icon_shell.png", Params().getBool("MapboxEnabled")) {
+  MapboxEnabledToggle() : ToggleControl(tr("Enable Mapbox"), tr("If you want to use Mapbox, turn on and then connect to device using web browser http://(device ip):8082  Mapbox setting will show up and type mapbox pk and sk token(you can created this on mapbox.com website). If you want to search destinations with googlemap, first, you should create google api key and enable Enable GoogleMap for Mapbox"), "../assets/offroad/icon_shell.png", QStringLiteral("MapboxEnabled")) {
     QObject::connect(this, &MapboxEnabledToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("MapboxEnabled", status);
@@ -677,7 +680,7 @@ class UseRadarTrackToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  UseRadarTrackToggle() : ToggleControl(tr("Use Radar Track"), tr("Some cars have known radar tracks(from comma) for long control. This uses radar track directly instead of scc can message. Before you go, you must need to run hyundai_enable_radar_points.py in /data/openpilot/selfdrive/debug dir to enable your radar track. (Reboot required)"), "../assets/offroad/icon_shell.png", Params().getBool("UseRadarTrack")) {
+  UseRadarTrackToggle() : ToggleControl(tr("Use Radar Track"), tr("Some cars have known radar tracks(from comma) for long control. This uses radar track directly instead of scc can message. Before you go, you must need to run hyundai_enable_radar_points.py in /data/openpilot/selfdrive/debug dir to enable your radar track. (Reboot required)"), "../assets/offroad/icon_shell.png", QStringLiteral("UseRadarTrack")) {
     QObject::connect(this, &UseRadarTrackToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("UseRadarTrack", status);
@@ -689,7 +692,7 @@ class RadarDisableToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  RadarDisableToggle() : ToggleControl(tr("Disable Radar"), tr("This is pre-requisite for LongControl of HKG. It seems that this affects AEB. So do not use this if you have any concern."), "../assets/offroad/icon_shell.png", Params().getBool("RadarDisable")) {
+  RadarDisableToggle() : ToggleControl(tr("Disable Radar"), tr("This is pre-requisite for LongControl of HKG. It seems that this affects AEB. So do not use this if you have any concern."), "../assets/offroad/icon_shell.png", QStringLiteral("RadarDisable")) {
     QObject::connect(this, &RadarDisableToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("RadarDisable", status);
@@ -701,7 +704,7 @@ class C2WithCommaPowerToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  C2WithCommaPowerToggle() : ToggleControl(tr("C2 with CommaPower"), tr("Enables the power management profile for a C2 connected through Comma Power. It changes shutdown handling because the device can remain powered after the ignition is switched off."), "../assets/offroad/icon_shell.png", Params().getBool("C2WithCommaPower")) {
+  C2WithCommaPowerToggle() : ToggleControl(tr("C2 with CommaPower"), tr("Enables the power management profile for a C2 connected through Comma Power. It changes shutdown handling because the device can remain powered after the ignition is switched off."), "../assets/offroad/icon_shell.png", QStringLiteral("C2WithCommaPower")) {
     QObject::connect(this, &C2WithCommaPowerToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("C2WithCommaPower", status);
@@ -713,7 +716,7 @@ class CustomTRToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  CustomTRToggle() : ToggleControl(tr("Custom TR Enable"), tr("Uses the following times configured for individual cruise gap levels. Set those times in Cruise Gap. The standard planner uses a 1.45-second target when the custom option is off."), "../assets/offroad/icon_shell.png", Params().getBool("CustomTREnabled")) {
+  CustomTRToggle() : ToggleControl(tr("Custom TR Enable"), tr("Uses the following times configured for individual cruise gap levels. Set those times in Cruise Gap. The standard planner uses a 1.45-second target when the custom option is off."), "../assets/offroad/icon_shell.png", QStringLiteral("CustomTREnabled")) {
     QObject::connect(this, &CustomTRToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("CustomTREnabled", status);
@@ -725,7 +728,7 @@ class RoutineDriveOnToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  RoutineDriveOnToggle() : ToggleControl(tr("Routine Drive by RoadName"), tr("This will adjust useful things by roadname. If you want to use, edit the file, /data/params/d/RoadList. modify like this RoadName1,offset1(ex:+0.05),RoadName2,offset2(ex:-0.05),... and the second line RoadName3,speedlimit(ex:30),RoadName4,speedlimit(ex:60),..."), "../assets/offroad/icon_shell.png", Params().getBool("RoutineDriveOn")) {
+  RoutineDriveOnToggle() : ToggleControl(tr("Routine Drive by RoadName"), tr("This will adjust useful things by roadname. If you want to use, edit the file, /data/params/d/RoadList. modify like this RoadName1,offset1(ex:+0.05),RoadName2,offset2(ex:-0.05),... and the second line RoadName3,speedlimit(ex:30),RoadName4,speedlimit(ex:60),..."), "../assets/offroad/icon_shell.png", QStringLiteral("RoutineDriveOn")) {
     QObject::connect(this, &RoutineDriveOnToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("RoutineDriveOn", status);
@@ -737,7 +740,7 @@ class CloseToRoadEdgeToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  CloseToRoadEdgeToggle() : ToggleControl(tr("Driving Close to RoadEdge"), tr("This will adjust the camera offset to get close to road edge if the car is on the first or last lane."), "../assets/offroad/icon_shell.png", Params().getBool("CloseToRoadEdge")) {
+  CloseToRoadEdgeToggle() : ToggleControl(tr("Driving Close to RoadEdge"), tr("This will adjust the camera offset to get close to road edge if the car is on the first or last lane."), "../assets/offroad/icon_shell.png", QStringLiteral("CloseToRoadEdge")) {
     QObject::connect(this, &CloseToRoadEdgeToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("CloseToRoadEdge", status);
@@ -749,7 +752,7 @@ class ToAvoidLKASFaultToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  ToAvoidLKASFaultToggle() : ToggleControl(tr("To Avoid LKAS Fault"), tr("to avoid LKAS fault above max angle limit(car specific). This is live value. Find out your maxframe while driving."), "../assets/offroad/icon_shell.png", Params().getBool("AvoidLKASFaultEnabled")) {
+  ToAvoidLKASFaultToggle() : ToggleControl(tr("To Avoid LKAS Fault"), tr("to avoid LKAS fault above max angle limit(car specific). This is live value. Find out your maxframe while driving."), "../assets/offroad/icon_shell.png", QStringLiteral("AvoidLKASFaultEnabled")) {
     QObject::connect(this, &ToAvoidLKASFaultToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("AvoidLKASFaultEnabled", status);
@@ -761,7 +764,7 @@ class ToAvoidLKASFaultBeyondToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  ToAvoidLKASFaultBeyondToggle() : ToggleControl(tr("To Avoid LKAS Fault with More Steer"), tr("This is just in case you are using other panda setting.(delta updown, maxsteer, rtdelta and etc)."), "../assets/offroad/icon_shell.png", Params().getBool("AvoidLKASFaultBeyond")) {
+  ToAvoidLKASFaultBeyondToggle() : ToggleControl(tr("To Avoid LKAS Fault with More Steer"), tr("This is just in case you are using other panda setting.(delta updown, maxsteer, rtdelta and etc)."), "../assets/offroad/icon_shell.png", QStringLiteral("AvoidLKASFaultBeyond")) {
     QObject::connect(this, &ToAvoidLKASFaultBeyondToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("AvoidLKASFaultBeyond", status);
@@ -773,7 +776,7 @@ class StockDecelonCamToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  StockDecelonCamToggle() : ToggleControl(tr("Use Stock Decel on SaftySection"), tr("Use stock deceleration on safety section.(the vehicle equipped with Stock Navigation)"), "../assets/offroad/icon_shell.png", Params().getBool("UseStockDecelOnSS")) {
+  StockDecelonCamToggle() : ToggleControl(tr("Use Stock Decel on SaftySection"), tr("Use stock deceleration on safety section.(the vehicle equipped with Stock Navigation)"), "../assets/offroad/icon_shell.png", QStringLiteral("UseStockDecelOnSS")) {
     QObject::connect(this, &StockDecelonCamToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("UseStockDecelOnSS", status);
@@ -785,7 +788,7 @@ class JoystickModeToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  JoystickModeToggle() : ToggleControl(tr("JoyStick Debug Mode"), tr("How to use: https://github.com/commaai/openpilot/tree/master/tools/joystick"), "../assets/offroad/icon_shell.png", Params().getBool("JoystickDebugMode")) {
+  JoystickModeToggle() : ToggleControl(tr("JoyStick Debug Mode"), tr("How to use: https://github.com/commaai/openpilot/tree/master/tools/joystick"), "../assets/offroad/icon_shell.png", QStringLiteral("JoystickDebugMode")) {
     QObject::connect(this, &JoystickModeToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("JoystickDebugMode", status);
@@ -797,7 +800,7 @@ class RPMAnimatedToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  RPMAnimatedToggle() : ToggleControl(tr("RPM Animated"), tr("Shows an animated tachometer using engine RPM read from the vehicle. The Animated RPM Max setting controls the top of the display scale."), "../assets/offroad/icon_shell.png", Params().getBool("AnimatedRPM")) {
+  RPMAnimatedToggle() : ToggleControl(tr("RPM Animated"), tr("Shows an animated tachometer using engine RPM read from the vehicle. The Animated RPM Max setting controls the top of the display scale."), "../assets/offroad/icon_shell.png", QStringLiteral("AnimatedRPM")) {
     QObject::connect(this, &RPMAnimatedToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("AnimatedRPM", status);
@@ -809,7 +812,7 @@ class ShowStopLineToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  ShowStopLineToggle() : ToggleControl(tr("Show Stop Line"), tr("Draws the stop line estimated by the driving model on the driving screen. Longitudinal stopping behavior is configured through separate control settings."), "../assets/offroad/icon_shell.png", Params().getBool("ShowStopLine")) {
+  ShowStopLineToggle() : ToggleControl(tr("Show Stop Line"), tr("Draws the stop line estimated by the driving model on the driving screen. Longitudinal stopping behavior is configured through separate control settings."), "../assets/offroad/icon_shell.png", QStringLiteral("ShowStopLine")) {
     QObject::connect(this, &ShowStopLineToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("ShowStopLine", status);
@@ -821,7 +824,7 @@ class NoSmartMDPSToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  NoSmartMDPSToggle() : ToggleControl(tr("No Smart MDPS"), tr("Turn on, if you have no smartmdps or no mdps harness to avoid sending can under certain speed that is not able to use lane keeping."), "../assets/offroad/icon_shell.png", Params().getBool("NoSmartMDPS")) {
+  NoSmartMDPSToggle() : ToggleControl(tr("No Smart MDPS"), tr("Turn on, if you have no smartmdps or no mdps harness to avoid sending can under certain speed that is not able to use lane keeping."), "../assets/offroad/icon_shell.png", QStringLiteral("NoSmartMDPS")) {
     QObject::connect(this, &NoSmartMDPSToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("NoSmartMDPS", status);
@@ -833,7 +836,7 @@ class SpeedCameraOffsetToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  SpeedCameraOffsetToggle() : ToggleControl(tr("Speed CameraOffset"), tr("This increase offset at low speed and decrease offset at low speed. If you feel car moves to right at low speed."), "../assets/offroad/icon_shell.png", Params().getBool("SpeedCameraOffset")) {
+  SpeedCameraOffsetToggle() : ToggleControl(tr("Speed CameraOffset"), tr("This increase offset at low speed and decrease offset at low speed. If you feel car moves to right at low speed."), "../assets/offroad/icon_shell.png", QStringLiteral("SpeedCameraOffset")) {
     QObject::connect(this, &SpeedCameraOffsetToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("SpeedCameraOffset", status);
@@ -845,7 +848,7 @@ class HoldForSettingToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  HoldForSettingToggle() : ToggleControl(tr("Hold Button for Setting Menu"), tr("Use 0.3 sec delay to enter setting menu. This is to prevent being touched in setting menu when you use external program(Mixplorer, etc)"), "../assets/offroad/icon_shell.png", Params().getBool("HoldForSetting")) {
+  HoldForSettingToggle() : ToggleControl(tr("Hold Button for Setting Menu"), tr("Use 0.3 sec delay to enter setting menu. This is to prevent being touched in setting menu when you use external program(Mixplorer, etc)"), "../assets/offroad/icon_shell.png", QStringLiteral("HoldForSetting")) {
     QObject::connect(this, &HoldForSettingToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("HoldForSetting", status);
@@ -857,7 +860,7 @@ class RTShieldToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  RTShieldToggle() : ToggleControl(tr("Enable RTShield Process"), tr("Starts the C2 RTShield helper at boot. It uses realtime scheduling on a CPU core to influence idle behavior and can increase CPU load. Results depend on the hardware and workload."), "../assets/offroad/icon_shell.png", Params().getBool("RTShield")) {
+  RTShieldToggle() : ToggleControl(tr("Enable RTShield Process"), tr("Starts the C2 RTShield helper at boot. It uses realtime scheduling on a CPU core to influence idle behavior and can increase CPU load. Results depend on the hardware and workload."), "../assets/offroad/icon_shell.png", QStringLiteral("RTShield")) {
     QObject::connect(this, &RTShieldToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("RTShield", status);
@@ -869,7 +872,7 @@ class OSMOfflineUseToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  OSMOfflineUseToggle() : ToggleControl(tr("Offline OSM(64G storage only)"), tr("Local only OSM. This will download DBs from online. Much storage is required. If your storage is not enough, Compiling occurs every boot time."), "../assets/offroad/icon_shell.png", Params().getBool("OSMOfflineUse")) {
+  OSMOfflineUseToggle() : ToggleControl(tr("Offline OSM(64G storage only)"), tr("Local only OSM. This will download DBs from online. Much storage is required. If your storage is not enough, Compiling occurs every boot time."), "../assets/offroad/icon_shell.png", QStringLiteral("OSMOfflineUse")) {
     QObject::connect(this, &OSMOfflineUseToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OSMOfflineUse", status);
@@ -881,7 +884,7 @@ class SpeedBumpDecelToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  SpeedBumpDecelToggle() : ToggleControl(tr("SpeedBump Deceleration"), tr("Lowers the cruise set speed near a speed bump reported by the selected navigation source. External navigation uses the existing cruise button control and requires the phone address and cruise button option."), "../assets/offroad/icon_shell.png", Params().getBool("OPKRSpeedBump")) {
+  SpeedBumpDecelToggle() : ToggleControl(tr("SpeedBump Deceleration"), tr("Lowers the cruise set speed near a speed bump reported by the selected navigation source. External navigation uses the existing cruise button control and requires the phone address and cruise button option."), "../assets/offroad/icon_shell.png", QStringLiteral("OPKRSpeedBump")) {
     QObject::connect(this, &SpeedBumpDecelToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OPKRSpeedBump", status);
@@ -893,7 +896,7 @@ class OPKREarlyStoppingToggle : public ToggleControl {
   Q_OBJECT
 
 public:
-  OPKREarlyStoppingToggle() : ToggleControl(tr("Early Slowdown with Gap"), tr("This feature may help your vehicle to stop early using Cruise Gap with value 4 when your car start to stop from model."), "../assets/offroad/icon_shell.png", Params().getBool("OPKREarlyStop")) {
+  OPKREarlyStoppingToggle() : ToggleControl(tr("Early Slowdown with Gap"), tr("This feature may help your vehicle to stop early using Cruise Gap with value 4 when your car start to stop from model."), "../assets/offroad/icon_shell.png", QStringLiteral("OPKREarlyStop")) {
     QObject::connect(this, &OPKREarlyStoppingToggle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OPKREarlyStop", status);
@@ -905,7 +908,7 @@ class TorqueUseAngle : public ToggleControl {
   Q_OBJECT
 
 public:
-  TorqueUseAngle() : ToggleControl(tr("UseAngle"), tr("Chooses the curvature input used by torque steering. When enabled, the controller estimates curvature from the steering angle. When disabled, it uses the measured vehicle yaw rate."), "../assets/offroad/icon_shell.png", Params().getBool("TorqueUseAngle")) {
+  TorqueUseAngle() : ToggleControl(tr("UseAngle"), tr("Chooses the curvature input used by torque steering. When enabled, the controller estimates curvature from the steering angle. When disabled, it uses the measured vehicle yaw rate."), "../assets/offroad/icon_shell.png", QStringLiteral("TorqueUseAngle")) {
     QObject::connect(this, &TorqueUseAngle::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("TorqueUseAngle", status);
@@ -917,7 +920,7 @@ class DepartChimeAtResume : public ToggleControl {
   Q_OBJECT
 
 public:
-  DepartChimeAtResume() : ToggleControl(tr("Depart Chime at Resume"), tr("Use Chime for Resume. This can notify for you to get start while not using SCC."), "../assets/offroad/icon_shell.png", Params().getBool("DepartChimeAtResume")) {
+  DepartChimeAtResume() : ToggleControl(tr("Depart Chime at Resume"), tr("Use Chime for Resume. This can notify for you to get start while not using SCC."), "../assets/offroad/icon_shell.png", QStringLiteral("DepartChimeAtResume")) {
     QObject::connect(this, &DepartChimeAtResume::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("DepartChimeAtResume", status);
@@ -929,7 +932,7 @@ class CruiseGapBySpdOn : public ToggleControl {
   Q_OBJECT
 
 public:
-  CruiseGapBySpdOn() : ToggleControl(tr("Cruise Gap Change by Speed"), tr("Automatically selects the factory cruise gap based on vehicle speed. Configure the thresholds and the gap for each speed range in the table below."), "../assets/offroad/icon_shell.png", Params().getBool("CruiseGapBySpdOn")) {
+  CruiseGapBySpdOn() : ToggleControl(tr("Cruise Gap Change by Speed"), tr("Automatically selects the factory cruise gap based on vehicle speed. Configure the thresholds and the gap for each speed range in the table below."), "../assets/offroad/icon_shell.png", QStringLiteral("CruiseGapBySpdOn")) {
     QObject::connect(this, &CruiseGapBySpdOn::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("CruiseGapBySpdOn", status);
@@ -941,7 +944,7 @@ class CruiseSetwithRoadLimitSpeed : public ToggleControl {
   Q_OBJECT
 
 public:
-  CruiseSetwithRoadLimitSpeed() : ToggleControl(tr("CruiseSet with RoadLimitSpeed"), tr("Updates the cruise set speed using road limits received on the legacy external navigation channel when cruise button control is enabled. The T and N display uses a separate input and keeps ordinary road limits on screen."), "../assets/offroad/icon_shell.png", Params().getBool("CruiseSetwithRoadLimitSpeedEnabled")) {
+  CruiseSetwithRoadLimitSpeed() : ToggleControl(tr("CruiseSet with RoadLimitSpeed"), tr("Updates the cruise set speed using road limits received on the legacy external navigation channel when cruise button control is enabled. The T and N display uses a separate input and keeps ordinary road limits on screen."), "../assets/offroad/icon_shell.png", QStringLiteral("CruiseSetwithRoadLimitSpeedEnabled")) {
     QObject::connect(this, &CruiseSetwithRoadLimitSpeed::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("CruiseSetwithRoadLimitSpeedEnabled", status);
@@ -953,7 +956,7 @@ class OPKRDebug : public ToggleControl {
   Q_OBJECT
 
 public:
-  OPKRDebug() : ToggleControl(tr("OPKR Debug Mode"), tr("Shows the numbered navigation diagnostic lines on the driving screen when the selected navigation source provides them. Use it to inspect the received values."), "../assets/offroad/icon_shell.png", Params().getBool("OPKRDebug")) {
+  OPKRDebug() : ToggleControl(tr("OPKR Debug Mode"), tr("Shows the numbered navigation diagnostic lines on the driving screen when the selected navigation source provides them. Use it to inspect the received values."), "../assets/offroad/icon_shell.png", QStringLiteral("OPKRDebug")) {
     QObject::connect(this, &OPKRDebug::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("OPKRDebug", status);
@@ -970,7 +973,7 @@ class SetSpeedByFive : public ToggleControl {
   Q_OBJECT
 
 public:
-  SetSpeedByFive() : ToggleControl(tr("SetSpeed Changed by 5"), tr("MAX Speed can be adjusted by 5. Cruise Set Speed will be set as same with MAX quickly."), "../assets/offroad/icon_shell.png", Params().getBool("SetSpeedFive")) {
+  SetSpeedByFive() : ToggleControl(tr("SetSpeed Changed by 5"), tr("MAX Speed can be adjusted by 5. Cruise Set Speed will be set as same with MAX quickly."), "../assets/offroad/icon_shell.png", QStringLiteral("SetSpeedFive")) {
     QObject::connect(this, &SetSpeedByFive::toggleFlipped, [=](int state) {
       bool status = state ? true : false;
       Params().putBool("SetSpeedFive", status);

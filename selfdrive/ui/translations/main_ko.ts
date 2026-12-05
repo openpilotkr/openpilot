@@ -1213,6 +1213,38 @@
 <context>
     <name>CPresetWidget</name>
     <message>
+        <source>Could not read Preset %1. Save a preset first.</source>
+        <translation>프리셋 %1을 읽을 수 없습니다. 먼저 프리셋을 저장하세요.</translation>
+    </message>
+    <message>
+        <source>Preset %1 has no settings to load.</source>
+        <translation>프리셋 %1에 불러올 설정이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Preset %1 · %2 settings</source>
+        <translation>프리셋 %1 · 설정 %2개</translation>
+    </message>
+    <message>
+        <source>Load preset</source>
+        <translation>확인 및 적용</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Preset %1 changed. Review it again before loading.</source>
+        <translation>프리셋 %1이 변경됐습니다. 다시 열어 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Could not apply Preset %1.</source>
+        <translation>프리셋 %1을 적용하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Applied %1 settings from Preset %2.</source>
+        <translation>프리셋 %2의 설정 %1개를 적용했습니다.</translation>
+    </message>
+    <message>
         <location filename="../qt/widgets/opkr.cc" line="276"/>
         <source>Parameter Preset</source>
         <translation>파라미터 프리셋</translation>

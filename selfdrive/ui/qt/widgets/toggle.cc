@@ -52,6 +52,12 @@ void Toggle::mouseReleaseEvent(QMouseEvent *e) {
   }
 }
 
+void Toggle::setPosition(bool state) {
+  _anim->stop();
+  on = state;
+  set_offset_circle(on ? width() - _radius : _radius);
+}
+
 void Toggle::togglePosition() {
   on = !on;
   const int left = _radius;

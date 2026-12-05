@@ -229,6 +229,18 @@ ButtonControl::ButtonControl(const QString &title, const QString &text, const QS
 
 
 
+ToggleControl::ToggleControl(const QString &title, const QString &desc, const QString &icon, const QString &param, QWidget *parent)
+    : ToggleControl(title, desc, icon, false, parent) {
+  state_param = param.toStdString();
+}
+
+void ToggleControl::showEvent(QShowEvent *event) {
+  AbstractControl::showEvent(event);
+  if (!state_param.empty()) {
+    toggle.setPosition(Params().getBool(state_param));
+  }
+}
+
 // ElidedLabel
 
 ElidedLabel::ElidedLabel(QWidget *parent) : ElidedLabel({}, parent) {}

@@ -240,7 +240,7 @@ bool ConfirmationDialog::confirm(const QString &prompt_text, QWidget *parent) {
 // RichTextDialog
 
 RichTextDialog::RichTextDialog(const QString &prompt_text, const QString &btn_text,
-                               QWidget *parent, int text_size) : QDialogBase(parent) {
+                               QWidget *parent, int text_size, const QString &cancel_text) : QDialogBase(parent) {
   QFrame *container = new QFrame(this);
   container->setStyleSheet("QFrame { background-color: #1B1B1B; }");
   QVBoxLayout *main_layout = new QVBoxLayout(container);
@@ -255,10 +255,16 @@ RichTextDialog::RichTextDialog(const QString &prompt_text, const QString &btn_te
   enable_touch_scrollbar(scroll);
   main_layout->addWidget(scroll, 1, Qt::AlignTop);
 
-  // confirm button
-  QPushButton* confirm_btn = new QPushButton(btn_text);
-  main_layout->addWidget(confirm_btn);
-  QObject::connect(confirm_btn, &QPushButton::clicked, this, &QDialog::accept);
+  auto *buttons = new QHBoxLayout;
+  if (!cancel_text.isEmpty()) {
+    auto *cancel_btn = new QPushButton(cancel_text);
+    buttons->addWidget(cancel_btn);
+    connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
+  }
+  auto *confirm_btn = new QPushButton(btn_text);
+  buttons->addWidget(confirm_btn);
+  connect(confirm_btn, &QPushButton::clicked, this, &QDialog::accept);
+  main_layout->addLayout(buttons);
 
   QVBoxLayout *outer_layout = new QVBoxLayout(this);
   outer_layout->setContentsMargins(10, 10, 10, 10);

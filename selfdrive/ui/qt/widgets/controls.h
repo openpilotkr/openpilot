@@ -131,13 +131,18 @@ public:
     QObject::connect(&toggle, &Toggle::stateChanged, this, &ToggleControl::toggleFlipped);
   }
 
+  ToggleControl(const QString &title, const QString &desc, const QString &icon, const QString &param, QWidget *parent = nullptr);
   void setEnabled(bool enabled) { toggle.setEnabled(enabled); }
 
 signals:
   void toggleFlipped(bool state);
 
 protected:
+  void showEvent(QShowEvent *event) override;
   Toggle toggle;
+
+private:
+  std::string state_param;
 };
 
 // widget to toggle params
@@ -145,18 +150,12 @@ class ParamControl : public ToggleControl {
   Q_OBJECT
 
 public:
-  ParamControl(const QString &param, const QString &title, const QString &desc, const QString &icon, QWidget *parent = nullptr) : ToggleControl(title, desc, icon, false, parent) {
+  ParamControl(const QString &param, const QString &title, const QString &desc, const QString &icon, QWidget *parent = nullptr) : ToggleControl(title, desc, icon, param, parent) {
     key = param.toStdString();
     QObject::connect(this, &ToggleControl::toggleFlipped, [=](bool state) {
       params.putBool(key, state);
     });
   }
-
-  void showEvent(QShowEvent *event) override {
-    if (params.getBool(key) != toggle.on) {
-      toggle.togglePosition();
-    }
-  };
 
 private:
   std::string key;
