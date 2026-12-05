@@ -309,32 +309,68 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
     const QString title = tr("Check for Updates");
     GitProgressDialog::run(this, title, {"check"},
                           [this](bool success, const QByteArray &output, const QString &error, bool visible) {
-      const QStringList lines = QString::fromUtf8(output).split('\n');
+      const auto fields = output.split('\0');
+      bool count_ok = false;
+      const int count = fields.value(3).toInt(&count_ok);
       git_busy = false;
-      if (!success || lines.size() < 4) {
+      if (!success || fields.size() < 5 || !count_ok || count < 0) {
         updateBtn->setEnabled(true);
         if (visible) ConfirmationDialog::alert(tr("failed to fetch update") + "\n" + error, this);
         return;
       }
-      params.put("GitCommitRemote", lines[2].toStdString());
+      const QString branch = QString::fromUtf8(fields[0]);
+      const QString local_commit = QString::fromUtf8(fields[1]);
+      const QString remote_commit = QString::fromUtf8(fields[2]);
+      params.put("GitCommitRemote", remote_commit.toStdString());
       params.put("LastUpdateTime", QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss").toStdString());
       updateLabels();
       if (!visible) return;
 
-      const QString summary = tr("LOCAL: %1  REMOTE: %2%3%4 ").arg(lines[1].left(10), lines[2].left(10), "", "");
-      if (lines[1] == lines[2]) {
-        ConfirmationDialog::alert(summary + "\n" + tr("Local and remote match. No update required."), this);
+      const QString revisions = tr("LOCAL: %1  REMOTE: %2%3%4 ").arg(local_commit.left(10), remote_commit.left(10), "", "");
+      if (count == 0) {
+        ConfirmationDialog::alert(revisions + "\n" + (local_commit == remote_commit ?
+                                  tr("Local and remote match. No update required.") :
+                                  tr("The remote branch has no new commits to install.")), this);
         return;
       }
-      const QString notes = lines.mid(3).join('\n').trimmed();
-      if ((!notes.isEmpty() && !UpdateInfoDialog::confirm(summary + "\n" + notes.toHtmlEscaped(), this)) ||
-          !ConfirmationDialog::confirm(summary + "\n" + tr("Device will be updated and rebooted. Do you want to proceed?"), this)) {
+
+      // Each commit starts with an empty marker, followed by four fields and its file names.
+      QVector<UpdateInfoDialog::Commit> commits;
+      int index = 5;
+      while (commits.size() < count && index + 4 < fields.size() && fields[index].isEmpty()) {
+        ++index;
+        UpdateInfoDialog::Commit commit;
+        commit.hash = QString::fromUtf8(fields[index++]);
+        commit.date = QString::fromUtf8(fields[index++]);
+        commit.subject = QString::fromUtf8(fields[index++]).simplified();
+        commit.body = QString::fromUtf8(fields[index++]).trimmed();
+        while (index < fields.size() && !fields[index].isEmpty()) {
+          commit.files.append(QString::fromUtf8(fields[index++]).trimmed());
+        }
+        commits.append(commit);
+      }
+      if (commits.size() != count) {
+        ConfirmationDialog::alert(tr("Could not read the update commit list. Check again."), this);
+        return;
+      }
+
+      QString notes = QString::fromUtf8(fields[4]).trimmed();
+      if (notes.isEmpty()) {
+        QStringList highlights;
+        for (int i = 0; i < qMin(4, commits.size()); ++i) {
+          highlights.append("• " + commits[i].subject);
+        }
+        notes = highlights.join('\n');
+      }
+      const QString summary = revisions + "\n\n" + tr("Incoming changes (%1 commits)").arg(count) + "\n" + notes;
+      if (!UpdateInfoDialog::confirm(summary, commits, this) ||
+          !ConfirmationDialog::confirm(revisions + "\n" + tr("Device will be updated and rebooted. Do you want to proceed?"), this)) {
         return;
       }
 
       git_busy = true;
       updateBtn->setEnabled(false);
-      GitProgressDialog::run(this, tr("Installing update"), {"update", GitProgressDialog::target(), lines[0], lines[1], lines[2]},
+      GitProgressDialog::run(this, tr("Installing update"), {"update", GitProgressDialog::target(), branch, local_commit, remote_commit},
                              [this](bool applied, const QByteArray &, const QString &detail, bool visible) {
         git_busy = false;
         updateLabels();

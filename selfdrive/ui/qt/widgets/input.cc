@@ -6,6 +6,7 @@
 #include <QProgressBar>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QScroller>
 
 #include "selfdrive/hardware/hw.h"
 #include "selfdrive/ui/qt/util.h"
@@ -359,7 +360,7 @@ QString MultiOptionDialog::getSelection(const QString &prompt_text, const QStrin
 
 // Update Info
 
-UpdateInfoDialog::UpdateInfoDialog(const QString &prompt_text, const QString &confirm_text, const QString &cancel_text, const QString &detail_text,
+UpdateInfoDialog::UpdateInfoDialog(const QString &summary, const QVector<Commit> &commits,
                                QWidget *parent) : QDialogBase(parent) {
   QFrame *container = new QFrame(this);
   container->setStyleSheet("QFrame { background-color: #1B1B1B; }");
@@ -371,45 +372,81 @@ UpdateInfoDialog::UpdateInfoDialog(const QString &prompt_text, const QString &co
   title->setStyleSheet("font-size: 70px; font-weight: bold; color: #AEFF82;");
   main_layout->addWidget(title, 0, Qt::AlignTop | Qt::AlignHCenter);
 
-  QLabel *prompt = new QLabel(prompt_text, this);
+  QLabel *prompt = new QLabel(summary, this);
+  prompt->setTextFormat(Qt::PlainText);
+  prompt->setWordWrap(true);
   prompt->setAlignment(Qt::AlignLeft);
   prompt->setStyleSheet("font-size: 50px; font-weight: light; color: #FFFFFF; margin: 45px;");
-  main_layout->addWidget(new ScrollView(prompt, this), 1, Qt::AlignTop);
+  auto *summary_view = new ScrollView(prompt, this);
+  enable_touch_scrollbar(summary_view);
+  main_layout->addWidget(summary_view, 1);
 
-  // Update + Cancel buttons
   QHBoxLayout *btn_layout = new QHBoxLayout();
   btn_layout->setSpacing(30);
   main_layout->addLayout(btn_layout);
 
-  if (confirm_text.length()) {
-    QPushButton* confirm_btn = new QPushButton(confirm_text);
-    btn_layout->addWidget(confirm_btn);
-    QObject::connect(confirm_btn, &QPushButton::clicked, this, &UpdateInfoDialog::accept);
-  }
-
-  if (cancel_text.length()) {
-    QPushButton* cancel_btn = new QPushButton(cancel_text);
-    btn_layout->addWidget(cancel_btn);
-    QObject::connect(cancel_btn, &QPushButton::clicked, this, &UpdateInfoDialog::reject);
-  }
-
-  if (detail_text.length()) {
-    QPushButton* detail_btn = new QPushButton(detail_text);
-    btn_layout->addWidget(detail_btn);
-    QObject::connect(detail_btn, &QPushButton::clicked, [=]() {
-      std::system("git log -p -5 --color=always origin/$(git rev-parse --abbrev-ref HEAD) | /data/openpilot/selfdrive/assets/addon/aha/aha > /data/git_log.html");
-      const std::string txt = util::read_file("/data/git_log.html");
-      RichTextDialog::alert(QString::fromStdString(txt), this);
-    });
-  }
+  auto *cancel_btn = new QPushButton(tr("Cancel"));
+  auto *detail_btn = new QPushButton(tr("Detail"));
+  auto *confirm_btn = new QPushButton(tr("Update"));
+  btn_layout->addWidget(cancel_btn);
+  btn_layout->addWidget(detail_btn);
+  btn_layout->addWidget(confirm_btn);
+  connect(cancel_btn, &QPushButton::clicked, this, &UpdateInfoDialog::reject);
+  connect(detail_btn, &QPushButton::clicked, this, [this, commits]() { showCommits(commits); });
+  connect(confirm_btn, &QPushButton::clicked, this, &UpdateInfoDialog::accept);
 
   QVBoxLayout *outer_layout = new QVBoxLayout(this);
   outer_layout->setContentsMargins(30, 30, 30, 30);
   outer_layout->addWidget(container);
 }
 
-bool UpdateInfoDialog::confirm(const QString &prompt_text, QWidget *parent) {
-  auto d = UpdateInfoDialog(prompt_text, tr("Update"), tr("Cancel"), tr("Detail"), parent);
+void UpdateInfoDialog::showCommits(const QVector<Commit> &commits) {
+  class CommitListDialog : public QDialogBase {
+  public:
+    explicit CommitListDialog(QWidget *parent) : QDialogBase(parent) {}
+  } dialog(this);
+  auto *layout = new QVBoxLayout(&dialog);
+  layout->setContentsMargins(45, 35, 45, 35);
+  auto *title = new QLabel(tr("Update commits"), &dialog);
+  title->setStyleSheet("font-size: 58px; font-weight: bold; color: #AEFF82;");
+  layout->addWidget(title);
+
+  auto *list = new QListWidget(&dialog);
+  list->setStyleSheet("QListWidget { background-color: #1B1B1B; font-size: 42px; }"
+                      "QListWidget::item { padding: 14px; border-bottom: 1px solid #505050; }");
+  list->setWordWrap(true);
+  list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  QScroller::grabGesture(list->viewport(), QScroller::LeftMouseButtonGesture);
+  enable_touch_scrollbar(list);
+  for (const auto &commit : commits) {
+    list->addItem(commit.subject + '\n' + commit.date + "  " + commit.hash);
+  }
+  layout->addWidget(list, 1);
+  connect(list, &QListWidget::itemClicked, &dialog, [&dialog, list, &commits](QListWidgetItem *item) {
+    const auto &commit = commits.at(list->row(item));
+    QString text = "<b>" + commit.subject.toHtmlEscaped() + "</b><br>" +
+                   (commit.date + "  " + commit.hash).toHtmlEscaped();
+    if (!commit.body.isEmpty()) {
+      text += "<br><br>" + commit.body.toHtmlEscaped().replace('\n', "<br>");
+    }
+    if (!commit.files.isEmpty()) {
+      text += "<br><br><b>" + tr("Changed files (%1)").arg(commit.files.size()) + "</b><br>" +
+              commit.files.mid(0, 10).join('\n').toHtmlEscaped().replace('\n', "<br>");
+      if (commit.files.size() > 10) {
+        text += "<br>" + tr("And %1 more files").arg(commit.files.size() - 10);
+      }
+    }
+    RichTextDialog::alert(text, &dialog);
+  });
+  auto *back_btn = new QPushButton(tr("Back"), &dialog);
+  connect(back_btn, &QPushButton::clicked, &dialog, &QDialog::accept);
+  layout->addWidget(back_btn);
+  dialog.exec();
+}
+
+bool UpdateInfoDialog::confirm(const QString &summary, const QVector<Commit> &commits, QWidget *parent) {
+  UpdateInfoDialog d(summary, commits, parent);
   return d.exec();
 }
 

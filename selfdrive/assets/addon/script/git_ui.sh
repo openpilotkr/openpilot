@@ -56,9 +56,18 @@ case "$1" in
     local_commit=$(git rev-parse HEAD)
     fetch_branch "$branch"
     remote=$(git rev-parse "refs/remotes/origin/$branch^{commit}")
-    printf '%s\n' "$branch" "$local_commit" "$remote"
-    if [ "$local_commit" != "$remote" ]; then
-      git show "$remote:OPKR_Updates.txt" 2>/dev/null || :
+    range="$local_commit..$remote"
+    count=$(git rev-list --count "$range")
+    notes=
+    if [ "$count" -gt 0 ]; then
+      notes=$(git diff --no-ext-diff --no-textconv --no-color --unified=0 "$local_commit" "$remote" -- OPKR_Updates.txt |
+              sed -n '/^+++ /d; s/^+//p')
+    fi
+    # NUL-delimited metadata and commit records keep newlines in notes and commit bodies.
+    printf '%s\0' "$branch" "$local_commit" "$remote" "$count" "$notes"
+    if [ "$count" -gt 0 ]; then
+      git -c i18n.logOutputEncoding=UTF-8 log -z --name-only --no-renames --date=short \
+        --format=tformat:'%x00%h%x00%ad%x00%s%x00%b' "$range"
     fi
     ;;
   update)

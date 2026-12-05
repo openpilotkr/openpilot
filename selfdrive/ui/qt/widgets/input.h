@@ -9,6 +9,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QListWidget>
+#include <QVector>
 
 #include "selfdrive/ui/qt/widgets/keyboard.h"
 #include "selfdrive/common/params.h"
@@ -87,9 +88,16 @@ class UpdateInfoDialog : public QDialogBase {
   Q_OBJECT
 
 public:
-  explicit UpdateInfoDialog(const QString &prompt_text, const QString &confirm_text,
-                            const QString &cancel_text, const QString &detail_text, QWidget* parent);
-  static bool confirm(const QString &prompt_text, QWidget *parent);
+  struct Commit {
+    QString hash, date, subject, body;
+    QStringList files;
+  };
+
+  explicit UpdateInfoDialog(const QString &summary, const QVector<Commit> &commits, QWidget *parent);
+  static bool confirm(const QString &summary, const QVector<Commit> &commits, QWidget *parent);
+
+private:
+  void showCommits(const QVector<Commit> &commits);
 };
 
 class QProgressBar;

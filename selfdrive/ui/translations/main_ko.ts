@@ -84,6 +84,22 @@
         <source>Detail</source>
         <translation>세부사항</translation>
     </message>
+    <message>
+        <source>Update commits</source>
+        <translation>업데이트 변경 목록</translation>
+    </message>
+    <message>
+        <source>Changed files (%1)</source>
+        <translation>변경된 파일 %1개</translation>
+    </message>
+    <message>
+        <source>And %1 more files</source>
+        <translation>외 %1개 파일</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>뒤로</translation>
+    </message>
 </context>
 <context>
     <name>GitPullCancel</name>
@@ -733,6 +749,18 @@
         <location filename="../qt/offroad/settings.cc" line="317"/>
         <source>Local and remote match. No update required.</source>
         <translation>로컬과 원격 커밋이 일치합니다. 업데이트가 필요 없습니다.</translation>
+    </message>
+    <message>
+        <source>The remote branch has no new commits to install.</source>
+        <translation>원격 브랜치에 설치할 새 커밋이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not read the update commit list. Check again.</source>
+        <translation>업데이트 변경 목록을 읽을 수 없습니다. 다시 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Incoming changes (%1 commits)</source>
+        <translation>업데이트 항목 (%1개 커밋)</translation>
     </message>
     <message>
         <location filename="../qt/offroad/settings.cc" line="325"/>
