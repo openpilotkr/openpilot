@@ -6,6 +6,7 @@
 #include <cmath>
 #include <QMouseEvent>
 #include <QProcess>
+#include <QSet>
 #include <QVBoxLayout>
 
 #include "selfdrive/common/timing.h"
@@ -319,18 +320,25 @@ void OnroadWindow::updateState(const UIState &s) {
   Alert alert = Alert::get(*(s.sm), s.scene.started_frame);
   if (error_report_button) {
     if (s.sm->frame % UI_FREQ == 0) tmux_error_available = QFileInfo::exists("/data/log/error.txt");
-    const bool unavailable = alert.type == "controlsWaiting" || alert.type == "controlsUnresponsive" ||
-                             alert.text1 == "openpilot Unavailable" || alert.text1 == QStringLiteral("오픈파일럿 사용불가");
+    // Controls alerts use event/category. The event name is independent of UI language.
+    static const QSet<QString> reportable_events = {
+      "controlsUnresponsive", "processNotRunning", "commIssue", "commIssueAvgFreq",
+      "cameraMalfunction", "roadCameraError", "driverCameraError", "wideRoadCameraError",
+      "modeldLagging", "plannerError", "canError", "usbError", "radarFault", "lowMemory", "overheat",
+    };
+    const QString event = alert.type.section('/', 0, 0);
+    const bool reportable = reportable_events.contains(event) ||
+                            (event == "controlsWaiting" && s.sm->frame - s.scene.started_frame >= 15 * UI_FREQ);
     const bool stopped = !s.scene.ignition || (s.sm->alive("carState") && s.sm->valid("carState") &&
                          std::abs((*s.sm)["carState"].getCarState().getVEgo()) < 0.1f);
     const bool engaged = s.sm->alive("controlsState") && (*s.sm)["controlsState"].getControlsState().getEnabled();
     const bool available = s.scene.started && stopped && !engaged && !s.is_OpenpilotViewEnabled &&
-                           (unavailable || (tmux_error_available && s.scene.show_error));
+                           (reportable || (tmux_error_available && s.scene.show_error));
     const bool newly_available = available && error_report_button->isHidden();
     error_report_button->setVisible(available);
     if (available) {
-      error_report_kind = unavailable ? "controls" : "process";
-      error_report_message = unavailable ? (alert.text1 + '\n' + alert.text2).trimmed() : QString{};
+      error_report_kind = reportable ? "controls" : "process";
+      error_report_message = reportable ? (alert.text1 + '\n' + alert.text2 + "\n[" + event + ']').trimmed() : QString{};
       if (newly_available) error_report_button->raise();
     }
     if ((!stopped || engaged || !s.scene.started) && error_report_dialog) error_report_dialog->reject();
