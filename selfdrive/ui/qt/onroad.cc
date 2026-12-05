@@ -365,8 +365,8 @@ bool OnroadWindow::canSwipeToSettings() const {
 }
 
 void OnroadWindow::mousePressEvent(QMouseEvent* e) {
-  const int swipe_start_width = qMax(96, width() / 8);
-  if (!replaying_edge_tap && e->button() == Qt::LeftButton && e->x() >= 0 &&
+  const int swipe_start_width = width() / 2;
+  if (!replaying_settings_tap && e->button() == Qt::LeftButton && e->x() >= 0 &&
       e->x() < swipe_start_width && canSwipeToSettings()) {
     settings_swipe_origin = e->pos();
     e->accept();
@@ -431,9 +431,9 @@ void OnroadWindow::mouseReleaseEvent(QMouseEvent *e) {
   } else if (delta.manhattanLength() <= qMax(24, QApplication::startDragDistance())) {
     QMouseEvent press(QEvent::MouseButtonPress, QPointF(origin), QPointF(mapToGlobal(origin)),
                       Qt::LeftButton, Qt::LeftButton, e->modifiers());
-    replaying_edge_tap = true;
+    replaying_settings_tap = true;
     QApplication::sendEvent(this, &press);
-    replaying_edge_tap = false;
+    replaying_settings_tap = false;
   }
 }
 

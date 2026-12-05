@@ -79,7 +79,7 @@ private:
   QString error_report_message;
   bool tmux_error_available = false;
   std::optional<QPoint> settings_swipe_origin;
-  bool replaying_edge_tap = false;
+  bool replaying_settings_tap = false;
   QComboBox *hud_preview_choices = nullptr;
   QPushButton *hud_preview_logs = nullptr;
   QPushButton *hud_preview_buttons = nullptr;
