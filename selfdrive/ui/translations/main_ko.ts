@@ -4660,6 +4660,26 @@
 <context>
     <name>C2ReportDialog</name>
     <message>
+        <source>Enter your own code (4–64 letters, numbers, - or _), or a recovery code.</source>
+        <translation>직접 정한 코드(영문·숫자·-·_ 4~64자) 또는 복구 코드를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Keep this recovery code to retrieve your settings on a replacement C2.
+
+%1</source>
+        <translation>C2를 바꿨을 때 설정을 가져올 수 있도록 아래 복구 코드를 보관하세요.
+
+%1</translation>
+    </message>
+    <message>
+        <source>Use 4–64 letters, numbers, - or _ for the preset code.</source>
+        <translation>프리셋 코드는 영문·숫자·-·_를 사용해 4~64자로 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Register this C2 before using a personal preset code.</source>
+        <translation>사용자 프리셋 코드를 쓰려면 장치 메뉴에서 이 C2를 등록하세요.</translation>
+    </message>
+    <message>
         <source>Server parameter preset</source>
         <translation>서버 파라미터 프리셋</translation>
     </message>

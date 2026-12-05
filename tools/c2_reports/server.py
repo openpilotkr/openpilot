@@ -1,6 +1,7 @@
 """C2 diagnostic inbox. Run behind the HTTPS reverse proxy, on loopback only."""
 
 import argparse
+import base64
 from contextlib import contextmanager
 import getpass
 import hashlib
@@ -19,7 +20,8 @@ from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from flask import Flask, Response, abort, jsonify, redirect, render_template_string, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from selfdrive.c2_error_report import DONGLE_PATTERN, KINDS, MAX_BODY, MAX_LOG, PARAM_VALUE, TOKEN_PATTERN, preset_keys, redact
+from selfdrive.c2_error_report import (DONGLE_PATTERN, KINDS, MAX_BODY, MAX_LOG, PARAM_VALUE, PRESET_CODE_PATTERN,
+                                       TOKEN_PATTERN, preset_keys, preset_request_digest, redact)
 
 
 PREFIX = "/c2/error-logs"
@@ -46,6 +48,10 @@ CREATE TABLE IF NOT EXISTS registrations (
 );
 CREATE TABLE IF NOT EXISTS backup_codes (
   id INTEGER PRIMARY KEY, label TEXT NOT NULL, digest TEXT NOT NULL UNIQUE, revoked INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS device_preset_codes (
+  dongle TEXT PRIMARY KEY REFERENCES registrations(dongle), owner INTEGER NOT NULL UNIQUE REFERENCES backup_codes(id),
+  pin_hash TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS presets (
   owner INTEGER PRIMARY KEY REFERENCES backup_codes(id), id TEXT NOT NULL, updated INTEGER NOT NULL, payload TEXT NOT NULL
@@ -86,6 +92,24 @@ def issue_token(db, label, dongle):
 
 def sha(value):
   return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def verify_device_proof(public, proof, audience):
+  if not isinstance(public, str) or not isinstance(proof, str) or len(public) > 4096 or len(proof) > 4096:
+    raise ValueError("invalid proof")
+  load_key = serialization.load_ssh_public_key if public.startswith("ssh-rsa ") else serialization.load_pem_public_key
+  key = load_key(public.encode())
+  if not isinstance(key, RSAPublicKey) or not 2048 <= key.key_size <= 4096:
+    raise ValueError("unexpected key type")
+  claims = jwt.decode(proof, key, algorithms=["RS256"], audience=audience, leeway=15,
+                      options={"require": ["iat", "exp", "sub"]})
+  instance = claims["sub"]
+  if (not isinstance(instance, str) or not re.fullmatch(r"[a-f0-9]{32}", instance)
+      or type(claims["iat"]) is not int or type(claims["exp"]) is not int
+      or not 0 < claims["exp"] - claims["iat"] <= 120):
+    raise ValueError("invalid device claims")
+  key_bytes = key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+  return hashlib.sha256(key_bytes + bytes.fromhex(instance)).hexdigest(), claims
 
 
 def validate(data):
@@ -268,21 +292,33 @@ def create_app():
 
   @app.route(PREFIX + "/preset", methods=["GET", "PUT"])
   def preset():
-    token = bearer()
-    if not token:
-      return jsonify(error="invalid code"), 401
-    with connect(db_path) as db:
-      if request.method == "PUT":
-        db.execute("BEGIN IMMEDIATE")
-      key = db.execute("SELECT id FROM backup_codes WHERE digest=? AND revoked=0", (sha(token),)).fetchone()
-      if key is None:
+    writing = request.method == "PUT"
+    proof = request.headers.get("X-OPKR-Preset-Proof")
+    recovery = ""
+    if proof is not None:
+      scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+      if scheme != "Bearer" or not PRESET_CODE_PATTERN.fullmatch(token):
         return jsonify(error="invalid code"), 401
-      owner = key["id"]
-      saved = db.execute("SELECT id, updated, payload FROM presets WHERE owner=?", (owner,)).fetchone()
-      if request.method == "GET":
-        if saved is None:
-          return jsonify(error="no saved preset"), 404
-        return jsonify(**json.loads(saved["payload"]), updated=saved["updated"])
+      try:
+        public = request.headers.get("X-OPKR-Preset-Key", "")
+        if len(public) > 5500:
+          raise ValueError("invalid device key")
+        public = base64.b64decode(public, validate=True).decode("utf-8")
+        fingerprint, claims = verify_device_proof(public, proof, "opkr-c2-preset")
+      except (ValueError, TypeError, UnsupportedAlgorithm, jwt.InvalidTokenError):
+        return jsonify(error="invalid device proof"), 403
+      dongle = request.headers.get("X-OPKR-Dongle", "")
+      if (claims.get("dongle") != dongle or not DONGLE_PATTERN.fullmatch(dongle) or
+          claims.get("request") != preset_request_digest(request.method, token, request.get_data())):
+        return jsonify(error="invalid device proof"), 403
+      # Recover the same portable code even if the original save response was lost.
+      recovery = hmac.new(bytes.fromhex(claims["sub"]), b"opkr-c2-preset-recovery:" + dongle.encode(), "sha256").hexdigest()[:24]
+    else:
+      token = bearer()
+      if not token:
+        return jsonify(error="invalid code"), 401
+
+    if writing:
       if request.mimetype != "application/json" or request.headers.get("Content-Encoding"):
         return jsonify(error="expected JSON"), 415
       data = request.get_json(silent=True)
@@ -294,17 +330,50 @@ def create_app():
           or not all(isinstance(value, str) and PARAM_VALUE.fullmatch(value) for value in params.values())):
         return jsonify(error="invalid preset"), 400
       payload = json.dumps(data, sort_keys=True)
+
+    with connect(db_path) as db:
+      if writing:
+        db.execute("BEGIN IMMEDIATE")
+      if proof is not None:
+        registration = db.execute("SELECT 1 FROM registrations WHERE fingerprint=? AND dongle=?",
+                                  (fingerprint, dongle)).fetchone()
+        if registration is None:
+          return jsonify(error="unregistered device"), 403
+        key = db.execute("SELECT owner, pin_hash, revoked FROM device_preset_codes "
+                         "JOIN backup_codes ON backup_codes.id=device_preset_codes.owner WHERE dongle=?", (dongle,)).fetchone()
+        if key is None:
+          if not writing:
+            return jsonify(error="no saved preset"), 404
+          owner = db.execute("INSERT INTO backup_codes(label,digest) VALUES (?,?)",
+                             ("C2 " + dongle, sha(recovery))).lastrowid
+          db.execute("INSERT INTO device_preset_codes VALUES (?,?,?)", (dongle, owner, generate_password_hash(token)))
+        else:
+          if key["revoked"] or not check_password_hash(key["pin_hash"], token):
+            return jsonify(error="invalid code"), 401
+          owner = key["owner"]
+      else:
+        key = db.execute("SELECT id FROM backup_codes WHERE digest=? AND revoked=0", (sha(token),)).fetchone()
+        if key is None:
+          return jsonify(error="invalid code"), 401
+        owner = key["id"]
+
+      saved = db.execute("SELECT id, updated, payload FROM presets WHERE owner=?", (owner,)).fetchone()
+      if not writing:
+        if saved is None:
+          return jsonify(error="no saved preset"), 404
+        return jsonify(**json.loads(saved["payload"]), updated=saved["updated"])
+      result = {"recovery_code": recovery} if recovery else {}
       now = int(time.time())
       if saved is not None:
         if saved["payload"] == payload:
-          return jsonify(receipt=saved["id"]), 200
+          return jsonify(receipt=saved["id"], **result), 200
         if now - saved["updated"] < 60:
           return jsonify(error="backup limit"), 429, {"Retry-After": "60"}
       receipt = secrets.token_hex(6)
       db.execute("INSERT INTO presets(owner,id,updated,payload) VALUES (?,?,?,?) "
                  "ON CONFLICT(owner) DO UPDATE SET id=excluded.id,updated=excluded.updated,payload=excluded.payload",
                  (owner, receipt, now, payload))
-      return jsonify(receipt=receipt), 201
+      return jsonify(receipt=receipt, **result), 201
 
   @app.post(PREFIX + "/register")
   def register_device():
@@ -315,21 +384,9 @@ def create_app():
     if not isinstance(public, str) or not isinstance(proof, str) or len(public) > 4096 or len(proof) > 4096:
       return jsonify(error="invalid registration"), 400
     try:
-      load_key = serialization.load_ssh_public_key if public.startswith("ssh-rsa ") else serialization.load_pem_public_key
-      key = load_key(public.encode())
-      if not isinstance(key, RSAPublicKey) or not 2048 <= key.key_size <= 4096:
-        raise ValueError("unexpected key type")
-      claims = jwt.decode(proof, key, algorithms=["RS256"], audience="opkr-c2-registration", leeway=15,
-                          options={"require": ["iat", "exp", "sub"]})
-      instance = claims["sub"]
-      if (not isinstance(instance, str) or not re.fullmatch(r"[a-f0-9]{32}", instance)
-          or type(claims["iat"]) is not int or type(claims["exp"]) is not int
-          or not 0 < claims["exp"] - claims["iat"] <= 120):
-        raise ValueError("invalid registration claims")
+      fingerprint, _ = verify_device_proof(public, proof, "opkr-c2-registration")
     except (ValueError, TypeError, UnsupportedAlgorithm, jwt.InvalidTokenError):
       return jsonify(error="invalid registration proof"), 401
-    key_bytes = key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-    fingerprint = hashlib.sha256(key_bytes + bytes.fromhex(instance)).hexdigest()
     now = int(time.time())
     with connect(db_path) as db:
       db.execute("BEGIN IMMEDIATE")

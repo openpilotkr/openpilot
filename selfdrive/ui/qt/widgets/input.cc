@@ -470,7 +470,8 @@ void C2ReportDialog::transfer() {
   QString code;
   if (preset || ask_for_code || !QFileInfo::exists("/data/.opkr-c2-report-token")) {
     code = InputDialog::getText(preset ? tr("Preset identification code") : tr("Device upload code"),
-                                this, tr("Enter the code issued by the OPKR administrator."), true).trimmed();
+                                this, preset ? tr("Enter your own code (4–64 letters, numbers, - or _), or a recovery code.")
+                                             : tr("Enter the code issued by the OPKR administrator."), true, preset ? 4 : -1).trimmed();
     if (code.isEmpty()) return;
   }
   action->setEnabled(false);
@@ -494,6 +495,10 @@ void C2ReportDialog::result(const QJsonObject &data) {
   action->setEnabled(outcome != "sent");
   if (outcome == "sent") {
     status->setText(tr("Saved on server. Reference %1").arg(data.value("receipt").toString()));
+    const auto recovery_code = data.value("recovery_code").toString();
+    if (!recovery_code.isEmpty()) {
+      preview->setText(tr("Keep this recovery code to retrieve your settings on a replacement C2.\n\n%1").arg(recovery_code));
+    }
   } else if (outcome == "loaded") {
     payload = data;
     showPayload(data);
@@ -507,8 +512,11 @@ void C2ReportDialog::result(const QJsonObject &data) {
   } else if (outcome == "token") {
     ask_for_code = true;
     status->setText(tr("The code is invalid or revoked. Enter another code."));
+  } else if (outcome == "preset_format") {
+    status->setText(tr("Use 4–64 letters, numbers, - or _ for the preset code."));
   } else if (outcome == "registration") {
-    status->setText(tr("Register this C2 before sending error logs."));
+    status->setText(kind.startsWith("preset") ? tr("Register this C2 before using a personal preset code.")
+                                              : tr("Register this C2 before sending error logs."));
   } else if (outcome == "missing") {
     status->setText(tr("No settings have been saved for this code."));
   } else if (outcome == "limited") {

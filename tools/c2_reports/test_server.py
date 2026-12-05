@@ -1,4 +1,6 @@
+import base64
 from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import re
@@ -9,6 +11,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from werkzeug.security import generate_password_hash
 
+from selfdrive.c2_error_report import preset_request_digest
 from tools.c2_reports.server import PREFIX, create_app
 
 
@@ -86,6 +89,33 @@ with tempfile.TemporaryDirectory() as data:
   pulled = c.get(PREFIX + '/preset', headers={**preset_auth, 'X-OPKR-Dongle': second_id})
   assert pulled.status_code == 200 and pulled.json['parameters'] == params['parameters']
   assert c.get(PREFIX + '/preset', headers={'Authorization': 'Bearer ' + other_backup}).status_code == 404
+
+  def device_preset(method, dongle, instance, pin, body=None):
+    now = int(datetime.now(timezone.utc).timestamp())
+    payload = json.dumps(body).encode() if body is not None else None
+    claims = {'aud': 'opkr-c2-preset', 'iat': now, 'exp': now + 90, 'sub': instance, 'dongle': dongle,
+              'request': preset_request_digest(method, pin, payload)}
+    pem = private.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    headers = {'Authorization': 'Bearer ' + pin, 'X-OPKR-Dongle': dongle, 'X-OPKR-Preset-Key': base64.b64encode(pem).decode(),
+               'X-OPKR-Preset-Proof': jwt.encode(claims, private, algorithm='RS256')}
+    return c.open(PREFIX + '/preset', method=method, headers=headers, data=payload, content_type='application/json')
+
+  assert c.put(PREFIX + '/preset', json=params, headers={'Authorization': 'Bearer 1234', 'X-OPKR-Dongle': first_id}).status_code == 401
+  assert device_preset('PUT', first_id, '1' * 32, '123', params).status_code == 401
+  assert device_preset('PUT', first_id, '2' * 32, '1234', params).status_code == 403
+  assert device_preset('GET', first_id, '1' * 32, '1234').status_code == 404
+  created = device_preset('PUT', first_id, '1' * 32, '1234', params)
+  assert created.status_code == 201
+  recovery = created.json['recovery_code']
+  assert re.fullmatch('[a-f0-9]{24}', recovery)
+  assert device_preset('PUT', first_id, '1' * 32, '1234', params).json == created.json
+  assert device_preset('PUT', first_id, '1' * 32, '9999', params).status_code == 401
+  assert device_preset('GET', first_id, '1' * 32, '1234').json['parameters'] == params['parameters']
+  assert device_preset('GET', first_id, '1' * 32, '9999').status_code == 401
+  assert device_preset('GET', second_id, '2' * 32, '1234').status_code == 404
+  second = device_preset('PUT', second_id, '2' * 32, '1234', params)
+  assert second.status_code == 201 and second.json['recovery_code'] != recovery
+  assert c.get(PREFIX + '/preset', headers={'Authorization': 'Bearer ' + recovery}).json['parameters'] == params['parameters']
 
   rotated = code('/devices', dongle=first_id, label='첫 기기')
   assert rotated != first_code and c.get(PREFIX + '/notices', headers=first_auth).status_code == 401

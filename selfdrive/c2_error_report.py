@@ -1,6 +1,8 @@
 """Prepare a C2 diagnostic excerpt and send it only after an explicit user action."""
 
+import base64
 import getpass
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -19,6 +21,7 @@ MAX_BODY = 24 * 1024
 MAX_LOG = 12 * 1024
 KINDS = {"controls", "process", "build"}
 TOKEN_PATTERN = re.compile(r"[a-f0-9]{24}")
+PRESET_CODE_PATTERN = re.compile(r"[A-Za-z0-9_-]{4,64}")
 DONGLE_PATTERN = re.compile(r"[A-Za-z0-9_-]{6,64}")
 PARAM_VALUE = re.compile(r"[-0-9., ]{1,160}")
 ERROR = re.compile(r"traceback|error[: ]|exception|failed|fatal|segfault|unresponsive|cannot |scons: \*\*\*", re.I)
@@ -121,6 +124,32 @@ def atomic_write(destination, text):
         path.unlink()
 
 
+def preset_request_digest(method, code, payload):
+  return hashlib.sha256(method.encode() + b"\0" + code.encode() + b"\0" + (payload or b"")).hexdigest()
+
+
+def preset_device_headers(method, code, payload):
+  import time
+  import jwt
+
+  keys = Path("/persist/comma")
+  dongle = device_identity()
+  try:
+    instance = (keys / "opkr_c2_instance").read_text().strip()
+    if not dongle or not re.fullmatch(r"[a-f0-9]{32}", instance):
+      return None
+    now = int(time.time())
+    proof = jwt.encode({"sub": instance, "iat": now, "exp": now + 90, "aud": "opkr-c2-preset",
+                        "dongle": dongle, "request": preset_request_digest(method, code, payload)},
+                       (keys / "id_rsa").read_text(), algorithm="RS256")
+    if isinstance(proof, bytes):
+      proof = proof.decode("ascii")
+    public = base64.b64encode((keys / "id_rsa.pub").read_bytes().strip()).decode("ascii")
+    return {"X-OPKR-Dongle": dongle, "X-OPKR-Preset-Proof": proof, "X-OPKR-Preset-Key": public}
+  except (OSError, ValueError, AttributeError, jwt.PyJWTError):
+    return None
+
+
 def transfer(report, entered_token="", view=False):
   import requests
 
@@ -131,17 +160,31 @@ def transfer(report, entered_token="", view=False):
     if not dongle:
       return {"status": "registration"}
     headers["X-OPKR-Dongle"] = dongle
-  token = (entered_token if preset_request else entered_token or read_token()).lower()
-  if not TOKEN_PATTERN.fullmatch(token):
+  token = entered_token if preset_request else (entered_token or read_token()).lower()
+  if preset_request and not PRESET_CODE_PATTERN.fullmatch(token):
+    return {"status": "preset_format"}
+  if not preset_request and not TOKEN_PATTERN.fullmatch(token):
     return {"status": "token"}
-  headers["Authorization"] = "Bearer " + token
   payload = None if view else json.dumps(report, ensure_ascii=False).encode("utf-8")
   if not view and (len(payload) > MAX_BODY or not (report.get("message") or report.get("log") or report.get("parameters"))):
     return {"status": "empty"}
   method = "GET" if view else "PUT" if preset_request else "POST"
+  def send(code, device_headers):
+    return requests.request(method, PRESET_URL if preset_request else URL, data=payload,
+                            headers={**headers, **device_headers, "Authorization": "Bearer " + code},
+                            timeout=(5, 12), allow_redirects=False, stream=True)
+
+  device_headers = {}
   try:
-    with requests.request(method, PRESET_URL if preset_request else URL, data=payload, headers=headers,
-                          timeout=(5, 12), allow_redirects=False, stream=True) as response:
+    response = send(token.lower(), {}) if TOKEN_PATTERN.fullmatch(token.lower()) else None
+    if preset_request and (response is None or response.status_code == 401):
+      if response is not None:
+        response.close()
+      device_headers = preset_device_headers(method, token, payload)
+      if device_headers is None:
+        return {"status": "registration"}
+      response = send(token, device_headers)
+    with response:
       if response.status_code in (200, 201):
         result = json.loads(response.raw.read(MAX_BODY if view else 1024).decode("utf-8"))
         if not isinstance(result, dict):
@@ -156,9 +199,15 @@ def transfer(report, entered_token="", view=False):
             remember_token(token)
           except OSError:
             pass
-        return {"status": "sent", "receipt": receipt}
+        result_data = {"status": "sent", "receipt": receipt}
+        recovery = result.get("recovery_code", "")
+        if preset_request and isinstance(recovery, str) and TOKEN_PATTERN.fullmatch(recovery):
+          result_data["recovery_code"] = recovery
+        return result_data
       if response.status_code == 429:
         return {"status": "limited"}
+      if response.status_code == 403 and device_headers:
+        return {"status": "registration"}
       if response.status_code in (401, 403):
         return {"status": "token"}
       if view and response.status_code == 404:
