@@ -170,7 +170,8 @@ bool OnroadWindow::canShowInaviSplit(const UIState &s) const {
 bool OnroadWindow::handleInaviSplitTap(QMouseEvent *event) {
   auto &state = QUIState::ui_state;
   if (!canShowInaviSplit(state) || geometry().x() > 0) return false;
-  if (!inavi_split_process && (inavi_split_spacer->isHidden() || event->x() < width() / 2)) {
+  if ((!inavi_split_process || inavi_checking_android_window) &&
+      (inavi_split_spacer->isHidden() || event->x() < width() / 2)) {
     inavi_split_requested = !inavi_split_open;
     show_sidebar_after_inavi_close = inavi_split_open && state.hud_preview == HudPreview::None;
     updateInaviSplit();
@@ -213,17 +214,16 @@ void OnroadWindow::updateInaviSplit() {
     if (inavi_stop_retry.isValid() && inavi_stop_retry.elapsed() < 1000) return;
     action = "stop";
   } else if (opening && inavi_split_open) {
-    if (inavi_destination_poll.isValid() && inavi_destination_poll.elapsed() < 1000) return;
-    inavi_destination_poll.start();
-    destination = QString::fromStdString(Params().get("ExternalNaviDestination"));
-    if (destination.isEmpty()) last_inavi_destination.clear();
-    if (destination.isEmpty() || destination == last_inavi_destination) return;
-    action = "destination";
+    if (!inavi_destination_poll.isValid() || inavi_destination_poll.elapsed() >= 1000) {
+      inavi_destination_poll.start();
+      destination = QString::fromStdString(Params().get("ExternalNaviDestination"));
+      if (destination.isEmpty()) last_inavi_destination.clear();
+      if (!destination.isEmpty() && destination != last_inavi_destination) action = "destination";
+    }
   } else if (opening || inavi_split_open) {
     action = opening ? "open" : "close";
-  } else {
-    if (!scene.started || scene.navi_on_boot || scene.navi_select != 2 || state.hud_preview != HudPreview::None ||
-        state.sm->frame - scene.started_frame <= 5 * UI_FREQ) return;
+  } else if (scene.started && !scene.navi_on_boot && scene.navi_select == 2 && isVisible() &&
+             state.hud_preview == HudPreview::None && state.sm->frame - scene.started_frame > 5 * UI_FREQ) {
     Params params;
     const bool preview = state.is_OpenpilotViewEnabled && parked;
     if (!params.getBool("OpkrRunNaviOnBoot") ||
@@ -231,6 +231,12 @@ void OnroadWindow::updateInaviSplit() {
     scene.navi_on_boot = true;
     action = "background";
   }
+  if (action.isEmpty()) {
+    if (!inavi_session_active || (inavi_android_window_poll.isValid() && inavi_android_window_poll.elapsed() < 1000)) return;
+    inavi_android_window_poll.start();
+    action = "restore";
+  }
+  inavi_checking_android_window = action == "restore";
   if (action == "open" || action == "background") inavi_session_active = true;
   auto *process = new QProcess(this);
   inavi_split_process = process;
@@ -256,7 +262,7 @@ void OnroadWindow::updateInaviSplit() {
       }
     } else if (action == "destination") {
       if (ok) last_inavi_destination = destination;
-    } else if (ok) {
+    } else if (ok && action != "restore") {
       inavi_split_open = action == "open";
       scene.map_is_running = true;
       scene.map_on_top = false;
@@ -268,7 +274,10 @@ void OnroadWindow::updateInaviSplit() {
     } else if (action == "open") {
       inavi_split_requested = false;
     }
-    if (!ok) qWarning().noquote() << "iNavi command failed:" << action << process->readAllStandardError();
+    if (!ok && !(action == "destination" && process->exitCode() == 75)) {
+      qWarning().noquote() << "iNavi command failed:" << action << process->readAllStandardError();
+    }
+    inavi_checking_android_window = false;
     inavi_split_process = nullptr;
     process->deleteLater();
     updateInaviViewport();
@@ -278,7 +287,7 @@ void OnroadWindow::updateInaviSplit() {
       show_sidebar_after_inavi_close = false;
       if (show_sidebar) emit inaviSplitClosedByTap();
     }
-    if (inavi_stop_requested || (ok && inavi_split_open != inavi_split_requested)) updateInaviSplit();
+    if (inavi_stop_requested || ((ok || action == "restore") && inavi_split_open != inavi_split_requested)) updateInaviSplit();
   };
   connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
           [finish](int code, QProcess::ExitStatus status) { finish(code == 0 && status == QProcess::NormalExit); });

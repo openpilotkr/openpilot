@@ -73,6 +73,39 @@ set_left_edge() {
   case "$info" in *"bounds=[$left,0][$width,$height]"*) return 0 ;; *) return 1 ;; esac
 }
 
+focused_task() {
+  dumpsys window windows | sed -n 's/^ *mFocusedApp=.* t\([0-9][0-9]*\)[ }].*$/\1/p'
+}
+
+restore_focused_app() {
+  # Android 6 can launch an activity in the focused iNavi stack. Move its task
+  # back to the display's full-screen stack without restarting the activity.
+  compact=0
+  tasks=
+  while read -r line; do
+    case "$line" in
+      'Stack id='*"bounds=[$((width - 1)),0][$width,$height] displayId=0"|\
+      'Stack id='*"bounds=[$((width / 2)),0][$width,$height] displayId=0") compact=1 ;;
+      'Stack id='*) compact=0 ;;
+      'taskId='*": $package/"*) ;;
+      'taskId='*)
+        if [ "$compact" = 1 ]; then
+          task=${line#taskId=}
+          tasks="$tasks ${task%%:*}"
+        fi
+        ;;
+    esac
+  done <<EOF
+$stacks
+EOF
+  [ -n "$tasks" ] || return 0
+  focused=$(focused_task)
+  [ -n "$focused" ] || return 0
+  case " $tasks " in
+    *" $focused "*) "$am" stack movetask "$focused" 0 true ;;
+  esac
+}
+
 start_activity() {
   output=$("$am" start "$@" -n "$activity" 2>&1) || {
     printf '%s\n' "$output" >&2
@@ -96,6 +129,8 @@ send_destination() {
   case "$latitude$longitude" in *[!0-9.]*) return 1 ;; esac
   target=$(find_task) || return 1
   set -- $target
+  focused=$(focused_task)
+  [ -z "$focused" ] || [ "$focused" = "$2" ] || return 75
   [ "$3" = 0 ] && [ "$1" != 0 ] || return 1
   info=$("$am" stack info "$1") || return 1
   case "$info" in
@@ -126,6 +161,7 @@ case "$action" in
     fi
     ;;
   destination) send_destination ;;
+  restore) restore_focused_app ;;
   close)
     if find_task >/dev/null; then set_left_edge "$((width - 1))"; fi
     ;;
