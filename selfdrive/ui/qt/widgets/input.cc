@@ -3,6 +3,7 @@
 #include <QPushButton>
 #include <QButtonGroup>
 #include <QProcess>
+#include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPointer>
 #include <QRegularExpression>
@@ -239,7 +240,7 @@ bool ConfirmationDialog::confirm(const QString &prompt_text, QWidget *parent) {
 // RichTextDialog
 
 RichTextDialog::RichTextDialog(const QString &prompt_text, const QString &btn_text,
-                               QWidget *parent) : QDialogBase(parent) {
+                               QWidget *parent, int text_size) : QDialogBase(parent) {
   QFrame *container = new QFrame(this);
   container->setStyleSheet("QFrame { background-color: #1B1B1B; }");
   QVBoxLayout *main_layout = new QVBoxLayout(container);
@@ -249,7 +250,7 @@ RichTextDialog::RichTextDialog(const QString &prompt_text, const QString &btn_te
   prompt->setWordWrap(true);
   prompt->setAlignment(Qt::AlignLeft);
   prompt->setTextFormat(Qt::RichText);
-  prompt->setStyleSheet("font-size: 40px; font-weight: light; color: #C9C9C9; margin: 25px;");
+  prompt->setStyleSheet(QString("font-size: %1px; font-weight: light; color: #C9C9C9; margin: 25px;").arg(text_size));
   auto *scroll = new ScrollView(prompt, this);
   enable_touch_scrollbar(scroll);
   main_layout->addWidget(scroll, 1, Qt::AlignTop);
@@ -371,19 +372,19 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
   heading->setStyleSheet("font-size: 58px; font-weight: bold;");
   layout->addWidget(heading);
 
-  preview = new QLabel(this);
-  preview->setTextFormat(Qt::PlainText);
-  preview->setWordWrap(true);
-  preview->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-  preview->setStyleSheet("font-size: 37px; padding: 18px;");
-  auto *scroll = new ScrollView(preview, this);
-  enable_touch_scrollbar(scroll);
-  layout->addWidget(scroll, 1);
+  preview = new QPlainTextEdit(this);
+  preview->setReadOnly(true);
+  preview->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+  preview->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  preview->setStyleSheet("font-size: 48px; padding: 18px; background-color: transparent; border: none;");
+  enable_touch_scrollbar(preview);
+  QScroller::grabGesture(preview->viewport(), QScroller::LeftMouseButtonGesture);
+  layout->addWidget(preview, 1);
 
   status = new QLabel(this);
   status->setTextFormat(Qt::PlainText);
   status->setWordWrap(true);
-  status->setStyleSheet("font-size: 34px;");
+  status->setStyleSheet("font-size: 46px;");
   layout->addWidget(status);
 
   auto *buttons = new QHBoxLayout;
@@ -402,12 +403,15 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
     connect(preset_one, &QPushButton::clicked, this, [this] { importPreset(1); });
     connect(preset_two, &QPushButton::clicked, this, [this] { importPreset(2); });
   }
+  for (int index = 0; index < buttons->count(); ++index) {
+    buttons->itemAt(index)->widget()->setStyleSheet("font-size: 60px;");
+  }
   layout->addLayout(buttons);
   connect(close, &QPushButton::clicked, this, &QDialog::reject);
   connect(action, &QPushButton::clicked, this, &C2ReportDialog::transfer);
 
   if (loading) {
-    preview->setText(tr("Enter your preset code to open the settings saved on the server."));
+    preview->setPlainText(tr("Enter your preset code to open the settings saved on the server."));
   } else {
     action->setEnabled(false);
     status->setText(tr("Preparing preview…"));
@@ -460,7 +464,7 @@ void C2ReportDialog::showPayload(const QJsonObject &data) {
   } else {
     lines << data.value("message").toString() << data.value("log").toString();
   }
-  preview->setText(lines.join('\n').trimmed());
+  preview->setPlainText(lines.join('\n').trimmed());
 }
 
 void C2ReportDialog::transfer() {
@@ -497,7 +501,9 @@ void C2ReportDialog::result(const QJsonObject &data) {
     status->setText(tr("Saved on server. Reference %1").arg(data.value("receipt").toString()));
     const auto recovery_code = data.value("recovery_code").toString();
     if (!recovery_code.isEmpty()) {
-      preview->setText(tr("Keep this recovery code to retrieve your settings on a replacement C2.\n\n%1").arg(recovery_code));
+      preview->setPlainText(tr("Keep this recovery code to retrieve your settings on a replacement C2.\n\n%1").arg(recovery_code));
+    } else if (data.value("recovery_revoked").toBool()) {
+      preview->setPlainText(tr("The recovery code was revoked. You can still use your personal code on this C2."));
     }
   } else if (outcome == "loaded") {
     payload = data;

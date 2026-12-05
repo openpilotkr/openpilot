@@ -51,8 +51,8 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
 
   if (Hardware::EON()) {
     error_report_button = new QPushButton(tr("Error details"), this);
-    error_report_button->setFixedSize(440, 80);
-    error_report_button->setStyleSheet("font-size: 36px; color: white; background: #373737; border-radius: 14px;");
+    error_report_button->setFixedSize(500, 90);
+    error_report_button->setStyleSheet("font-size: 44px; color: white; background: #373737; border-radius: 14px;");
     error_report_button->hide();
     connect(error_report_button, &QPushButton::clicked, this, [this] {
       if (error_report_dialog || error_report_kind.isEmpty()) return;

@@ -110,7 +110,7 @@ void MainWindow::checkC2Notices() {
       if (reply.isEmpty()) continue;
       const QString number = item.value("id").toString();
       const QString text = (tr("Update on error report %1").arg(number) + "\n\n" + reply).toHtmlEscaped().replace('\n', "<br>");
-      RichTextDialog notice(text, RichTextDialog::tr("Ok"), homeWindow);
+      RichTextDialog notice(text, RichTextDialog::tr("Ok"), homeWindow, 48);
       notice.setObjectName("c2ReportNotice");
       if (notice.exec() == QDialog::Accepted) {
         auto *ack = new QProcess(this);

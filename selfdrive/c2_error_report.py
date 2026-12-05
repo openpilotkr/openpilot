@@ -203,6 +203,8 @@ def transfer(report, entered_token="", view=False):
         recovery = result.get("recovery_code", "")
         if preset_request and isinstance(recovery, str) and TOKEN_PATTERN.fullmatch(recovery):
           result_data["recovery_code"] = recovery
+        if preset_request and result.get("recovery_revoked") is True:
+          result_data["recovery_revoked"] = True
         return result_data
       if response.status_code == 429:
         return {"status": "limited"}

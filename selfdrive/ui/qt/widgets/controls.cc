@@ -202,14 +202,15 @@ void MenuControl::SetString( float nValue, const QString str )
 }
 
 // controls
-ButtonControl::ButtonControl( const QString &title, const QString &text, const QString &desc, QWidget *parent) 
+ButtonControl::ButtonControl(const QString &title, const QString &text, const QString &desc, QWidget *parent,
+                             int button_text_size)
   : AbstractControl(title, desc, "", parent) {
   btn.setText(text);
-  btn.setStyleSheet(R"(
+  btn.setStyleSheet(QString(R"(
     QPushButton {
       padding: 0;
       border-radius: 50px;
-      font-size: 35px;
+      font-size: %1px;
       font-weight: 500;
       color: #E4E4E4;
       background-color: #393939;
@@ -220,7 +221,7 @@ ButtonControl::ButtonControl( const QString &title, const QString &text, const Q
     QPushButton:disabled {
       color: #33E4E4E4;
     }
-  )");
+  )").arg(button_text_size));
   btn.setFixedSize(250, 100);
   QObject::connect(&btn, &QPushButton::clicked, this, &ButtonControl::clicked);
   hlayout->addWidget(&btn);

@@ -4660,6 +4660,10 @@
 <context>
     <name>C2ReportDialog</name>
     <message>
+        <source>The recovery code was revoked. You can still use your personal code on this C2.</source>
+        <translation>복구 코드가 폐기되었습니다. 이 C2에서는 직접 정한 코드를 계속 사용할 수 있습니다.</translation>
+    </message>
+    <message>
         <source>Enter your own code (4–64 letters, numbers, - or _), or a recovery code.</source>
         <translation>직접 정한 코드(영문·숫자·-·_ 4~64자) 또는 복구 코드를 입력하세요.</translation>
     </message>

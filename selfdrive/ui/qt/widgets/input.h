@@ -15,6 +15,7 @@
 #include "selfdrive/ui/qt/widgets/keyboard.h"
 #include "selfdrive/common/params.h"
 
+class QPlainTextEdit;
 class QPushButton;
 
 class QDialogBase : public QDialog {
@@ -72,7 +73,7 @@ class RichTextDialog : public QDialogBase {
   Q_OBJECT
 
 public:
-  explicit RichTextDialog(const QString &prompt_text, const QString &btn_text, QWidget *parent);
+  explicit RichTextDialog(const QString &prompt_text, const QString &btn_text, QWidget *parent, int text_size = 40);
   static bool alert(const QString &prompt_text, QWidget *parent);
 };
 
@@ -101,7 +102,7 @@ private:
 
   QString kind;
   QJsonObject payload;
-  QLabel *preview;
+  QPlainTextEdit *preview;
   QLabel *status;
   QPushButton *action;
   QPushButton *preset_one = nullptr;

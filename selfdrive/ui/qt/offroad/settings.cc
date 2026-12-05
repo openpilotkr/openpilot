@@ -436,7 +436,7 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
 
   addItem(new CPresetWidget());
   if (Hardware::EON()) {
-    auto *errors = new ButtonControl(tr("Error details"), tr("VIEW"));
+    auto *errors = new ButtonControl(tr("Error details"), tr("VIEW"), {}, nullptr, 44);
     connect(errors, &ButtonControl::clicked, this, [this] {
       if (!params.getBool("IsOffroad")) {
         ConfirmationDialog::alert(tr("Open diagnostic logs while off-road."), this);

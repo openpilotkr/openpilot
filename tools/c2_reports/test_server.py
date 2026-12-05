@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from werkzeug.security import generate_password_hash
 
 from selfdrive.c2_error_report import preset_request_digest
-from tools.c2_reports.server import PREFIX, create_app
+from tools.c2_reports.server import PREFIX, connect, create_app, sha
 
 
 with tempfile.TemporaryDirectory() as data:
@@ -116,6 +116,15 @@ with tempfile.TemporaryDirectory() as data:
   second = device_preset('PUT', second_id, '2' * 32, '1234', params)
   assert second.status_code == 201 and second.json['recovery_code'] != recovery
   assert c.get(PREFIX + '/preset', headers={'Authorization': 'Bearer ' + recovery}).json['parameters'] == params['parameters']
+
+  with connect(os.environ['OPKR_REPORT_DB']) as db:
+    recovery_id = db.execute('SELECT id FROM backup_codes WHERE digest=?', (sha(recovery),)).fetchone()['id']
+  assert c.post(PREFIX + '/backup-codes', data={'csrf': csrf('/backup-codes'), 'revoke': recovery_id}, **admin).status_code == 303
+  assert c.get(PREFIX + '/preset', headers={'Authorization': 'Bearer ' + recovery}).status_code == 401
+  assert device_preset('GET', first_id, '1' * 32, '1234').json['parameters'] == params['parameters']
+  assert device_preset('GET', first_id, '1' * 32, '9999').status_code == 401
+  repeated = device_preset('PUT', first_id, '1' * 32, '1234', params)
+  assert repeated.json == {'receipt': created.json['receipt'], 'recovery_revoked': True}
 
   rotated = code('/devices', dongle=first_id, label='첫 기기')
   assert rotated != first_code and c.get(PREFIX + '/notices', headers=first_auth).status_code == 401

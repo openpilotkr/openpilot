@@ -348,8 +348,10 @@ def create_app():
                              ("C2 " + dongle, sha(recovery))).lastrowid
           db.execute("INSERT INTO device_preset_codes VALUES (?,?,?)", (dongle, owner, generate_password_hash(token)))
         else:
-          if key["revoked"] or not check_password_hash(key["pin_hash"], token):
+          if not check_password_hash(key["pin_hash"], token):
             return jsonify(error="invalid code"), 401
+          if key["revoked"]:
+            recovery = ""
           owner = key["owner"]
       else:
         key = db.execute("SELECT id FROM backup_codes WHERE digest=? AND revoked=0", (sha(token),)).fetchone()
@@ -362,7 +364,11 @@ def create_app():
         if saved is None:
           return jsonify(error="no saved preset"), 404
         return jsonify(**json.loads(saved["payload"]), updated=saved["updated"])
-      result = {"recovery_code": recovery} if recovery else {}
+      result = {}
+      if recovery:
+        result["recovery_code"] = recovery
+      elif proof is not None:
+        result["recovery_revoked"] = True
       now = int(time.time())
       if saved is not None:
         if saved["payload"] == payload:

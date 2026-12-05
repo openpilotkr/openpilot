@@ -360,7 +360,7 @@ CPresetWidget::CPresetWidget() : CGroupWidget( tr("Parameter Preset") )
       {tr("Retrieve settings from server"), "preset-import"},
     };
     for (const auto &entry : server_actions) {
-      auto *button = new ButtonControl(entry.first, tr("OPEN"));
+      auto *button = new ButtonControl(entry.first, tr("OPEN"), {}, nullptr, 44);
       connect(button, &ButtonControl::clicked, this, [this, mode = entry.second] {
         if (!Params().getBool("IsOffroad")) {
           ConfirmationDialog::alert(tr("Open server presets while off-road."), this);
