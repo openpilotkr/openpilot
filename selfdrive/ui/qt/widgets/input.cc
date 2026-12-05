@@ -443,7 +443,7 @@ void C2ReportDialog::run(const QStringList &arguments, const QByteArray &data,
     completed(response);
   };
   connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
-          [finish](int code, QProcess::ExitStatus status) { finish(code == 0 && status == QProcess::NormalExit); });
+          [finish](int code, QProcess::ExitStatus exit_status) { finish(code == 0 && exit_status == QProcess::NormalExit); });
   connect(process, &QProcess::errorOccurred, this,
           [finish](QProcess::ProcessError error) { if (error == QProcess::FailedToStart) finish(false); });
   QTimer::singleShot(22000, process, [process] { if (process->state() != QProcess::NotRunning) process->kill(); });
