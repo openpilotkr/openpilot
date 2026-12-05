@@ -26,6 +26,8 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
   main_layout->addLayout(stacked_layout);
 
   nvg = new NvgWindow(VISION_STREAM_RGB_ROAD, this);
+  // Keep both halves of a camera tap or swipe in OnroadWindow.
+  nvg->setAttribute(Qt::WA_TransparentForMouseEvents, true);
 
   QWidget * split_wrapper = new QWidget;
   split = new QHBoxLayout(split_wrapper);
@@ -390,16 +392,6 @@ void OnroadWindow::mousePressEvent(QMouseEvent* e) {
       monitoring_btn.ptInRect(e->x(), e->y()) || speedlimit_btn.ptInRect(e->x(), e->y()) ||
       stockui_btn.ptInRect(e->x(), e->y()) || tuneui_btn.ptInRect(e->x(), e->y()) ||
       mapbox_btn.ptInRect(e->x(), e->y()) || scene.map_on_top || scene.live_tune_panel_enable) {
-    return;
-  }
-  if (e->x() < 72 && canShowInaviSplit(QUIState::ui_state)) {
-    // Leave the left edge available for HomeWindow's sidebar and settings.
-    if (inavi_split_requested || inavi_split_open) {
-      inavi_split_requested = false;
-      emit inaviSidebarRequested();
-      updateInaviSplit();
-      e->accept();
-    }
     return;
   }
   if (handleInaviSplitTap(e)) return;
