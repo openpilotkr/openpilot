@@ -43,6 +43,7 @@ HomeWindow::HomeWindow(QWidget* parent) : QWidget(parent) {
     showSidebar(true);
     QUIState::ui_state.sidebar_view = true;
   });
+  connect(onroad, &OnroadWindow::settingsSwipeRequested, this, &HomeWindow::openSettings);
 
   QObject::connect(this, &HomeWindow::update, onroad, &OnroadWindow::updateStateSignal);
   QObject::connect(this, &HomeWindow::offroadTransitionSignal, onroad, &OnroadWindow::offroadTransitionSignal);

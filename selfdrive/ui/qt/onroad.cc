@@ -1,5 +1,6 @@
 #include "selfdrive/ui/qt/onroad.h"
 
+#include <QApplication>
 #include <QDebug>
 #include <QFileInfo>
 #include <cmath>
@@ -349,7 +350,20 @@ void OnroadWindow::updateState(const UIState &s) {
   }
 }
 
+bool OnroadWindow::canSwipeToSettings() const {
+  const auto &state = QUIState::ui_state;
+  return Hardware::EON() && state.scene.started && state.hud_preview == HudPreview::None &&
+         !state.scene.map_on_top && !state.scene.live_tune_panel_enable;
+}
+
 void OnroadWindow::mousePressEvent(QMouseEvent* e) {
+  const int swipe_start_width = qMax(96, width() / 8);
+  if (!replaying_edge_tap && e->button() == Qt::LeftButton && e->x() >= 0 &&
+      e->x() < swipe_start_width && canSwipeToSettings()) {
+    settings_swipe_origin = e->pos();
+    e->accept();
+    return;
+  }
   if (inavi_split_spacer && !inavi_split_spacer->isHidden() && e->x() >= width() / 2) {
     e->accept();
     return;
@@ -392,8 +406,34 @@ void OnroadWindow::mousePressEvent(QMouseEvent* e) {
   }
 }
 
+void OnroadWindow::mouseReleaseEvent(QMouseEvent *e) {
+  if (!settings_swipe_origin || e->button() != Qt::LeftButton) {
+    QWidget::mouseReleaseEvent(e);
+    return;
+  }
+  const QPoint origin = *settings_swipe_origin;
+  settings_swipe_origin.reset();
+  const QPoint delta = e->pos() - origin;
+  e->accept();
+  if (!canSwipeToSettings()) return;
+  if (delta.x() >= qMax(160, width() / 8) && std::abs(delta.y()) <= delta.x() / 2) {
+    inavi_split_requested = false;
+    updateInaviSplit();
+    emit settingsSwipeRequested();
+  } else if (delta.manhattanLength() <= qMax(24, QApplication::startDragDistance())) {
+    QMouseEvent press(QEvent::MouseButtonPress, QPointF(origin), QPointF(mapToGlobal(origin)),
+                      Qt::LeftButton, Qt::LeftButton, e->modifiers());
+    replaying_edge_tap = true;
+    QApplication::sendEvent(this, &press);
+    replaying_edge_tap = false;
+  }
+}
+
 void OnroadWindow::offroadTransition(bool offroad) {
-  if (offroad) stopInaviSession();
+  if (offroad) {
+    settings_swipe_origin.reset();
+    stopInaviSession();
+  }
 #ifdef ENABLE_MAPS
   if (!offroad) {
     QString token = QString::fromStdString(Params().get("dp_mapbox_token_sk"));

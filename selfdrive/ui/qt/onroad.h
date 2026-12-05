@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QPushButton>
@@ -60,11 +62,13 @@ public:
 private:
   void paintEvent(QPaintEvent *event);
   void mousePressEvent(QMouseEvent* e) override;
+  void mouseReleaseEvent(QMouseEvent* e) override;
   void resizeEvent(QResizeEvent *event) override;
   void closeHudPreview();
   void positionHudPreviewBar();
   bool canShowInaviSplit(const UIState &s) const;
   bool handleInaviSplitTap(QMouseEvent *event);
+  bool canSwipeToSettings() const;
   void stopInaviSession();
   void updateInaviSplit();
   void updateInaviViewport();
@@ -74,6 +78,8 @@ private:
   QString error_report_kind;
   QString error_report_message;
   bool tmux_error_available = false;
+  std::optional<QPoint> settings_swipe_origin;
+  bool replaying_edge_tap = false;
   QComboBox *hud_preview_choices = nullptr;
   QPushButton *hud_preview_logs = nullptr;
   QPushButton *hud_preview_buttons = nullptr;
@@ -98,6 +104,7 @@ signals:
   void updateStateSignal(const UIState &s);
   void hudPreviewClosed();
   void inaviSidebarRequested();
+  void settingsSwipeRequested();
   void offroadTransitionSignal(bool offroad);
 
 private slots:
