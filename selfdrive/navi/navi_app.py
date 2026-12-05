@@ -51,18 +51,20 @@ def route_destination(route):
     if nested is None:
       break
     route = nested
-  if isinstance(route, list) and route and isinstance(route[-1], (dict, list)):
-    route = route[-1]
-  if isinstance(route, dict) and route.get("valid", True) is True:
-    lat = route.get("y", route.get("lat", route.get("latitude")))
-    lon = route.get("x", route.get("lon", route.get("longitude")))
-  elif isinstance(route, list) and len(route) >= 2:
-    lon, lat = route[:2]
-  else:
-    return ""
-  # The bundled iNavi geo handler supports domestic coordinates.
-  lat, lon = number(lat, 33, 43), number(lon, 124, 132)
-  return f"geo:{lat:.7f},{lon:.7f}" if lat is not None and lon is not None else ""
+  vertices = isinstance(route, list) and any(isinstance(point, (dict, list)) for point in route)
+  for point in reversed(route) if vertices else (route,):
+    if isinstance(point, dict) and point.get("valid", True) is True:
+      lat = point.get("y", point.get("lat", point.get("latitude")))
+      lon = point.get("x", point.get("lon", point.get("longitude")))
+    elif isinstance(point, list) and len(point) >= 2:
+      lon, lat = point[:2]
+    else:
+      continue
+    # iNavi accepts domestic WGS84 destinations.
+    lat, lon = number(lat, 33, 43), number(lon, 124, 132)
+    if lat is not None and lon is not None:
+      return f"geo:{lat:.7f},{lon:.7f}"
+  return ""
 
 
 def safety(data):
@@ -177,8 +179,8 @@ class Session:
     if not active:
       self.guidance_at = float("-inf")
       self.destination = ""
-    elif "route" in payload:
-      self.destination = route_destination(payload["route"])
+    elif "route" in payload or "vrtx" in payload:
+      self.destination = route_destination(payload.get("vrtx", payload.get("route")))
     if "rgdata" in payload:
       guidance = safety(payload["rgdata"]) if active else None
       self.guidance = guidance or {}
@@ -320,7 +322,7 @@ def serve(publish, settings, host="0.0.0.0", port=TCP_PORT, publish_destination=
             continue
           for frame in frames:
             # Skip large unrelated payloads, while keeping route geometry for its endpoint.
-            if len(frame) > 65536 and not any(key in frame for key in (b'"rgdata"', b'"ssinf"', b'"sinf"', b'"route"')):
+            if len(frame) > 65536 and not any(key in frame for key in (b'"rgdata"', b'"ssinf"', b'"sinf"', b'"route"', b'"vrtx"')):
               continue
             try:
               session.feed(json.loads(frame), now)

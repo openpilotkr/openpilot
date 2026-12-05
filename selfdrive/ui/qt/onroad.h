@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QComboBox>
+#include <QElapsedTimer>
 #include <QPushButton>
 #include <QStackedLayout>
 #include <QWidget>
@@ -63,6 +64,7 @@ private:
   void positionHudPreviewBar();
   bool canShowInaviSplit(const UIState &s) const;
   bool handleInaviSplitTap(QMouseEvent *event);
+  void stopInaviSession();
   void updateInaviSplit();
   void updateInaviViewport();
   QWidget *hud_preview_bar = nullptr;
@@ -75,7 +77,11 @@ private:
   QProcess *inavi_split_process = nullptr;
   bool inavi_split_requested = false;
   bool inavi_split_open = false;
+  bool inavi_session_active = false;
+  bool inavi_stop_requested = false;
+  QElapsedTimer inavi_stop_retry;
   QString last_inavi_destination;
+  QElapsedTimer inavi_destination_poll;
   bool show_sidebar_after_inavi_close = false;
   QColor bg = bg_colors[STATUS_DISENGAGED];
   QWidget *map = nullptr;

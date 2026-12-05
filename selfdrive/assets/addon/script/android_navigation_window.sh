@@ -85,16 +85,32 @@ start_activity() {
 }
 
 send_destination() {
-  [ "$provider" = inavi ] && [ "$cold" = 1 ] || return 0
+  [ "$provider" = inavi ] || return 1
   case "$destination" in
     geo:[0-9]*,[0-9]*) ;;
-    *) return 0 ;;
+    *) return 1 ;;
   esac
-  case "${destination#geo:}" in *[!0-9.,]*) return 0 ;; esac
-  output=$("$am" start -a android.intent.action.VIEW -d "$destination" -p "$package" 2>&1) || return 0
-  case "$output" in *Error:*|*Exception*) return 0 ;; esac
-  printf '%s\n' C2_DESTINATION_SENT
+  latitude=${destination#geo:}
+  longitude=${latitude#*,}
+  latitude=${latitude%,*}
+  case "$latitude$longitude" in *[!0-9.]*) return 1 ;; esac
+  target=$(find_task) || return 1
+  set -- $target
+  [ "$3" = 0 ] && [ "$1" != 0 ] || return 1
+  info=$("$am" stack info "$1") || return 1
+  case "$info" in
+    *"bounds=[$((width / 2)),0][$width,$height]"*) ;;
+    *) return 1 ;;
+  esac
+  # Use iNavi's WGS84 destination and direct-guidance options in its existing task.
+  start_activity -W -f 0x34000000 --ez IS_EXTERN true --ei RUN_TYPE 1001 --ei POINT_TYPE 3003 \
+    --es POINT_DEST_X "$longitude" --es POINT_DEST_Y "$latitude" --ez KEY_DIRECT_GUIDE_START true
 }
+
+if [ "$action" = stop ]; then
+  # Force-stop also removes iNavi's activities and overlay windows.
+  exec "$am" force-stop "$package"
+fi
 
 read_stacks || exit 1
 case "$action" in
@@ -108,8 +124,8 @@ case "$action" in
       set_left_edge "$((width - 1))"
       exit 1
     fi
-    send_destination
     ;;
+  destination) send_destination ;;
   close)
     if find_task >/dev/null; then set_left_edge "$((width - 1))"; fi
     ;;

@@ -540,25 +540,22 @@ static void update_status(UIState *s) {
 
   Params params;
 
-  // Start the selected Android navigation app once per on-road session.
+  // Waze uses its own full-screen launch. OnroadWindow manages iNavi's split and background lifecycle.
   auto &scene = s->scene;
   const auto frame = s->sm->frame;
   if (Hardware::EON() && !s->inavi_split_active && s->hud_preview == HudPreview::None &&
       scene.started && !scene.navi_on_boot && frame - scene.started_frame > 5*UI_FREQ) {
-    const bool navi_available = scene.navi_select == 2 ||
-                                (scene.navi_select == 3 && scene.deviceState.getConnectName() != "---");
+    const bool navi_available = scene.navi_select == 3 && scene.deviceState.getConnectName() != "---";
     const bool preview = s->is_OpenpilotViewEnabled && !scene.ignition;
     const bool controls_ready = params.getBool("ControlsReady") && !params.get("CarParams").empty();
     if (params.getBool("OpkrRunNaviOnBoot") && navi_available && (preview || controls_ready)) {
       scene.navi_on_boot = true;
-      const bool inavi = scene.navi_select == 2;
-      if (QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT,
-                                  inavi ? "background" : "full", inavi ? "inavi" : "waze"})) {
+      if (QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "full", "waze"})) {
         scene.navi_started_frame = frame;
         scene.map_is_running = true;
-        scene.map_on_top = !inavi;
-        scene.map_on_overlay = inavi;
-        scene.move_to_background = inavi;
+        scene.map_on_top = true;
+        scene.map_on_overlay = false;
+        scene.move_to_background = false;
         params.putBool("OpkrMapEnable", true);
       }
     }
