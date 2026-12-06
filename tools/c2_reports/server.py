@@ -46,6 +46,9 @@ CREATE INDEX IF NOT EXISTS submissions_created ON submissions(created);
 CREATE TABLE IF NOT EXISTS registrations (
   fingerprint TEXT PRIMARY KEY, dongle TEXT NOT NULL UNIQUE, created INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS report_blocks (
+  device INTEGER PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS backup_codes (
   id INTEGER PRIMARY KEY, label TEXT NOT NULL, digest TEXT NOT NULL UNIQUE, revoked INTEGER NOT NULL DEFAULT 0
 );
@@ -158,7 +161,7 @@ article{border:1px solid GrayText;border-radius:.5rem;padding:1rem;margin:1rem 0
 .menu a{display:block;border:1px solid GrayText;border-radius:.6rem;padding:1.25rem;text-decoration:none}
 .menu a:hover,.menu a:focus-visible{outline:2px solid LinkText}
 </style>
-<nav><a href="/c2">C2 홈</a><a href="{{url_for('index')}}">오류 로그</a><a href="{{url_for('devices')}}">기기 전송 코드</a>
+<nav><a href="/c2">C2 홈</a><a href="{{url_for('index')}}">오류 로그</a><a href="{{url_for('devices')}}">기기 전송 관리</a>
 <a href="{{url_for('backup_codes')}}">프리셋 식별 코드</a></nav>
 <main>{% block content %}{% endblock %}</main></html>"""
 
@@ -166,7 +169,7 @@ PORTAL = """<h1>OPKR C2</h1>
 <div class="menu">
 <a href="/apk/"><strong>앱 다운로드</strong><p>OPKR에서 제공하는 Android 앱을 확인합니다.</p></a>
 <a href="{{url_for('index')}}"><strong>오류 로그 확인</strong><p>기기별 보고서를 확인하고 처리 결과를 보냅니다.</p></a>
-<a href="{{url_for('devices')}}"><strong>기기 관리</strong><p>Dongle ID로 기기를 찾아 전송 코드를 관리합니다.</p></a>
+<a href="{{url_for('devices')}}"><strong>기기 관리</strong><p>Dongle ID로 기기를 찾아 로그 전송 권한을 관리합니다.</p></a>
 <a href="{{url_for('backup_codes')}}"><strong>프리셋 식별 코드</strong><p>C2를 바꿔도 사용할 수 있는 설정 백업 코드를 발급합니다.</p></a>
 </div>"""
 
@@ -194,7 +197,8 @@ DETAIL = """<h1>오류 보고서 {{row.id}}</h1>
 <label><input type="checkbox" name="confirm" value="yes" required> 이 보고서를 삭제합니다</label>
 <button name="action" value="delete">삭제</button></form>"""
 
-DEVICES = """<h1>기기 전송 코드</h1>
+DEVICES = """<h1>기기 전송 관리</h1>
+<p>등록된 C2는 기기 인증으로 로그를 전송합니다. 아래 코드는 이전 빌드용입니다.</p>
 {% if token %}<article><strong>발급 코드</strong> <code>{{token}}</code><p>이 화면에서 한 번만 표시합니다.</p></article>{% endif %}
 <form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
 <label>기기 별칭 <input name="label" maxlength="40" required></label>
@@ -202,7 +206,11 @@ DEVICES = """<h1>기기 전송 코드</h1>
 {% if rows %}<table><thead><tr><th>기기 별칭</th><th>Dongle ID</th><th>코드 상태</th><th>관리</th></tr></thead><tbody>
 {% for row in rows %}<tr><td>{{row.label}}</td><td>{{row.dongle}}</td><td>{{'폐기됨' if row.revoked else '활성'}}</td><td>
 {% if not row.revoked %}<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
-<button name="revoke" value="{{row.id}}">코드 폐기</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}"""
+<button name="revoke" value="{{row.id}}">코드 폐기</button></form>{% endif %}
+<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
+{% if row.blocked %}<button name="allow_reports" value="{{row.id}}">전송 차단 해제</button>
+{% else %}<button name="block_reports" value="{{row.id}}">기기 전송 차단</button>{% endif %}</form>
+</td></tr>{% endfor %}</tbody></table>{% endif %}"""
 
 BACKUPS = """<h1>프리셋 식별 코드</h1>
 {% if token %}<article><strong>발급 코드</strong> <code>{{token}}</code><p>이 화면에서 한 번만 표시합니다.</p></article>{% endif %}
@@ -260,11 +268,30 @@ def create_app():
     return token if scheme == "Bearer" and TOKEN_PATTERN.fullmatch(token) else ""
 
   def device_key(db):
+    dongle = request.headers.get("X-OPKR-Dongle", "")
+    proof = request.headers.get("X-OPKR-Report-Proof")
+    if proof is not None:
+      try:
+        public = request.headers.get("X-OPKR-Report-Key", "")
+        if len(public) > 5500:
+          return None
+        public = base64.b64decode(public, validate=True).decode("utf-8")
+        fingerprint, claims = verify_device_proof(public, proof, "opkr-c2-reports")
+      except (ValueError, TypeError, UnsupportedAlgorithm, jwt.InvalidTokenError):
+        return None
+      if (claims.get("dongle") != dongle or
+          claims.get("request") != preset_request_digest(request.method, request.path, request.get_data())):
+        return None
+      return db.execute("SELECT devices.id FROM devices JOIN registrations USING(dongle) "
+                        "LEFT JOIN report_blocks ON report_blocks.device=devices.id "
+                        "WHERE registrations.fingerprint=? AND dongle=? AND report_blocks.device IS NULL",
+                        (fingerprint, dongle)).fetchone()
     token = bearer()
     if not token:
       return None
-    return db.execute("SELECT id FROM devices WHERE digest=? AND dongle=? AND revoked=0",
-                      (sha(token), request.headers.get("X-OPKR-Dongle", ""))).fetchone()
+    return db.execute("SELECT devices.id FROM devices LEFT JOIN report_blocks ON report_blocks.device=devices.id "
+                      "WHERE digest=? AND dongle=? AND revoked=0 AND report_blocks.device IS NULL",
+                      (sha(token), dongle)).fetchone()
 
   @app.get("/c2")
   @app.get("/c2/")
@@ -273,7 +300,7 @@ def create_app():
 
   @app.post(PREFIX + "/upload")
   def upload():
-    if not bearer():
+    if not bearer() and request.headers.get("X-OPKR-Report-Proof") is None:
       return jsonify(error="invalid code"), 401
     if request.mimetype != "application/json" or request.headers.get("Content-Encoding"):
       return jsonify(error="expected JSON"), 415
@@ -485,13 +512,21 @@ def create_app():
         if "revoke" in request.form:
           db.execute("UPDATE devices SET revoked=1 WHERE id=?", (request.form.get("revoke", type=int),))
           return redirect(url_for("devices"), 303)
+        if "block_reports" in request.form:
+          db.execute("INSERT OR IGNORE INTO report_blocks(device) SELECT id FROM devices WHERE id=?",
+                     (request.form.get("block_reports", type=int),))
+          return redirect(url_for("devices"), 303)
+        if "allow_reports" in request.form:
+          db.execute("DELETE FROM report_blocks WHERE device=?", (request.form.get("allow_reports", type=int),))
+          return redirect(url_for("devices"), 303)
         label = request.form.get("label", "").strip()
         dongle = request.form.get("dongle", "").strip()
         if (not label or len(label) > 40 or not DONGLE_PATTERN.fullmatch(dongle)
             or dongle.lower() in ("maintenance", "unregistered", "unknown")):
           abort(400)
         token = issue_token(db, label, dongle)
-      rows = db.execute("SELECT id,label,dongle,revoked FROM devices ORDER BY id DESC").fetchall()
+      rows = db.execute("SELECT id,label,dongle,revoked,report_blocks.device IS NOT NULL AS blocked "
+                        "FROM devices LEFT JOIN report_blocks ON report_blocks.device=devices.id ORDER BY id DESC").fetchall()
     return page(DEVICES, rows=rows, token=token)
 
   @app.route(PREFIX + "/backup-codes", methods=["GET", "POST"])

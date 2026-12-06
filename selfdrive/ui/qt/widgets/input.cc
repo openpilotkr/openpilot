@@ -511,10 +511,9 @@ void C2ReportDialog::transfer() {
   if (busy || (!preset && !canOpenDiagnostics(QUIState::ui_state))) return;
   const bool loading = kind == "preset-view" || kind == "preset-import";
   QString code;
-  if (preset || ask_for_code || !QFileInfo::exists("/data/.opkr-c2-report-token")) {
-    code = InputDialog::getText(preset ? tr("Preset identification code") : tr("Device upload code"),
-                                this, preset ? tr("Enter your own code (4–64 letters, numbers, - or _), or a recovery code.")
-                                             : tr("Enter the code issued by the OPKR administrator."), true, preset ? 4 : -1).trimmed();
+  if (preset) {
+    code = InputDialog::getText(tr("Preset identification code"), this,
+                                tr("Enter your own code (4–64 letters, numbers, - or _), or a recovery code."), true, 4).trimmed();
     if (code.isEmpty()) return;
   }
   if (!preset && !canOpenDiagnostics(QUIState::ui_state)) return;
@@ -556,9 +555,9 @@ void C2ReportDialog::result(const QJsonObject &data) {
   } else if (outcome == "imported") {
     status->setText(tr("Saved %1 settings to the local preset.").arg(data.value("count").toInt()));
   } else if (outcome == "token") {
-    ask_for_code = true;
-    status->setText(kind.startsWith("preset") ? tr("The code is invalid or revoked. Enter another code.")
-                                              : tr("Check the device upload code issued by the administrator."));
+    status->setText(tr("The code is invalid or revoked. Enter another code."));
+  } else if (outcome == "report_auth") {
+    status->setText(tr("The server could not authenticate this C2 for error reporting."));
   } else if (outcome == "preset_format") {
     status->setText(tr("Use 4–64 letters, numbers, - or _ for the preset code."));
   } else if (outcome == "registration") {

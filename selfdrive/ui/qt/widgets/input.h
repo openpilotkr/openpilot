@@ -110,7 +110,6 @@ private:
   QPushButton *action;
   QPushButton *preset_one = nullptr;
   QPushButton *preset_two = nullptr;
-  bool ask_for_code = false;
   bool busy = false;
 };
 

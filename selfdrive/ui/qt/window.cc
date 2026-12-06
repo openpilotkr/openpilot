@@ -86,7 +86,10 @@ MainWindow::MainWindow(QWidget *parent) : QWidget(parent) {
 }
 
 void MainWindow::checkC2Notices() {
-  if (!QFileInfo::exists("/data/.opkr-c2-report-token")) return;
+  if (!QFileInfo::exists("/data/.opkr-c2-report-sent") && !QFileInfo::exists("/data/.opkr-c2-report-token")) {
+    QTimer::singleShot(60000, this, &MainWindow::checkC2Notices);
+    return;
+  }
   if (!Params().getBool("IsOffroad") || main_layout->currentWidget() != homeWindow || QApplication::activeModalWidget()) {
     QTimer::singleShot(60000, this, &MainWindow::checkC2Notices);
     return;

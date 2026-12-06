@@ -445,7 +445,8 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
       }
       const Alert alert = s.scene.started ? Alert::get(*s.sm, s.scene.started_frame) : Alert{};
       const QString details = alert.type.isEmpty() ? QString{} : (alert.text1 + '\n' + alert.text2 + "\n[" + alert.type + ']').trimmed();
-      C2ReportDialog dialog(s.scene.started ? "process" : "build", details, this);
+      const QString kind = QFileInfo::exists("/data/.opkr-c2-report-snapshot.json") ? "snapshot" : (s.scene.started ? "process" : "build");
+      C2ReportDialog dialog(kind, details, this);
       dialog.exec();
     });
     addItem(errors);

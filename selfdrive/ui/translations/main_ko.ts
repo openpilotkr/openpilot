@@ -4700,8 +4700,8 @@
         <translation>표시할 로그가 더 없습니다.</translation>
     </message>
     <message>
-        <source>Check the device upload code issued by the administrator.</source>
-        <translation>관리자가 발급한 기기 전송 코드를 확인한 뒤 다시 입력하세요.</translation>
+        <source>The server could not authenticate this C2 for error reporting.</source>
+        <translation>서버에서 이 C2의 오류 로그 전송 권한을 확인할 수 없습니다.</translation>
     </message>
     <message>
         <source>The recovery code was revoked. You can still use your personal code on this C2.</source>

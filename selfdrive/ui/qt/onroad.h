@@ -75,6 +75,10 @@ private:
   QPushButton *error_report_button = nullptr;
   QString error_report_kind;
   QString error_report_message;
+  QString active_report_event;
+  bool report_snapshot_available = false;
+  QElapsedTimer report_capture_interval;
+  QProcess *report_capture = nullptr;
   bool tmux_error_available = false;
   std::optional<QPoint> settings_swipe_origin;
   bool replaying_settings_tap = false;

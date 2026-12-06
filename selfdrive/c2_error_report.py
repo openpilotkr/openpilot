@@ -1,11 +1,11 @@
 """Prepare a C2 diagnostic excerpt and send it only after an explicit user action."""
 
 import base64
-import getpass
 import hashlib
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 import re
 import subprocess
 import sys
@@ -16,6 +16,8 @@ URL = "https://opkr.o-r.kr/c2/error-logs/upload"
 PRESET_URL = "https://opkr.o-r.kr/c2/error-logs/preset"
 NOTICE_URL = "https://opkr.o-r.kr/c2/error-logs/notices"
 TOKEN_FILE = Path("/data/.opkr-c2-report-token")
+REPORT_SENT_FILE = Path("/data/.opkr-c2-report-sent")
+SNAPSHOT_FILE = Path("/data/.opkr-c2-report-snapshot.json")
 PRESET_PATH = Path(__file__).parent / "assets/addon/script/param_init_value"
 MAX_BODY = 24 * 1024
 MAX_LOG = 12 * 1024
@@ -24,7 +26,7 @@ TOKEN_PATTERN = re.compile(r"[a-f0-9]{24}")
 PRESET_CODE_PATTERN = re.compile(r"[A-Za-z0-9_-]{4,64}")
 DONGLE_PATTERN = re.compile(r"[A-Za-z0-9_-]{6,64}")
 PARAM_VALUE = re.compile(r"[-0-9., ]{1,160}")
-ERROR = re.compile(r"traceback|error[: ]|exception|failed|fatal|segfault|unresponsive|cannot |scons: \*\*\*", re.I)
+ERROR = re.compile(r"traceback|\berror\b|exception|failed|fatal|segfault|unresponsive|cannot |scons: \*\*\*", re.I)
 PRIVATE = re.compile(r"authorization|bearer\s|password|passwd|private.?key|secret|token|cookie|ssid|"
                      r"dongle.?id|hardware.?serial|externaldeviceip|ipaddress|\bvin\b|longitude|latitude|\blat\b|\blon\b|"
                      r"destination|gpslocation|reg_srch|https?://[^\s]+@", re.I)
@@ -58,21 +60,25 @@ def collect(kind, message):
   if kind not in KINDS:
     raise ValueError("unknown error kind")
   error_log = tail("/data/log/error.txt")
-  if not error_log or kind == "build":
-    try:
-      result = subprocess.run(["tmux", "capture-pane", "-p", "-S", "-120"],
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2)
-      tmux = result.stdout[-32768:].decode("utf-8", errors="replace")
-    except (OSError, subprocess.SubprocessError):
-      tmux = ""
-    lines = (tmux or tail("/tmp/launch_log")).splitlines()
-    selected = set()
-    for index, line in enumerate(lines):
-      if ERROR.search(line):
-        selected.update(range(max(0, index - 1), min(len(lines), index + 5)))
-    diagnostics = "\n".join(lines[index] for index in sorted(selected)[-50:])
-    if diagnostics:
-      error_log = diagnostics if kind == "build" else error_log or diagnostics
+  try:
+    result = subprocess.run(["tmux", "capture-pane", "-p", "-S", "-120"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2)
+    tmux = result.stdout[-32768:].decode("utf-8", errors="replace")
+  except (OSError, subprocess.SubprocessError):
+    tmux = ""
+  lines = (tmux or tail("/tmp/launch_log")).splitlines()
+  selected = set()
+  for index, line in enumerate(lines):
+    if ERROR.search(line):
+      selected.update(range(max(0, index - 1), min(len(lines), index + 5)))
+  diagnostics = "\n".join(lines[index] for index in sorted(selected)[-50:])
+  if not diagnostics and kind == "controls" and message:
+    diagnostics = "\n".join(lines[-24:])
+  if diagnostics:
+    if error_log and diagnostics not in error_log:
+      error_log = redact(error_log, MAX_LOG // 2) + "\n\n" + redact(diagnostics, MAX_LOG // 2)
+    else:
+      error_log = error_log or diagnostics
   return {"kind": kind, "revision": revision(),
           "message": redact(message, 768), "log": redact(error_log, MAX_LOG)}
 
@@ -106,10 +112,6 @@ def device_identity():
   return dongle if DONGLE_PATTERN.fullmatch(dongle) and dongle.lower() not in ("maintenance", "unregistered", "unknown") else ""
 
 
-def remember_token(token):
-  atomic_write(TOKEN_FILE, token + "\n")
-
-
 def atomic_write(destination, text):
   # NamedTemporaryFile creates a private file; replacing it is safe across interrupted saves.
   with tempfile.NamedTemporaryFile(mode="w", dir=str(destination.parent), delete=False) as stream:
@@ -128,7 +130,7 @@ def preset_request_digest(method, code, payload):
   return hashlib.sha256(method.encode() + b"\0" + code.encode() + b"\0" + (payload or b"")).hexdigest()
 
 
-def preset_device_headers(method, code, payload):
+def signed_device_headers(method, context, payload, audience, header):
   import time
   import jwt
 
@@ -139,15 +141,38 @@ def preset_device_headers(method, code, payload):
     if not dongle or not re.fullmatch(r"[a-f0-9]{32}", instance):
       return None
     now = int(time.time())
-    proof = jwt.encode({"sub": instance, "iat": now, "exp": now + 90, "aud": "opkr-c2-preset",
-                        "dongle": dongle, "request": preset_request_digest(method, code, payload)},
+    proof = jwt.encode({"sub": instance, "iat": now, "exp": now + 90, "aud": audience,
+                        "dongle": dongle, "request": preset_request_digest(method, context, payload)},
                        (keys / "id_rsa").read_text(), algorithm="RS256")
     if isinstance(proof, bytes):
       proof = proof.decode("ascii")
     public = base64.b64encode((keys / "id_rsa.pub").read_bytes().strip()).decode("ascii")
-    return {"X-OPKR-Dongle": dongle, "X-OPKR-Preset-Proof": proof, "X-OPKR-Preset-Key": public}
+    return {"X-OPKR-Dongle": dongle, header + "-Proof": proof, header + "-Key": public}
   except (OSError, ValueError, AttributeError, jwt.PyJWTError):
     return None
+
+
+def preset_device_headers(method, code, payload):
+  return signed_device_headers(method, code, payload, "opkr-c2-preset", "X-OPKR-Preset")
+
+
+def request_report(method, url, payload, timeout):
+  import requests
+
+  def send(headers):
+    return requests.request(method, url, data=payload, headers={**headers, "Content-Type": "application/json"},
+                            timeout=timeout, allow_redirects=False, stream=True)
+
+  signed = signed_device_headers(method, urlsplit(url).path, payload, "opkr-c2-reports", "X-OPKR-Report")
+  token, dongle = read_token(), device_identity()
+  if signed:
+    response = send(signed)
+    if response.status_code != 401 or not token:
+      return response
+    response.close()
+  if token and dongle:
+    return send({"Authorization": "Bearer " + token, "X-OPKR-Dongle": dongle})
+  return None
 
 
 def transfer(report, entered_token="", view=False):
@@ -155,16 +180,9 @@ def transfer(report, entered_token="", view=False):
 
   preset_request = view or report.get("kind") == "preset"
   headers = {"Content-Type": "application/json"}
-  if not preset_request:
-    dongle = device_identity()
-    if not dongle:
-      return {"status": "registration"}
-    headers["X-OPKR-Dongle"] = dongle
-  token = entered_token if preset_request else (entered_token or read_token()).lower()
+  token = entered_token
   if preset_request and not PRESET_CODE_PATTERN.fullmatch(token):
     return {"status": "preset_format"}
-  if not preset_request and not TOKEN_PATTERN.fullmatch(token):
-    return {"status": "token"}
   payload = None if view else json.dumps(report, ensure_ascii=False).encode("utf-8")
   if not view and (len(payload) > MAX_BODY or not (report.get("message") or report.get("log") or report.get("parameters"))):
     return {"status": "empty"}
@@ -176,7 +194,12 @@ def transfer(report, entered_token="", view=False):
 
   device_headers = {}
   try:
-    response = send(token.lower(), {}) if TOKEN_PATTERN.fullmatch(token.lower()) else None
+    if not preset_request:
+      response = request_report(method, URL, payload, (5, 12))
+      if response is None:
+        return {"status": "registration"}
+    else:
+      response = send(token.lower(), {}) if TOKEN_PATTERN.fullmatch(token.lower()) else None
     if preset_request and (response is None or response.status_code == 401):
       if response is not None:
         response.close()
@@ -194,9 +217,9 @@ def transfer(report, entered_token="", view=False):
         receipt = result.get("receipt", "")
         if not isinstance(receipt, str) or not re.fullmatch(r"[a-f0-9]{12}", receipt):
           return {"status": "server"}
-        if entered_token and not preset_request:
+        if not preset_request:
           try:
-            remember_token(token)
+            atomic_write(REPORT_SENT_FILE, "1\n")
           except OSError:
             pass
         result_data = {"status": "sent", "receipt": receipt}
@@ -211,7 +234,7 @@ def transfer(report, entered_token="", view=False):
       if response.status_code == 403 and device_headers:
         return {"status": "registration"}
       if response.status_code in (401, 403):
-        return {"status": "token"}
+        return {"status": "token" if preset_request else "report_auth"}
       if view and response.status_code == 404:
         return {"status": "missing"}
       return {"status": "server"}
@@ -238,9 +261,6 @@ def import_preset(slot, values):
 def notices(ack=None):
   import requests
 
-  dongle, token = device_identity(), read_token()
-  if not dongle or not token:
-    return {"status": "inactive"}
   url, method = NOTICE_URL, "GET"
   if ack is not None:
     receipt, version = ack.get("id", ""), ack.get("notice", "")
@@ -251,8 +271,11 @@ def notices(ack=None):
     url, method = NOTICE_URL + "/" + receipt, "POST"
     ack = {"notice": version}
   try:
-    with requests.request(method, url, json=ack, headers={"Authorization": "Bearer " + token, "X-OPKR-Dongle": dongle},
-                          timeout=(3, 6), stream=True, allow_redirects=False) as response:
+    payload = None if ack is None else json.dumps(ack).encode("utf-8")
+    response = request_report(method, url, payload, (3, 6))
+    if response is None:
+      return {"status": "inactive"}
+    with response:
       if response.status_code in (401, 403):
         return {"status": "inactive"}
       if response.status_code == 200:
@@ -266,9 +289,17 @@ def notices(ack=None):
 
 def main():
   command = sys.argv[1]
-  if command == "collect":
+  if command in ("collect", "snapshot"):
     message = sys.stdin.buffer.read(4096).decode("utf-8", errors="replace")
-    print(json.dumps(collect(sys.argv[2], message)))
+    kind = sys.argv[2]
+    if command == "snapshot":
+      atomic_write(SNAPSHOT_FILE, json.dumps(collect(kind, message)))
+    else:
+      if kind == "snapshot":
+        saved = tail(SNAPSHOT_FILE, MAX_BODY * 2)
+        print(saved or json.dumps(collect("process", message)))
+      else:
+        print(json.dumps(collect(kind, message)))
   elif command == "preset":
     print(json.dumps(preset()))
   elif command in ("send", "view"):
@@ -283,7 +314,7 @@ def main():
     report = collect("build", "")
     print(report["log"] or "No error excerpt was found.")
     if report["log"] and input("Type SEND to send the excerpt to opkr.o-r.kr: ") == "SEND":
-      print(json.dumps(transfer(report, "" if read_token() else getpass.getpass("Device upload code: ").strip())))
+      print(json.dumps(transfer(report)))
   else:
     raise SystemExit(2)
 

@@ -79,6 +79,32 @@ with tempfile.TemporaryDirectory() as data:
   assert c.post(PREFIX + '/notices/' + receipt, json=notices[0], headers=first_auth).status_code == 200
   assert c.get(PREFIX + '/notices', headers=first_auth).json == {'notices': []}
 
+  def signed_report(method, route, dongle, instance, body=None, sent=None):
+    now = int(datetime.now(timezone.utc).timestamp())
+    payload = json.dumps(body).encode() if body is not None else None
+    claims = {'aud': 'opkr-c2-reports', 'iat': now, 'exp': now + 90, 'sub': instance, 'dongle': dongle,
+              'request': preset_request_digest(method, PREFIX + route, payload)}
+    headers = {'X-OPKR-Dongle': dongle, 'X-OPKR-Report-Key': base64.b64encode(public.encode()).decode(),
+               'X-OPKR-Report-Proof': jwt.encode(claims, private, algorithm='RS256')}
+    return c.open(PREFIX + route, method=method, headers=headers,
+                  data=payload if sent is None else json.dumps(sent), content_type='application/json')
+
+  third_id = register('3' * 32).json['dongle_id']
+  assert signed_report('POST', '/upload', third_id, '2' * 32, error).status_code == 401
+  assert signed_report('POST', '/upload', third_id, '3' * 32, error, {**error, 'message': 'tampered'}).status_code == 401
+  report = signed_report('POST', '/upload', third_id, '3' * 32, error)
+  assert report.status_code == 201 and signed_report('POST', '/upload', third_id, '3' * 32, error).status_code == 200
+  third_path = '/report/' + report.json['receipt']
+  assert c.post(PREFIX + third_path, data={'csrf': csrf(third_path), 'action': 'status', 'status': 'resolved', 'reply': '확인'}, **admin).status_code == 303
+  notice = signed_report('GET', '/notices', third_id, '3' * 32).json['notices'][0]
+  assert signed_report('POST', '/notices/' + notice['id'], third_id, '3' * 32, {'notice': notice['notice']}).status_code == 200
+  with connect(os.environ['OPKR_REPORT_DB']) as db:
+    third = db.execute('SELECT id FROM devices WHERE dongle=?', (third_id,)).fetchone()['id']
+  assert c.post(PREFIX + '/devices', data={'csrf': csrf('/devices'), 'block_reports': third}, **admin).status_code == 303
+  assert signed_report('POST', '/upload', third_id, '3' * 32, error).status_code == 401
+  assert c.post(PREFIX + '/devices', data={'csrf': csrf('/devices'), 'allow_reports': third}, **admin).status_code == 303
+  assert signed_report('GET', '/notices', third_id, '3' * 32).status_code == 200
+
   backup = code('/backup-codes', label='첫 사용자')
   other_backup = code('/backup-codes', label='두 번째 사용자')
   preset_auth = {'Authorization': 'Bearer ' + backup}

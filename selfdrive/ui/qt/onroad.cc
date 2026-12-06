@@ -330,12 +330,39 @@ void OnroadWindow::updateState(const UIState &s) {
     const QString event = alert.type.section('/', 0, 0);
     const bool reportable = reportable_events.contains(event) ||
                             (event == "controlsWaiting" && s.sm->frame - s.scene.started_frame >= 15 * UI_FREQ);
+    if (s.sm->updated("controlsState") && !reportable) active_report_event.clear();
+    if (s.scene.started && !s.is_OpenpilotViewEnabled && reportable && event != active_report_event && !report_capture &&
+        (!report_capture_interval.isValid() || report_capture_interval.elapsed() >= 5000)) {
+      active_report_event = event;
+      report_capture_interval.start();
+      report_capture = new QProcess(this);
+      const auto message = (alert.text1 + '\n' + alert.text2 + "\n[" + event + ']').trimmed().toUtf8();
+      connect(report_capture, &QProcess::started, this, [this, message] {
+        report_capture->write(message);
+        report_capture->closeWriteChannel();
+      });
+      const auto finish_capture = [this](bool saved) {
+        if (saved && report_capture_interval.isValid()) report_snapshot_available = true;
+        if (!saved) active_report_event.clear();
+        report_capture->deleteLater();
+        report_capture = nullptr;
+      };
+      connect(report_capture, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+              [finish_capture](int code, QProcess::ExitStatus exit_status) {
+        finish_capture(code == 0 && exit_status == QProcess::NormalExit);
+      });
+      connect(report_capture, &QProcess::errorOccurred, this, [finish_capture](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) finish_capture(false);
+      });
+      report_capture->start("python3", {"/data/openpilot/selfdrive/c2_error_report.py", "snapshot", "controls"});
+    }
+    const bool current_snapshot = report_snapshot_available && report_capture_interval.isValid() && !report_capture;
     const bool available = s.scene.started && C2ReportDialog::canOpenDiagnostics(s) &&
-                           (reportable || (tmux_error_available && s.scene.show_error));
+                           (reportable || current_snapshot || (tmux_error_available && s.scene.show_error));
     const bool newly_available = available && error_report_button->isHidden();
     error_report_button->setVisible(available);
     if (available) {
-      error_report_kind = reportable ? "controls" : "process";
+      error_report_kind = current_snapshot ? "snapshot" : (reportable ? "controls" : "process");
       error_report_message = reportable ? (alert.text1 + '\n' + alert.text2 + "\n[" + event + ']').trimmed() : QString{};
       if (newly_available) error_report_button->raise();
     }
@@ -427,6 +454,9 @@ void OnroadWindow::mouseReleaseEvent(QMouseEvent *e) {
 void OnroadWindow::offroadTransition(bool offroad) {
   if (offroad) {
     settings_swipe_origin.reset();
+    report_capture_interval.invalidate();
+    report_snapshot_available = false;
+    active_report_event.clear();
     stopInaviSession();
   }
 #ifdef ENABLE_MAPS
