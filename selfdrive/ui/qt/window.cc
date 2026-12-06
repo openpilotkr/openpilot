@@ -148,6 +148,9 @@ void MainWindow::openSettings() {
 }
 
 void MainWindow::closeSettings() {
+  if (main_layout->currentWidget() == settingsWindow) {
+    QUIState::ui_state.scene.navi_select = Params().getInt("OPKRNaviSelect", Hardware::EON() ? 2 : 0);
+  }
   if (QUIState::ui_state.scene.brightness_off == 100) {
     QUIState::ui_state.scene.brightness_off = Params().getInt("OpkrUIBrightnessOff", 10);
   }

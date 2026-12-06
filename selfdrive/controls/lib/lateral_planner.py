@@ -56,8 +56,12 @@ class LateralPlanner:
     md = sm['modelV2']
     curvature = sm['controlsState'].curvature
     if md is not None and len(md.position.x) == TRAJECTORY_SIZE and len(md.position.y) == TRAJECTORY_SIZE:
-      x = md.position.x
-      y = md.position.y
+      x = np.asarray(md.position.x)
+      y = np.asarray(md.position.y)
+      dx = np.diff(x)
+      # A repeated or folded X coordinate makes derivatives with respect to X undefined.
+      if not (np.all(np.isfinite(x)) and np.all(np.isfinite(y)) and (np.all(dx > 0) or np.all(dx < 0))):
+        return 255.0
       dy = np.gradient(y, x)
       d2y = np.gradient(dy, x)
       curv = d2y / (1 + dy ** 2) ** 1.5

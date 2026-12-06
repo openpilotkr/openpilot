@@ -368,13 +368,13 @@ def main():
     message.externalNavi = data
     publisher.send("externalNavi", message)
 
-  params.remove("ExternalNaviDestination")
+  params.delete("ExternalNaviDestination")
 
   def publish_destination(destination):
     if destination:
       params.put("ExternalNaviDestination", destination)
     else:
-      params.remove("ExternalNaviDestination")
+      params.delete("ExternalNaviDestination")
 
   serve(publish, settings, publish_destination=publish_destination)
 

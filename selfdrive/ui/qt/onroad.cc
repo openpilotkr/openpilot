@@ -177,8 +177,7 @@ void OnroadWindow::resizeEvent(QResizeEvent *event) {
 }
 
 bool OnroadWindow::canShowInaviSplit(const UIState &s) const {
-  const int provider = s.scene.navi_select;
-  if (!inavi_split_spacer || (provider != 2 && provider != 7) || isMapVisible()) return false;
+  if (!inavi_split_spacer || s.scene.navi_select != 2 || isMapVisible()) return false;
   return s.hud_preview != HudPreview::None ? s.canPreviewHud() : s.scene.started;
 }
 
@@ -213,6 +212,10 @@ void OnroadWindow::updateInaviViewport() {
 }
 
 void OnroadWindow::updateInaviSplit() {
+  if (QUIState::ui_state.scene.navi_select != 2) {
+    inavi_split_requested = false;
+    if (inavi_session_active) inavi_stop_requested = true;
+  }
   updateInaviViewport();
   if (!inavi_split_spacer || inavi_split_process) return;
 
