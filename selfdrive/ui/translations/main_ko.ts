@@ -811,8 +811,8 @@
         <translation>오류 메시지 확인</translation>
     </message>
     <message>
-        <source>Open diagnostic logs while off-road.</source>
-        <translation>오프로드 상태에서 오류 로그를 열 수 있습니다.</translation>
+        <source>Open diagnostic logs when openpilot control is inactive.</source>
+        <translation>오픈파일럿 제어가 해제된 상태에서 오류 로그를 열 수 있습니다.</translation>
     </message>
     <message>
         <source>VIEW</source>
@@ -4691,6 +4691,18 @@
 </context>
 <context>
     <name>C2ReportDialog</name>
+    <message>
+        <source>More log lines below. Swipe up or drag the scrollbar.</source>
+        <translation>아래에 로그가 더 있습니다. 본문을 위로 밀거나 스크롤바를 끌어 보세요.</translation>
+    </message>
+    <message>
+        <source>End of the log excerpt.</source>
+        <translation>표시할 로그가 더 없습니다.</translation>
+    </message>
+    <message>
+        <source>Check the device upload code issued by the administrator.</source>
+        <translation>관리자가 발급한 기기 전송 코드를 확인한 뒤 다시 입력하세요.</translation>
+    </message>
     <message>
         <source>The recovery code was revoked. You can still use your personal code on this C2.</source>
         <translation>복구 코드가 폐기되었습니다. 이 C2에서는 직접 정한 코드를 계속 사용할 수 있습니다.</translation>

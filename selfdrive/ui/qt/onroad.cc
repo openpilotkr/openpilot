@@ -55,11 +55,10 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
     error_report_button->setStyleSheet("font-size: 44px; color: white; background: #373737; border-radius: 14px;");
     error_report_button->hide();
     connect(error_report_button, &QPushButton::clicked, this, [this] {
-      if (error_report_dialog || error_report_kind.isEmpty()) return;
+      const auto &s = QUIState::ui_state;
+      if (!s.scene.started || !C2ReportDialog::canOpenDiagnostics(s) || error_report_kind.isEmpty()) return;
       C2ReportDialog dialog(error_report_kind, error_report_message, this);
-      error_report_dialog = &dialog;
       dialog.exec();
-      error_report_dialog = nullptr;
     });
     hud_preview_bar = new QWidget(this);
     hud_preview_bar->setObjectName("hudPreviewBar");
@@ -331,10 +330,7 @@ void OnroadWindow::updateState(const UIState &s) {
     const QString event = alert.type.section('/', 0, 0);
     const bool reportable = reportable_events.contains(event) ||
                             (event == "controlsWaiting" && s.sm->frame - s.scene.started_frame >= 15 * UI_FREQ);
-    const bool stopped = !s.scene.ignition || (s.sm->alive("carState") && s.sm->valid("carState") &&
-                         std::abs((*s.sm)["carState"].getCarState().getVEgo()) < 0.1f);
-    const bool engaged = s.sm->alive("controlsState") && (*s.sm)["controlsState"].getControlsState().getEnabled();
-    const bool available = s.scene.started && stopped && !engaged && !s.is_OpenpilotViewEnabled &&
+    const bool available = s.scene.started && C2ReportDialog::canOpenDiagnostics(s) &&
                            (reportable || (tmux_error_available && s.scene.show_error));
     const bool newly_available = available && error_report_button->isHidden();
     error_report_button->setVisible(available);
@@ -343,7 +339,6 @@ void OnroadWindow::updateState(const UIState &s) {
       error_report_message = reportable ? (alert.text1 + '\n' + alert.text2 + "\n[" + event + ']').trimmed() : QString{};
       if (newly_available) error_report_button->raise();
     }
-    if ((!stopped || engaged || !s.scene.started) && error_report_dialog) error_report_dialog->reject();
   }
   if (s.sm->updated("controlsState") || !alert.equal({})) {
     if (alert.type == "controlsUnresponsive") {

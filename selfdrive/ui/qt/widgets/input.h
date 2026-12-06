@@ -15,6 +15,7 @@
 #include "selfdrive/ui/qt/widgets/keyboard.h"
 #include "selfdrive/common/params.h"
 
+struct UIState;
 class QPlainTextEdit;
 class QPushButton;
 
@@ -92,6 +93,7 @@ class C2ReportDialog : public QDialogBase {
 
 public:
   explicit C2ReportDialog(const QString &kind, const QString &message, QWidget *parent);
+  static bool canOpenDiagnostics(const UIState &s);
 
 private:
   void run(const QStringList &arguments, const QByteArray &payload,

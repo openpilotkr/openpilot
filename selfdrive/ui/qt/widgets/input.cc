@@ -7,12 +7,15 @@
 #include <QProgressBar>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QScrollBar>
 #include <QScroller>
+#include <QTextDocument>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QTimer>
 
 #include "selfdrive/hardware/hw.h"
+#include "selfdrive/ui/ui.h"
 #include "selfdrive/ui/qt/util.h"
 #include "selfdrive/ui/qt/qt_window.h"
 #include "selfdrive/ui/qt/widgets/scrollview.h"
@@ -368,6 +371,12 @@ QString MultiOptionDialog::getSelection(const QString &prompt_text, const QStrin
 }
 
 
+bool C2ReportDialog::canOpenDiagnostics(const UIState &s) {
+  if (!s.scene.started) return true;
+  return s.sm && !s.is_OpenpilotViewEnabled &&
+         !(s.sm->alive("controlsState") && (*s.sm)["controlsState"].getControlsState().getEnabled());
+}
+
 C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWidget *parent)
     : QDialogBase(parent), kind(kind) {
   auto *layout = new QVBoxLayout(this);
@@ -386,6 +395,30 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
   enable_touch_scrollbar(preview);
   QScroller::grabGesture(preview->viewport(), QScroller::LeftMouseButtonGesture);
   layout->addWidget(preview, 1);
+
+  if (!preset) {
+    preview->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    auto *scroll_hint = new QLabel(this);
+    scroll_hint->setStyleSheet("font-size: 38px; color: #D0D0D0;");
+    auto *scrollbar = preview->verticalScrollBar();
+    const auto update_hint = [this, scroll_hint, scrollbar] {
+      scroll_hint->setVisible(!preview->document()->isEmpty());
+      scroll_hint->setText(scrollbar->value() < scrollbar->maximum()
+                            ? tr("More log lines below. Swipe up or drag the scrollbar.")
+                            : tr("End of the log excerpt."));
+    };
+    connect(preview, &QPlainTextEdit::textChanged, scroll_hint, update_hint);
+    connect(scrollbar, &QScrollBar::rangeChanged, scroll_hint, update_hint);
+    connect(scrollbar, &QScrollBar::valueChanged, scroll_hint, update_hint);
+    update_hint();
+    layout->addWidget(scroll_hint);
+
+    auto *state_check = new QTimer(this);
+    connect(state_check, &QTimer::timeout, this, [this] {
+      if (!canOpenDiagnostics(QUIState::ui_state)) reject();
+    });
+    state_check->start(100);
+  }
 
   status = new QLabel(this);
   status->setTextFormat(Qt::PlainText);
@@ -474,8 +507,8 @@ void C2ReportDialog::showPayload(const QJsonObject &data) {
 }
 
 void C2ReportDialog::transfer() {
-  if (busy) return;
   const bool preset = kind.startsWith("preset");
+  if (busy || (!preset && !canOpenDiagnostics(QUIState::ui_state))) return;
   const bool loading = kind == "preset-view" || kind == "preset-import";
   QString code;
   if (preset || ask_for_code || !QFileInfo::exists("/data/.opkr-c2-report-token")) {
@@ -484,6 +517,7 @@ void C2ReportDialog::transfer() {
                                              : tr("Enter the code issued by the OPKR administrator."), true, preset ? 4 : -1).trimmed();
     if (code.isEmpty()) return;
   }
+  if (!preset && !canOpenDiagnostics(QUIState::ui_state)) return;
   action->setEnabled(false);
   if (preset_one) {
     preset_one->hide();
@@ -523,7 +557,8 @@ void C2ReportDialog::result(const QJsonObject &data) {
     status->setText(tr("Saved %1 settings to the local preset.").arg(data.value("count").toInt()));
   } else if (outcome == "token") {
     ask_for_code = true;
-    status->setText(tr("The code is invalid or revoked. Enter another code."));
+    status->setText(kind.startsWith("preset") ? tr("The code is invalid or revoked. Enter another code.")
+                                              : tr("Check the device upload code issued by the administrator."));
   } else if (outcome == "preset_format") {
     status->setText(tr("Use 4–64 letters, numbers, - or _ for the preset code."));
   } else if (outcome == "registration") {

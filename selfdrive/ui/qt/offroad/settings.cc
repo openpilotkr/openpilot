@@ -438,11 +438,14 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   if (Hardware::EON()) {
     auto *errors = new ButtonControl(tr("Error details"), tr("VIEW"), {}, nullptr, 44);
     connect(errors, &ButtonControl::clicked, this, [this] {
-      if (!params.getBool("IsOffroad")) {
-        ConfirmationDialog::alert(tr("Open diagnostic logs while off-road."), this);
+      const auto &s = QUIState::ui_state;
+      if (!C2ReportDialog::canOpenDiagnostics(s)) {
+        ConfirmationDialog::alert(tr("Open diagnostic logs when openpilot control is inactive."), this);
         return;
       }
-      C2ReportDialog dialog("build", {}, this);
+      const Alert alert = s.scene.started ? Alert::get(*s.sm, s.scene.started_frame) : Alert{};
+      const QString details = alert.type.isEmpty() ? QString{} : (alert.text1 + '\n' + alert.text2 + "\n[" + alert.type + ']').trimmed();
+      C2ReportDialog dialog(s.scene.started ? "process" : "build", details, this);
       dialog.exec();
     });
     addItem(errors);
