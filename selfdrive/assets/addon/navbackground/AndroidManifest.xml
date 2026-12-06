@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.opkr.navbackground">
+    <application android:allowBackup="false" android:hasCode="false" android:label="OPKR Navigation Background">
+        <activity android:name="android.app.Activity" android:excludeFromRecents="true"
+            android:exported="true" android:launchMode="singleTask" android:permission="android.permission.DUMP"
+            android:resizeableActivity="true" android:theme="@style/NavigationBackground" />
+    </application>
+</manifest>

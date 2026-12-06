@@ -12,7 +12,7 @@ from common.spinner import Spinner
 from selfdrive.hardware.eon.inavi_setup import PACKAGE as INAVI_PACKAGE, prepare_downloads
 import time
 
-android_packages = ("com.android.carrierconfig", "com.mixplorer", "com.thinkware.inaviair", "com.waze", "com.google.android.inputmethod.korean", "com.gmd.hidesoftkeys", "com.android.chrome",)
+android_packages = ("com.android.carrierconfig", "com.mixplorer", "com.thinkware.inaviair", "com.opkr.navbackground", "com.waze", "com.google.android.inputmethod.korean", "com.gmd.hidesoftkeys", "com.android.chrome",)
 
 def get_installed_apks():
   dat = subprocess.check_output(["pm", "list", "packages", "-f"], encoding='utf8').strip().split("\n")

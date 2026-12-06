@@ -17,6 +17,8 @@ case "$provider" in
   *) exit 2 ;;
 esac
 package=${activity%/*}
+background_package=com.opkr.navbackground
+background_activity=$background_package/android.app.Activity
 
 read_stacks() {
   stacks=$("$am" stack list) || return 1
@@ -29,6 +31,7 @@ read_stacks() {
 }
 
 find_task() {
+  lookup=${1:-$package}
   id=
   task=
   shared=0
@@ -46,7 +49,7 @@ find_task() {
         case "$line" in *' displayId=0') ;; *) id= ;; esac
         shared=0
         ;;
-      'taskId='*": $package/"*)
+      'taskId='*": $lookup/"*)
         if [ -n "$id" ]; then
           task=${line#taskId=}
           task=${task%%:*}
@@ -87,14 +90,31 @@ focused_task() {
 }
 
 restore_focused_app() {
-  target=$(find_task) || return 0
+  navigation_target=$(find_task) || return 0
+  background_target=
+  if [ "$provider" = inavi ]; then
+    background_target=$(find_task "$background_package")
+  fi
+  target=$navigation_target
+  if [ -n "$background_target" ]; then
+    case "$inavi_layout:$background_target" in
+      background:*|"split:$expanded_stack "*) target=$background_target ;;
+    esac
+  fi
   set -- $target
   [ "$1" != 0 ] || return 0
+  focused=$(focused_task)
+  read -r navigation_stack navigation_task rest <<EOF
+$navigation_target
+EOF
+  read -r background_stack background_task rest <<EOF
+$background_target
+EOF
   if [ "$1" = "$expanded_stack" ] && [ "$4" = "[0,0][$width,$height]" ]; then
-    # Back finishes the external activity and resumes the iNavi task beneath it.
-    if [ "$(focused_task)" = "$2" ]; then
+    # Back resumes the navigation task or the hidden background activity.
+    if [ -n "$focused" ] && { [ "$focused" = "$navigation_task" ] || [ "$focused" = "$background_task" ]; }; then
       left=$((width - 1))
-      [ "$inavi_layout" != split ] || left=$((width / 2))
+      if [ "$inavi_layout" = split ] && [ "$navigation_stack" = "$1" ]; then left=$((width / 2)); fi
       resize_stack "$1" "$left"
     else
       printf '%s\n' "$1"
@@ -107,8 +127,7 @@ restore_focused_app() {
     *) return 0 ;;
   esac
 
-  focused=$(focused_task)
-  [ -n "$focused" ] && [ "$focused" != "$2" ] || return 0
+  [ -n "$focused" ] && [ "$focused" != "$navigation_task" ] && [ "$focused" != "$background_task" ] || return 0
   # Keep both tasks in this stack so Android can finish the foreground activity on Back.
   inside=0
   while read -r line; do
@@ -131,7 +150,9 @@ EOF
 }
 
 start_activity() {
-  output=$("$am" start "$@" -n "$activity" 2>&1) || {
+  component=$1
+  shift
+  output=$("$am" start "$@" -n "$component" 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -148,7 +169,21 @@ show_at_edge() {
   current_task=$(focused_task)
   set_left_edge "$edge" || return 1
   # A resumed task can finish startup or redraw without receiving another launch intent.
-  [ "$current_task" = "$2" ] || start_activity
+  [ "$current_task" = "$2" ] || start_activity "$activity"
+}
+
+park_inavi() {
+  edge=$((width - 1))
+  if start_activity "$background_activity" -W && read_stacks; then
+    target=$(find_task "$background_package")
+    set -- $target
+    if [ "$#" = 4 ] && [ "$1" != 0 ] && [ "$(focused_task)" = "$2" ]; then
+      if [ "$4" = "[$edge,0][$width,$height]" ] || resize_stack "$1" "$edge"; then return 0; fi
+    fi
+  fi
+  # Keep guidance available on units where the background activity cannot run.
+  "$am" force-stop "$background_package"
+  read_stacks && show_at_edge "$edge"
 }
 
 send_destination() {
@@ -172,13 +207,15 @@ send_destination() {
     *) return 1 ;;
   esac
   # Use iNavi's WGS84 destination and direct-guidance options in its existing task.
-  start_activity -W -f 0x34000000 --ez IS_EXTERN true --ei RUN_TYPE 1001 --ei POINT_TYPE 3003 \
+  start_activity "$activity" -W -f 0x34000000 --ez IS_EXTERN true --ei RUN_TYPE 1001 --ei POINT_TYPE 3003 \
     --es POINT_DEST_X "$longitude" --es POINT_DEST_Y "$latitude" --ez KEY_DIRECT_GUIDE_START true
 }
 
 if [ "$action" = stop ]; then
   # Force-stop also removes iNavi's activities and overlay windows.
-  exec "$am" force-stop "$package"
+  "$am" force-stop "$package" || exit 1
+  if [ "$provider" = inavi ]; then exec "$am" force-stop "$background_package"; fi
+  exit 0
 fi
 
 read_stacks || exit 1
@@ -186,7 +223,7 @@ case "$action" in
   open)
     # A cold launch is only allowed in previews. Position the task before waiting for a frame.
     if ! find_task >/dev/null; then
-      [ "$cold" = 1 ] && start_activity --ez opkr_preview_cached_start true || exit 1
+      [ "$cold" = 1 ] && start_activity "$activity" --ez opkr_preview_cached_start true || exit 1
       for attempt in 1 2 3; do
         read_stacks || exit 1
         if find_task >/dev/null; then break; fi
@@ -201,15 +238,36 @@ case "$action" in
   destination) send_destination ;;
   restore) restore_focused_app ;;
   close)
-    if find_task >/dev/null; then set_left_edge "$((width - 1))"; fi
+    if find_task >/dev/null; then
+      set_left_edge "$((width - 1))" || exit 1
+      if [ "$provider" = inavi ]; then park_inavi; fi
+    fi
     ;;
   background)
-    if ! find_task >/dev/null; then start_activity -W && read_stacks || exit 1; fi
-    set_left_edge "$((width - 1))" && start_activity
+    cold_start=
+    if ! find_task >/dev/null; then
+      start_activity "$activity" -W && read_stacks || exit 1
+      cold_start=1
+    fi
+    show_at_edge "$((width - 1))" || exit 1
+    if [ "$provider" = inavi ]; then
+      # On a cold start, allow guidance to initialize before pausing the map activity.
+      if [ -n "$cold_start" ]; then
+        for attempt in 1 2 3 4 5 6 7 8 9 10; do
+          if dumpsys activity services "$package" | grep -q 'isForeground=true'; then
+            park_inavi
+            exit $?
+          fi
+          sleep 1
+        done
+      else
+        park_inavi
+      fi
+    fi
     ;;
   full)
     if find_task >/dev/null; then set_left_edge 0 || exit 1; fi
-    start_activity
+    start_activity "$activity"
     ;;
   *) exit 2 ;;
 esac
