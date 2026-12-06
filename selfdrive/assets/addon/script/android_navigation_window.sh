@@ -13,7 +13,6 @@ inavi_layout=${6:-background}
 am=/system/bin/am
 case "$provider" in
   inavi) activity=com.thinkware.inaviair/com.thinkware.inaviair.UIActivity ;;
-  waze) activity=com.waze/com.waze.MainActivity ;;
   *) exit 2 ;;
 esac
 package=${activity%/*}
@@ -174,12 +173,18 @@ show_at_edge() {
 
 park_inavi() {
   edge=$((width - 1))
-  if start_activity "$background_activity" -W && read_stacks; then
-    target=$(find_task "$background_package")
-    set -- $target
-    if [ "$#" = 4 ] && [ "$1" != 0 ] && [ "$(focused_task)" = "$2" ]; then
-      if [ "$4" = "[$edge,0][$width,$height]" ] || resize_stack "$1" "$edge"; then return 0; fi
-    fi
+  if start_activity "$background_activity"; then
+    # A warm task can take focus without drawing a new frame. Avoid waiting for a draw.
+    for attempt in 1 2 3 4 5; do
+      read_stacks || break
+      target=$(find_task "$background_package")
+      set -- $target
+      if [ "$#" = 4 ] && [ "$1" != 0 ] && [ "$(focused_task)" = "$2" ]; then
+        if [ "$4" = "[$edge,0][$width,$height]" ] || resize_stack "$1" "$edge"; then return 0; fi
+        break
+      fi
+      sleep 0.1
+    done
   fi
   # Keep guidance available on units where the background activity cannot run.
   "$am" force-stop "$background_package"

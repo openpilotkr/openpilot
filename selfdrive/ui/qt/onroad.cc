@@ -267,8 +267,6 @@ void OnroadWindow::updateInaviSplit() {
         scene.map_on_top = false;
         scene.map_on_overlay = false;
         scene.navi_on_boot = false;
-        scene.navi_started_frame = 0;
-        scene.move_to_background = false;
         Params().putBool("OpkrMapEnable", false);
       } else {
         inavi_stop_retry.start();
@@ -284,8 +282,6 @@ void OnroadWindow::updateInaviSplit() {
       scene.map_on_top = false;
       scene.map_on_overlay = !inavi_split_open;
       scene.navi_on_boot = true;
-      scene.navi_started_frame = 0;
-      scene.move_to_background = true;
       if (action == "background") Params().putBool("OpkrMapEnable", true);
     } else if (action == "open") {
       inavi_split_requested = false;
@@ -409,8 +405,7 @@ void OnroadWindow::mousePressEvent(QMouseEvent* e) {
   QWidget::mousePressEvent(e);
 
   const auto &scene = QUIState::ui_state.scene;
-  const bool old_nav_button = (scene.navi_select != 2 || isMapVisible()) && map_btn.ptInRect(e->x(), e->y());
-  if (old_nav_button || rec_btn.ptInRect(e->x(), e->y()) || laneless_btn.ptInRect(e->x(), e->y()) ||
+  if (rec_btn.ptInRect(e->x(), e->y()) || laneless_btn.ptInRect(e->x(), e->y()) ||
       monitoring_btn.ptInRect(e->x(), e->y()) || speedlimit_btn.ptInRect(e->x(), e->y()) ||
       stockui_btn.ptInRect(e->x(), e->y()) || tuneui_btn.ptInRect(e->x(), e->y()) ||
       mapbox_btn.ptInRect(e->x(), e->y()) || scene.map_on_top || scene.live_tune_panel_enable) {

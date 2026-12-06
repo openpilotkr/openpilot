@@ -331,35 +331,6 @@ void HomeWindow::mousePressEvent(QMouseEvent* e)
   //float max_lat_accel = QUIState::ui_state.scene.torqueMaxLatAccel;
 
   printf( "mousePressEvent = (%d,%d)\n", e->x(), e->y() );
-  if (QUIState::ui_state.scene.started && !sidebar->isVisible() && !QUIState::ui_state.scene.map_on_top && QUIState::ui_state.scene.navi_select == 3 && map_btn.ptInRect(e->x(), e->y()) && !QUIState::ui_state.scene.mapbox_running) {
-    QSoundEffect effect2;
-    effect2.setSource(QUrl::fromLocalFile("/data/openpilot/selfdrive/assets/addon/sound/click.wav"));
-    //effect1.setLoopCount(1);
-    //effect1.setLoopCount(QSoundEffect::Infinite);
-    float volume2 = 0.5;
-    if (QUIState::ui_state.scene.nVolumeBoost < 0) {
-      volume2 = 0.0;
-    } else if (QUIState::ui_state.scene.nVolumeBoost > 1) {
-      volume2 = QUIState::ui_state.scene.nVolumeBoost * 0.01;
-    }
-    effect2.setVolume(volume2);
-    effect2.play();
-    QUIState::ui_state.scene.map_is_running = !QUIState::ui_state.scene.map_is_running;
-    if (QUIState::ui_state.scene.map_is_running) {
-      QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "full", "waze"});
-      QUIState::ui_state.scene.map_on_top = true;
-      QUIState::ui_state.scene.map_is_running = true;
-      QUIState::ui_state.scene.map_on_overlay = false;
-      Params().putBool("OpkrMapEnable", true);
-    } else {
-      QProcess::execute("pkill com.waze");
-      QUIState::ui_state.scene.map_on_top = false;
-      QUIState::ui_state.scene.map_on_overlay = false;
-      QUIState::ui_state.scene.map_is_running = false;
-      Params().putBool("OpkrMapEnable", false);
-    }
-    return;
-  }
   if (QUIState::ui_state.scene.started && !sidebar->isVisible() && !QUIState::ui_state.scene.map_on_top && mapbox_btn.ptInRect(e->x(), e->y()) && QUIState::ui_state.scene.mapbox_running) {
     QSoundEffect effect4;
     effect4.setSource(QUrl::fromLocalFile("/data/openpilot/selfdrive/assets/addon/sound/click.wav"));

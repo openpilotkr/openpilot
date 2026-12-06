@@ -9,8 +9,6 @@
 #include <cstdlib>
 #include <limits>
 
-#include <QProcess>
-
 #include "selfdrive/common/util.h"
 #include "selfdrive/common/watchdog.h"
 #include "selfdrive/hardware/hw.h"
@@ -525,8 +523,6 @@ static void update_status(UIState *s) {
       s->status = STATUS_DISENGAGED;
       s->scene.started_frame = s->sm->frame;
       s->scene.navi_on_boot = false;
-      s->scene.move_to_background = false;
-      s->scene.navi_started_frame = 0;
       s->wide_camera = Hardware::TICI() ? Params().getBool("EnableWideCamera") : false;
     }
     // Invisible until we receive a calibration message.
@@ -539,65 +535,6 @@ static void update_status(UIState *s) {
   }
 
   Params params;
-
-  // Waze uses its own full-screen launch. OnroadWindow manages iNavi's split and background lifecycle.
-  auto &scene = s->scene;
-  const auto frame = s->sm->frame;
-  if (Hardware::EON() && !s->inavi_split_active && s->hud_preview == HudPreview::None &&
-      scene.started && !scene.navi_on_boot && frame - scene.started_frame > 5*UI_FREQ) {
-    const bool navi_available = scene.navi_select == 3 && scene.deviceState.getConnectName() != "---";
-    const bool preview = s->is_OpenpilotViewEnabled && !scene.ignition;
-    const bool controls_ready = params.getBool("ControlsReady") && !params.get("CarParams").empty();
-    if (params.getBool("OpkrRunNaviOnBoot") && navi_available && (preview || controls_ready)) {
-      scene.navi_on_boot = true;
-      if (QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "full", "waze"})) {
-        scene.navi_started_frame = frame;
-        scene.map_is_running = true;
-        scene.map_on_top = true;
-        scene.map_on_overlay = false;
-        scene.move_to_background = false;
-        params.putBool("OpkrMapEnable", true);
-      }
-    }
-  }
-
-  // Give navigation time to initialize, then return to the OPKR driving screen.
-  if (scene.started && !scene.move_to_background && scene.navi_started_frame != 0 &&
-      frame - scene.navi_started_frame >= 15*UI_FREQ) {
-    scene.move_to_background = true;
-    if (scene.map_is_running && scene.map_on_top && params.getBool("OpkrMapEnable") &&
-        QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "close", "waze"})) {
-      scene.map_on_top = false;
-      scene.map_on_overlay = true;
-    }
-  }
-
-  // waze refresh after alert to keep going alerts, this is an workaround till to find out better solution.
-  if (s->scene.navi_select == 3) {
-    if (s->scene.map_is_running && s->scene.map_on_overlay && s->scene.liveNaviData.wazealertdistance >= 200) {
-      s->scene.waze_stop_frame = s->sm->frame;
-      s->scene.waze_stop = true;
-      s->scene.waze_stop2 = false;
-    } else if (s->scene.waze_stop && (s->sm->frame - s->scene.waze_stop_frame > 1*UI_FREQ)) {
-      s->scene.waze_stop = false;
-      s->scene.waze_stop2 = true;
-      s->scene.map_on_top = true;
-      s->scene.map_on_overlay = false;
-      QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "full", "waze"});
-    } else if (s->scene.map_is_running && !s->scene.map_on_overlay && s->scene.waze_stop2 && s->scene.liveNaviData.wazealertdistance <= 0) {
-      s->scene.waze_stop = false;
-      s->scene.waze_stop2 = false;
-      s->scene.map_on_top = false;
-      s->scene.map_on_overlay = true;
-      QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "close", "waze"});
-    } else if (!s->scene.waze_stop && !s->scene.waze_stop2 && s->scene.liveNaviData.wazealertdistance < 200 && s->scene.liveNaviData.wazealertdistance > 0) {
-      s->scene.waze_stop = false;
-      s->scene.waze_stop2 = true;
-      s->scene.map_on_top = true;
-      s->scene.map_on_overlay = false;
-      QProcess::startDetached("/system/bin/sh", {ANDROID_NAVIGATION_WINDOW_SCRIPT, "full", "waze"});
-    }
-  }
 
   // this is useful to save compiling time before depart when you use remote ignition
   if (!s->scene.auto_gitpull && (s->sm->frame - s->scene.started_frame > 15*UI_FREQ)) {
