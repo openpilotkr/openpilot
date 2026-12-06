@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 
 
 URL = "https://opkr.o-r.kr/c2/error-logs/upload"
@@ -66,30 +67,37 @@ def process_status_line(raw, plain):
   names = plain.split()
   if len(PROCESS_CONTEXT.intersection(names)) < 3 or not all(PROCESS_NAME.fullmatch(name) for name in names):
     return None
-  red = False
-  stopped = []
+  status = None
+  groups = {"stopped": [], "running": []}
+  colors = {"31": "stopped", "91": "stopped", "32": "running", "92": "running"}
   for index, part in enumerate(ANSI_COLOR.split(raw)):
     if index % 2:
       for code in (part or "0").split(";"):
-        if code in ("0", "39") or code in ("30", "32", "33", "34", "35", "36", "37", "90", "92", "93", "94", "95", "96", "97"):
-          red = False
-        elif code in ("31", "91"):
-          red = True
-    elif red:
-      stopped.extend(name for name in ESCAPES.sub("", part).split() if PROCESS_NAME.fullmatch(name))
-  return tuple(dict.fromkeys(stopped))
+        if code in colors:
+          status = colors[code]
+        elif code in ("0", "39") or re.fullmatch(r"[39][0-7]", code):
+          status = None
+    elif status:
+      groups[status].extend(name for name in ESCAPES.sub("", part).split() if PROCESS_NAME.fullmatch(name))
+  return tuple(dict.fromkeys(groups["stopped"])), tuple(dict.fromkeys(groups["running"]))
 
 
 def tmux_diagnostics(text):
   lines = []
   last_stopped = ()
   stopped_records = []
+  process_status_at_stop = []
   for raw in text.splitlines():
     plain = ESCAPES.sub("", raw)
-    stopped = process_status_line(raw, plain)
-    if stopped is not None:
+    status = process_status_line(raw, plain)
+    if status is not None:
+      stopped, running = status
       if stopped and stopped != last_stopped:
         stopped_records.append("[STOPPED] " + ", ".join(stopped))
+      if stopped:
+        stopped_names, running_names = set(stopped), set(running)
+        process_status_at_stop = [('-' if name in stopped_names else '+') + name for name in plain.split()
+                                  if name in stopped_names or name in running_names]
       last_stopped = stopped
     elif "slow frame time:" not in plain:
       lines.append(plain)
@@ -114,7 +122,10 @@ def tmux_diagnostics(text):
     if index not in traceback_lines and ERROR.search(line):
       selected.update(range(max(0, index - 1), min(len(lines), index + 5)))
   other = "\n".join(lines[index] for index in sorted(selected - traceback_lines)[-40:])
-  return stopped_records[-6:], blocks, other, "\n".join(lines[-12:])
+  statuses = stopped_records[-6:]
+  if process_status_at_stop:
+    statuses.insert(0, "[PROCESSES] " + " ".join(process_status_at_stop))
+  return statuses, blocks, other, "\n".join(lines[-12:])
 
 
 def collect(kind, message):
@@ -127,13 +138,35 @@ def collect(kind, message):
     tmux = result.stdout[-512 * 1024:].decode("utf-8", errors="replace")
   except (OSError, subprocess.SubprocessError):
     tmux = ""
-  stopped, blocks, other, recent = tmux_diagnostics(tmux or tail("/tmp/launch_log", 128 * 1024))
+  tmux_statuses, blocks, other, recent = tmux_diagnostics(tmux or tail("/tmp/launch_log", 128 * 1024))
   if error_log and not blocks and TRACEBACK.search(error_log):
     blocks = [error_log]
     error_log = ""
   sections = []
-  if stopped:
-    sections.append(redact("\n".join(stopped), 1024))
+  alert_lines = message.splitlines()
+  tags = ("[PROCESSES]", "[STOPPED]", "[RUNNING]")
+  statuses = [line for line in alert_lines if line.startswith(tags)]
+  message = "\n".join(line for line in alert_lines if not line.startswith(tags))
+  if not any(line.startswith("[STOPPED]") for line in statuses):
+    statuses = tmux_statuses or statuses
+  wrapped = []
+  for line in statuses:
+    if line.startswith("[PROCESSES] "):
+      wrapped.extend("[PROCESSES] " + part for part in textwrap.wrap(line.split(" ", 1)[1], width=280,
+                                                                      break_long_words=False, break_on_hyphens=False))
+    else:
+      wrapped.append(line)
+  if wrapped:
+    # Cap the status section at whole lines so its prefixes survive redaction.
+    summary = []
+    remaining = 1024
+    for line in wrapped:
+      safe_line = redact(line, 350)
+      remaining -= len(safe_line.encode("utf-8")) + 1
+      if remaining < 0:
+        break
+      summary.append(safe_line)
+    sections.append("\n".join(summary))
   if blocks:
     sections.append(redact("\n\n".join(blocks), 7 * 1024))
   if other:

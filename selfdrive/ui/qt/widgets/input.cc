@@ -378,9 +378,21 @@ public:
   using QSyntaxHighlighter::QSyntaxHighlighter;
 
   void highlightBlock(const QString &text) override {
-    if (text.startsWith("[STOPPED]") || text.contains("Traceback (most recent call last):")) {
+    if (text.startsWith("[PROCESSES] ")) {
+      static const QRegularExpression names(R"(([+-])[A-Za-z_][A-Za-z0-9_]*)");
+      auto matches = names.globalMatch(text);
+      while (matches.hasNext()) {
+        const auto match = matches.next();
+        QTextCharFormat format;
+        format.setForeground(QColor(match.captured(1) == "+" ? "#83E6A0" : "#FF8787"));
+        setFormat(match.capturedStart(), match.capturedLength(), format);
+      }
+      return;
+    }
+    const bool running = text.startsWith("[RUNNING]");
+    if (running || text.startsWith("[STOPPED]") || text.contains("Traceback (most recent call last):")) {
       QTextCharFormat format;
-      format.setForeground(QColor("#FF8787"));
+      format.setForeground(QColor(running ? "#83E6A0" : "#FF8787"));
       format.setFontWeight(QFont::DemiBold);
       setFormat(0, text.size(), format);
     }
@@ -393,12 +405,19 @@ QString C2ReportDialog::alertDetails(const Alert &alert, const UIState &s) {
   const QString event = alert.type.section('/', 0, 0);
   QStringList lines = {alert.text1, alert.text2, "[" + event + ']'};
   if (event == "processNotRunning" && s.sm->alive("managerState") && s.sm->valid("managerState")) {
+    QStringList process_status;
     for (const auto &process : (*s.sm)["managerState"].getManagerState().getProcesses()) {
-      if (!process.getRunning() && process.getShouldBeRunning()) {
-        lines << QString("[STOPPED] %1 (PID %2, exit %3)").arg(process.getName().cStr()).arg(process.getPid()).arg(process.getExitCode());
-        if (lines.size() >= 11) break;
+      const QString name = process.getName().cStr();
+      if (process.getRunning()) {
+        process_status << '+' + name;
+      } else if (process.getShouldBeRunning()) {
+        process_status << '-' + name;
+        if (lines.size() < 11) {
+          lines << QString("[STOPPED] %1 (PID %2, exit %3)").arg(name).arg(process.getPid()).arg(process.getExitCode());
+        }
       }
     }
+    if (!process_status.isEmpty()) lines << "[PROCESSES] " + process_status.join(' ');
   }
   return lines.join('\n').trimmed();
 }

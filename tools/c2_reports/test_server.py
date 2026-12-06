@@ -19,7 +19,8 @@ from tools.c2_reports.server import PREFIX, connect, create_app, sha
 tick = "\x1b[32mcamerad\x1b[0m \x1b[31mmodeld\x1b[0m \x1b[32mcontrolsd ui thermald\x1b[0m"
 trace = 'Process modeld:\nTraceback (most recent call last):\n  File "modeld.py", line 44, in main\n    run()\nRuntimeError: model failed'
 stopped, blocks, other, _ = tmux_diagnostics(trace + "\n" + (tick + "\nslow frame time: 992.56\n") * 500)
-assert stopped == ['[STOPPED] modeld'] and blocks == [trace] and not other
+assert stopped == ['[PROCESSES] +camerad -modeld +controlsd +ui +thermald', '[STOPPED] modeld'] and blocks == [trace] and not other
+assert not tmux_diagnostics('camerad modeld controlsd ui thermald')[0]
 
 
 with tempfile.TemporaryDirectory() as data:
@@ -63,7 +64,7 @@ with tempfile.TemporaryDirectory() as data:
   first_auth = {'Authorization': 'Bearer ' + first_code, 'X-OPKR-Dongle': first_id}
   second_auth = {'Authorization': 'Bearer ' + second_code, 'X-OPKR-Dongle': second_id}
   error = {'kind': 'process', 'revision': 'abcdef0', 'message': '오류 <script>',
-           'log': 'Traceback (most recent call last):\n[STOPPED] modeld\npassword=test-value\nerror from 192.168.0.10'}
+           'log': 'Traceback (most recent call last):\n[STOPPED] modeld\n[PROCESSES] +camerad -modeld +controlsd\npassword=test-value\nerror from 192.168.0.10'}
   assert c.post(PREFIX + '/upload', json=error).status_code == 401
   assert c.post(PREFIX + '/upload', json=error, headers={**first_auth, 'X-OPKR-Dongle': second_id}).status_code == 401
   receipt = c.post(PREFIX + '/upload', json=error, headers=first_auth).json['receipt']
@@ -77,7 +78,8 @@ with tempfile.TemporaryDirectory() as data:
   path = '/report/' + receipt
   detail = c.get(PREFIX + path, **admin).get_data(as_text=True)
   assert 'test-value' not in detail and '192.168.0.10' not in detail and '&lt;script&gt;' in detail
-  assert '<strong style="color:#ff8787">[STOPPED] modeld</strong>' in detail
+  assert '<strong class="proc-stopped">[STOPPED] modeld</strong>' in detail
+  assert '<strong class="proc-running">camerad</strong> <strong class="proc-stopped">modeld</strong> <strong class="proc-running">controlsd</strong>' in detail
   result = c.post(PREFIX + path, data={'csrf': csrf(path), 'action': 'status', 'status': 'resolved', 'reply': '해결 완료'}, **admin)
   assert result.status_code == 303
   notices = c.get(PREFIX + '/notices', headers=first_auth).json['notices']

@@ -160,6 +160,8 @@ article{border:1px solid GrayText;border-radius:.5rem;padding:1rem;margin:1rem 0
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem;margin:1.5rem 0}
 .menu a{display:block;border:1px solid GrayText;border-radius:.6rem;padding:1.25rem;text-decoration:none}
 .menu a:hover,.menu a:focus-visible{outline:2px solid LinkText}
+.proc-stopped{color:#b42318}.proc-running{color:#146c36}
+@media (prefers-color-scheme:dark){.proc-stopped{color:#ff8787}.proc-running{color:#83e6a0}}
 </style>
 <nav><a href="/c2">C2 홈</a><a href="{{url_for('index')}}">오류 로그</a><a href="{{url_for('devices')}}">기기 전송 관리</a>
 <a href="{{url_for('backup_codes')}}">프리셋 식별 코드</a></nav>
@@ -187,7 +189,7 @@ LIST = """<h1>오류 로그</h1>
 DETAIL = """<h1>오류 보고서 {{row.id}}</h1>
 <p>{{row.label}} · {{row.dongle}} · {{kinds[row.kind]}} · {{row.created|utc}} UTC · {{row.revision or '버전 정보 없음'}}</p>
 {% for title, value in [('오류 메시지', row.message), ('진단 로그', row.log)] %}
-{% if value %}<article><h2>{{title}}</h2><pre>{% for line in value.splitlines() %}{% if line.startswith('[STOPPED]') or 'Traceback (most recent call last):' in line %}<strong style="color:#ff8787">{{line}}</strong>{% else %}{{line}}{% endif %}{{'\n' if not loop.last else ''}}{% endfor %}</pre></article>{% endif %}
+{% if value %}<article><h2>{{title}}</h2><pre>{% for line in value.splitlines() %}{% if line.startswith('[PROCESSES] ') %}{% for word in line.split()[1:] %}{% if word.startswith('+') %}<strong class="proc-running">{{word[1:]}}</strong>{% elif word.startswith('-') %}<strong class="proc-stopped">{{word[1:]}}</strong>{% endif %}{{' ' if not loop.last else ''}}{% endfor %}{% elif line.startswith('[STOPPED]') or 'Traceback (most recent call last):' in line %}<strong class="proc-stopped">{{line}}</strong>{% elif line.startswith('[RUNNING]') %}<strong class="proc-running">{{line}}</strong>{% else %}{{line}}{% endif %}{{'\n' if not loop.last else ''}}{% endfor %}</pre></article>{% endif %}
 {% endfor %}
 <form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
 <label>상태 <select name="status">{% for key,label in statuses.items() %}
