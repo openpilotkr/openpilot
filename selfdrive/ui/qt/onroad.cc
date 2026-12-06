@@ -336,7 +336,7 @@ void OnroadWindow::updateState(const UIState &s) {
       active_report_event = event;
       report_capture_interval.start();
       report_capture = new QProcess(this);
-      const auto message = (alert.text1 + '\n' + alert.text2 + "\n[" + event + ']').trimmed().toUtf8();
+      const auto message = C2ReportDialog::alertDetails(alert, s).toUtf8();
       connect(report_capture, &QProcess::started, this, [this, message] {
         report_capture->write(message);
         report_capture->closeWriteChannel();
@@ -363,7 +363,7 @@ void OnroadWindow::updateState(const UIState &s) {
     error_report_button->setVisible(available);
     if (available) {
       error_report_kind = current_snapshot ? "snapshot" : (reportable ? "controls" : "process");
-      error_report_message = reportable ? (alert.text1 + '\n' + alert.text2 + "\n[" + event + ']').trimmed() : QString{};
+      error_report_message = reportable ? C2ReportDialog::alertDetails(alert, s) : QString{};
       if (newly_available) error_report_button->raise();
     }
   }

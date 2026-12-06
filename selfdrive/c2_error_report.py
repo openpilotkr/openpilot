@@ -56,31 +56,94 @@ def tail(path, size=32768):
     return ""
 
 
+ANSI_COLOR = re.compile(r"\x1b\[([0-9;]*)m")
+PROCESS_NAME = re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*")
+TRACEBACK = re.compile(r"Traceback \(most recent call last\):", re.I)
+PROCESS_CONTEXT = {"ui", "controlsd", "camerad", "thermald", "modeld", "pandad", "androidd"}
+
+
+def process_status_line(raw, plain):
+  names = plain.split()
+  if len(PROCESS_CONTEXT.intersection(names)) < 3 or not all(PROCESS_NAME.fullmatch(name) for name in names):
+    return None
+  red = False
+  stopped = []
+  for index, part in enumerate(ANSI_COLOR.split(raw)):
+    if index % 2:
+      for code in (part or "0").split(";"):
+        if code in ("0", "39") or code in ("30", "32", "33", "34", "35", "36", "37", "90", "92", "93", "94", "95", "96", "97"):
+          red = False
+        elif code in ("31", "91"):
+          red = True
+    elif red:
+      stopped.extend(name for name in ESCAPES.sub("", part).split() if PROCESS_NAME.fullmatch(name))
+  return tuple(dict.fromkeys(stopped))
+
+
+def tmux_diagnostics(text):
+  lines = []
+  last_stopped = ()
+  stopped_records = []
+  for raw in text.splitlines():
+    plain = ESCAPES.sub("", raw)
+    stopped = process_status_line(raw, plain)
+    if stopped is not None:
+      if stopped and stopped != last_stopped:
+        stopped_records.append("[STOPPED] " + ", ".join(stopped))
+      last_stopped = stopped
+    elif "slow frame time:" not in plain:
+      lines.append(plain)
+
+  trace_indexes = [i for i, line in enumerate(lines) if TRACEBACK.search(line)]
+  blocks = []
+  traceback_lines = set()
+  for i in trace_indexes[-3:]:
+    start = i - 1 if i > 0 and lines[i - 1].lstrip().startswith("Process ") else i
+    end = i + 1
+    for j in range(i + 1, min(len(lines), i + 70)):
+      if TRACEBACK.search(lines[j]):
+        break
+      end = j + 1
+      if lines[j] and not lines[j][0].isspace():
+        break
+    traceback_lines.update(range(start, end))
+    blocks.append("\n".join(lines[start:end]))
+
+  selected = set()
+  for index, line in enumerate(lines):
+    if index not in traceback_lines and ERROR.search(line):
+      selected.update(range(max(0, index - 1), min(len(lines), index + 5)))
+  other = "\n".join(lines[index] for index in sorted(selected - traceback_lines)[-40:])
+  return stopped_records[-6:], blocks, other, "\n".join(lines[-12:])
+
+
 def collect(kind, message):
   if kind not in KINDS:
     raise ValueError("unknown error kind")
   error_log = tail("/data/log/error.txt")
   try:
-    result = subprocess.run(["tmux", "capture-pane", "-p", "-S", "-120"],
+    result = subprocess.run(["tmux", "capture-pane", "-p", "-e", "-J", "-S", "-2000"],
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2)
-    tmux = result.stdout[-32768:].decode("utf-8", errors="replace")
+    tmux = result.stdout[-512 * 1024:].decode("utf-8", errors="replace")
   except (OSError, subprocess.SubprocessError):
     tmux = ""
-  lines = (tmux or tail("/tmp/launch_log")).splitlines()
-  selected = set()
-  for index, line in enumerate(lines):
-    if ERROR.search(line):
-      selected.update(range(max(0, index - 1), min(len(lines), index + 5)))
-  diagnostics = "\n".join(lines[index] for index in sorted(selected)[-50:])
-  if not diagnostics and kind == "controls" and message:
-    diagnostics = "\n".join(lines[-24:])
-  if diagnostics:
-    if error_log and diagnostics not in error_log:
-      error_log = redact(error_log, MAX_LOG // 2) + "\n\n" + redact(diagnostics, MAX_LOG // 2)
-    else:
-      error_log = error_log or diagnostics
+  stopped, blocks, other, recent = tmux_diagnostics(tmux or tail("/tmp/launch_log", 128 * 1024))
+  if error_log and not blocks and TRACEBACK.search(error_log):
+    blocks = [error_log]
+    error_log = ""
+  sections = []
+  if stopped:
+    sections.append(redact("\n".join(stopped), 1024))
+  if blocks:
+    sections.append(redact("\n\n".join(blocks), 7 * 1024))
+  if other:
+    sections.append(redact(other, 2 * 1024))
+  elif not blocks and kind == "controls" and message and recent:
+    sections.append(redact(recent, 2 * 1024))
+  if error_log:
+    sections.append(redact(error_log, (1500 if sections else MAX_LOG)))
   return {"kind": kind, "revision": revision(),
-          "message": redact(message, 768), "log": redact(error_log, MAX_LOG)}
+          "message": redact(message, 768), "log": "\n\n".join(section for section in sections if section)}
 
 
 def revision():

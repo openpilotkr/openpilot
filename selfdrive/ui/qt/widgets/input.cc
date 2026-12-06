@@ -9,6 +9,7 @@
 #include <QRegularExpression>
 #include <QScrollBar>
 #include <QScroller>
+#include <QSyntaxHighlighter>
 #include <QTextDocument>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -371,6 +372,37 @@ QString MultiOptionDialog::getSelection(const QString &prompt_text, const QStrin
 }
 
 
+namespace {
+class C2LogHighlight : public QSyntaxHighlighter {
+public:
+  using QSyntaxHighlighter::QSyntaxHighlighter;
+
+  void highlightBlock(const QString &text) override {
+    if (text.startsWith("[STOPPED]") || text.contains("Traceback (most recent call last):")) {
+      QTextCharFormat format;
+      format.setForeground(QColor("#FF8787"));
+      format.setFontWeight(QFont::DemiBold);
+      setFormat(0, text.size(), format);
+    }
+  }
+};
+}
+
+QString C2ReportDialog::alertDetails(const Alert &alert, const UIState &s) {
+  if (alert.type.isEmpty()) return {};
+  const QString event = alert.type.section('/', 0, 0);
+  QStringList lines = {alert.text1, alert.text2, "[" + event + ']'};
+  if (event == "processNotRunning" && s.sm->alive("managerState") && s.sm->valid("managerState")) {
+    for (const auto &process : (*s.sm)["managerState"].getManagerState().getProcesses()) {
+      if (!process.getRunning() && process.getShouldBeRunning()) {
+        lines << QString("[STOPPED] %1 (PID %2, exit %3)").arg(process.getName().cStr()).arg(process.getPid()).arg(process.getExitCode());
+        if (lines.size() >= 11) break;
+      }
+    }
+  }
+  return lines.join('\n').trimmed();
+}
+
 bool C2ReportDialog::canOpenDiagnostics(const UIState &s) {
   if (!s.scene.started) return true;
   return s.sm && !s.is_OpenpilotViewEnabled &&
@@ -397,6 +429,7 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
   layout->addWidget(preview, 1);
 
   if (!preset) {
+    new C2LogHighlight(preview->document());
     preview->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     auto *scroll_hint = new QLabel(this);
     scroll_hint->setStyleSheet("font-size: 38px; color: #D0D0D0;");

@@ -186,8 +186,9 @@ LIST = """<h1>오류 로그</h1>
 
 DETAIL = """<h1>오류 보고서 {{row.id}}</h1>
 <p>{{row.label}} · {{row.dongle}} · {{kinds[row.kind]}} · {{row.created|utc}} UTC · {{row.revision or '버전 정보 없음'}}</p>
-{% if row.message %}<article><h2>오류 메시지</h2><pre>{{row.message}}</pre></article>{% endif %}
-{% if row.log %}<article><h2>진단 로그</h2><pre>{{row.log}}</pre></article>{% endif %}
+{% for title, value in [('오류 메시지', row.message), ('진단 로그', row.log)] %}
+{% if value %}<article><h2>{{title}}</h2><pre>{% for line in value.splitlines() %}{% if line.startswith('[STOPPED]') or 'Traceback (most recent call last):' in line %}<strong style="color:#ff8787">{{line}}</strong>{% else %}{{line}}{% endif %}{{'\n' if not loop.last else ''}}{% endfor %}</pre></article>{% endif %}
+{% endfor %}
 <form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
 <label>상태 <select name="status">{% for key,label in statuses.items() %}
 <option value="{{key}}" {% if key == row.status %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
