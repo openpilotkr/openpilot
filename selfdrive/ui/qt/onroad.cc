@@ -329,10 +329,11 @@ void OnroadWindow::updateState(const UIState &s) {
     const QString event = alert.type.section('/', 0, 0);
     const bool reportable = reportable_events.contains(event) ||
                             (event == "controlsWaiting" && s.sm->frame - s.scene.started_frame >= 15 * UI_FREQ);
+    const QString report_key = event == "processNotRunning" ? event + '/' + alert.text2 : event;
     if (s.sm->updated("controlsState") && !reportable) active_report_event.clear();
-    if (s.scene.started && !s.is_OpenpilotViewEnabled && reportable && event != active_report_event && !report_capture &&
+    if (s.scene.started && !s.is_OpenpilotViewEnabled && reportable && report_key != active_report_event && !report_capture &&
         (!report_capture_interval.isValid() || report_capture_interval.elapsed() >= 5000)) {
-      active_report_event = event;
+      active_report_event = report_key;
       report_capture_interval.start();
       report_capture = new QProcess(this);
       const auto message = C2ReportDialog::alertDetails(alert, s).toUtf8();
@@ -546,7 +547,10 @@ void OnroadAlerts::paintEvent(QPaintEvent *event) {
     configFont(p, "Open Sans", 88, "Bold");
     p.drawText(QRect(0, c.y() - 125, width(), 150), Qt::AlignHCenter | Qt::AlignTop, alert.text1);
     configFont(p, "Open Sans", 66, "Regular");
-    p.drawText(QRect(0, c.y() + 21, width(), 90), Qt::AlignHCenter, alert.text2);
+    const QString text2 = alert.type.startsWith("processNotRunning/")
+                          ? p.fontMetrics().elidedText(alert.text2, Qt::ElideRight, qMax(0, width() - 80))
+                          : alert.text2;
+    p.drawText(QRect(0, c.y() + 21, width(), 90), Qt::AlignHCenter, text2);
   } else if (alert.size == cereal::ControlsState::AlertSize::FULL) {
     bool l = alert.text1.length() > 15;
     configFont(p, "Open Sans", l ? 132 : 177, "Bold");
