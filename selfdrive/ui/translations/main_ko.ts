@@ -4692,6 +4692,110 @@
 <context>
     <name>C2ReportDialog</name>
     <message>
+        <source>Only the tmux diagnostic log will be sent. The actual driving log will not be sent. Enable driving log recording for detailed analysis.
+
+Send without a driving log?</source>
+        <translation>tmux 진단 로그만 전송합니다. 실제 주행로그는 전송하지 않습니다. 정밀한 분석을 위해서는 주행로그 기록을 켜야 합니다.
+
+주행로그 없이 전송하겠습니까?</translation>
+    </message>
+    <message>
+        <source>Troubleshooting</source>
+        <translation>해결 방법</translation>
+    </message>
+    <message>
+        <source>Vehicle CAN messages are missing or delayed.</source>
+        <translation>차량 CAN 메시지가 수신되지 않거나 지연되고 있습니다.</translation>
+    </message>
+    <message>
+        <source>Park safely and switch the vehicle off before checking the harness and CAN connectors. Verify that the selected vehicle and SCC/MDPS wiring match the installation. For 0x420 (1056), inspect SCC11 reception on the configured SCC bus. Do not bypass CAN checks. If it recurs, enable driving log recording and send a report.</source>
+        <translation>안전하게 정차하고 차량 전원을 끈 뒤 하네스와 CAN 커넥터 연결을 확인하세요. 선택한 차종과 SCC/MDPS 배선 구성이 실제 설치와 일치하는지 확인하세요. 0x420(1056)은 설정된 SCC 버스의 SCC11 수신을 점검해야 합니다. CAN 검사를 해제하지 마세요. 반복되면 주행로그 기록을 켜고 오류를 전송하세요.</translation>
+    </message>
+    <message>
+        <source>A required process has stopped.</source>
+        <translation>실행되어야 할 프로세스가 중단되었습니다.</translation>
+    </message>
+    <message>
+        <source>Check the process names marked [STOPPED] or with a minus sign in [PROCESSES]. Save and send the error report before restarting the device while parked. If it recurs, include a driving log for analysis.</source>
+        <translation>[STOPPED] 또는 [PROCESSES]에서 -로 표시된 프로세스 이름을 확인하세요. 정차 상태에서 재부팅하기 전에 오류 보고서를 저장·전송하세요. 반복되면 주행로그를 함께 전송해 분석을 요청하세요.</translation>
+    </message>
+    <message>
+        <source>The control process is not responding or has not started.</source>
+        <translation>제어 프로세스가 응답하지 않거나 시작되지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Drive manually and park safely. Check for stopped processes or a traceback in the diagnostic log. Send the report before restarting the device while parked. If it recurs, include a driving log.</source>
+        <translation>수동으로 운전하고 안전하게 정차하세요. 진단 로그에서 중단된 프로세스나 Traceback을 확인하세요. 정차 상태에서 기기를 재부팅하기 전에 오류를 전송하세요. 반복되면 주행로그도 첨부하세요.</translation>
+    </message>
+    <message>
+        <source>Communication between internal services is interrupted or delayed.</source>
+        <translation>내부 서비스 간 통신이 끊기거나 지연되고 있습니다.</translation>
+    </message>
+    <message>
+        <source>While parked, check for stopped processes, overheating and heavy background apps. Send the error report, then restart the device. Include a driving log if it recurs.</source>
+        <translation>정차 후 중단된 프로세스, 기기 과열, 실행 중인 무거운 앱을 확인하세요. 오류를 전송한 뒤 기기를 재부팅하세요. 반복되면 주행로그를 함께 전송하세요.</translation>
+    </message>
+    <message>
+        <source>A camera is not providing valid frames.</source>
+        <translation>카메라 영상이 정상적으로 입력되지 않고 있습니다.</translation>
+    </message>
+    <message>
+        <source>Park safely and restart the device. Check the camera preview. If the error persists, send the report and request a camera or connector inspection with the device powered off.</source>
+        <translation>안전하게 정차한 뒤 기기를 재부팅하고 카메라 미리보기를 확인하세요. 계속 발생하면 오류를 전송하고, 전원을 끈 상태에서 카메라와 커넥터 점검을 받으세요.</translation>
+    </message>
+    <message>
+        <source>Model processing is delayed or path planning has failed.</source>
+        <translation>모델 처리가 지연되거나 경로 계획에 오류가 발생했습니다.</translation>
+    </message>
+    <message>
+        <source>While parked, check device temperature and stop unnecessary apps. Send the report before restarting. If it recurs, attach a driving log and front-camera video.</source>
+        <translation>정차 후 기기 온도를 확인하고 불필요한 앱을 종료하세요. 재부팅 전에 오류를 전송하세요. 반복되면 주행로그와 전방카메라 동영상을 첨부하세요.</translation>
+    </message>
+    <message>
+        <source>Communication with the vehicle interface is interrupted.</source>
+        <translation>차량 인터페이스와의 통신이 끊겼습니다.</translation>
+    </message>
+    <message>
+        <source>Park and power off before checking the USB cable, connectors and interface power. Replace a damaged cable. If it recurs, send the error report.</source>
+        <translation>정차하고 전원을 끈 뒤 USB 케이블, 커넥터와 인터페이스 전원을 확인하세요. 케이블이 손상되었다면 교체하세요. 반복되면 오류를 전송하세요.</translation>
+    </message>
+    <message>
+        <source>The radar reported a fault or its data is unavailable.</source>
+        <translation>레이더 오류가 감지되었거나 데이터를 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Check the vehicle radar warning and whether the radar cover is obstructed. While parked, verify the vehicle selection and radar wiring settings. If the vehicle warning persists, request a vehicle inspection. Send a driving log for analysis.</source>
+        <translation>차량의 레이더 경고와 레이더 커버의 가림·오염을 확인하세요. 정차 후 선택 차종과 레이더 배선 설정을 확인하세요. 차량 경고가 계속되면 차량 점검을 받으세요. 분석을 위해 주행로그를 전송하세요.</translation>
+    </message>
+    <message>
+        <source>The device is running low on memory.</source>
+        <translation>기기의 사용 가능한 메모리가 부족합니다.</translation>
+    </message>
+    <message>
+        <source>While parked, close unnecessary apps and restart the device. If it recurs, send the diagnostic log and driving log.</source>
+        <translation>정차 후 불필요한 앱을 종료하고 기기를 재부팅하세요. 반복되면 진단 로그와 주행로그를 전송하세요.</translation>
+    </message>
+    <message>
+        <source>The device temperature is too high.</source>
+        <translation>기기 온도가 너무 높습니다.</translation>
+    </message>
+    <message>
+        <source>Park safely and let the device cool. Check ventilation, the cooling fan and direct sunlight. Resume use after the temperature returns to normal. If it recurs, request a cooling-system inspection.</source>
+        <translation>안전하게 정차하고 기기를 식히세요. 통풍구, 냉각팬과 직사광선 노출을 확인하세요. 온도가 정상으로 내려간 후 사용하세요. 반복되면 냉각장치 점검을 받으세요.</translation>
+    </message>
+    <message>
+        <source>Review the error message and diagnostic log below.</source>
+        <translation>아래 오류 메시지와 진단 로그를 확인하세요.</translation>
+    </message>
+    <message>
+        <source>The exact cause cannot be determined from this message alone. While parked, enable driving log recording, reproduce the issue and send a report. Attach front-camera video when the road scene is relevant.</source>
+        <translation>이 메시지만으로 정확한 원인을 확정할 수 없습니다. 정차 후 주행로그 기록을 켜고, 문제가 다시 발생하면 오류를 전송하세요. 도로 상황과 관련된 오류라면 전방카메라 동영상도 첨부하세요.</translation>
+    </message>
+    <message>
+        <source>Event: %1</source>
+        <translation>이벤트: %1</translation>
+    </message>
+    <message>
         <source>Preparing the driving files.</source>
         <translation>주행 파일을 묶는 중입니다.</translation>
     </message>

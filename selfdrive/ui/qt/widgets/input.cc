@@ -444,6 +444,14 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
   heading->setStyleSheet("font-size: 58px; font-weight: bold;");
   layout->addWidget(heading);
 
+  if (!preset) {
+    error_summary = new QLabel(this);
+    error_summary->setTextFormat(Qt::PlainText);
+    error_summary->setWordWrap(true);
+    error_summary->setStyleSheet("font-size: 40px; color: #FFD080;");
+    layout->addWidget(error_summary);
+  }
+
   preview = new QPlainTextEdit(this);
   preview->setReadOnly(true);
   preview->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
@@ -540,6 +548,21 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
                            (preset ? tr("Save to server") : tr("Send error log")), this);
   buttons->addWidget(close);
   buttons->addWidget(action);
+  if (!preset) {
+    auto *help = new QPushButton(tr("Troubleshooting"), this);
+    buttons->addWidget(help);
+    connect(help, &QPushButton::clicked, this, [this] {
+      if (busy || !canOpenDiagnostics(QUIState::ui_state)) return;
+      const auto guidance = errorGuidance();
+      RichTextDialog dialog(guidance.join("<br><br>"), tr("Close"), this, 44);
+      auto *state_check = new QTimer(&dialog);
+      connect(state_check, &QTimer::timeout, &dialog, [&dialog] {
+        if (!C2ReportDialog::canOpenDiagnostics(QUIState::ui_state)) dialog.reject();
+      });
+      state_check->start(100);
+      dialog.exec();
+    });
+  }
   if (kind == "preset-import") {
     preset_one = new QPushButton(tr("To Preset 1"), this);
     preset_two = new QPushButton(tr("To Preset 2"), this);
@@ -567,7 +590,10 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
 void C2ReportDialog::loadPreview(const QString &source, const QString &message) {
   if (busy) return;
   const bool preset = source.startsWith("preset");
-  if (route_log) route_log->setChecked(false);
+  if (route_log) {
+    route_log->setChecked(true);
+    route_video->setChecked(true);
+  }
   action->setEnabled(false);
   if (collect_recent) collect_recent->setEnabled(false);
   status->setText(tr("Preparing preview…"));
@@ -698,7 +724,61 @@ void C2ReportDialog::run(const QStringList &arguments, const QByteArray &data,
   process->start("python3", QStringList{"/data/openpilot/selfdrive/c2_error_report.py"} + arguments);
 }
 
+QStringList C2ReportDialog::errorGuidance() const {
+  static const QRegularExpression event_pattern(R"(\[([A-Za-z][A-Za-z0-9]*)\])");
+  const QString event = event_pattern.match(payload.value("message").toString()).captured(1);
+  QString summary;
+  QString steps;
+  if (event == "canError") {
+    summary = tr("Vehicle CAN messages are missing or delayed.");
+    steps = tr("Park safely and switch the vehicle off before checking the harness and CAN connectors. Verify that the selected vehicle and SCC/MDPS wiring match the installation. For 0x420 (1056), inspect SCC11 reception on the configured SCC bus. Do not bypass CAN checks. If it recurs, enable driving log recording and send a report.");
+  }
+  else if (event == "processNotRunning") {
+    summary = tr("A required process has stopped.");
+    steps = tr("Check the process names marked [STOPPED] or with a minus sign in [PROCESSES]. Save and send the error report before restarting the device while parked. If it recurs, include a driving log for analysis.");
+  }
+  else if (event == "controlsUnresponsive" || event == "controlsWaiting") {
+    summary = tr("The control process is not responding or has not started.");
+    steps = tr("Drive manually and park safely. Check for stopped processes or a traceback in the diagnostic log. Send the report before restarting the device while parked. If it recurs, include a driving log.");
+  }
+  else if (event == "commIssue" || event == "commIssueAvgFreq") {
+    summary = tr("Communication between internal services is interrupted or delayed.");
+    steps = tr("While parked, check for stopped processes, overheating and heavy background apps. Send the error report, then restart the device. Include a driving log if it recurs.");
+  }
+  else if (event == "cameraMalfunction" || event == "roadCameraError" || event == "driverCameraError" || event == "wideRoadCameraError") {
+    summary = tr("A camera is not providing valid frames.");
+    steps = tr("Park safely and restart the device. Check the camera preview. If the error persists, send the report and request a camera or connector inspection with the device powered off.");
+  }
+  else if (event == "modeldLagging" || event == "plannerError") {
+    summary = tr("Model processing is delayed or path planning has failed.");
+    steps = tr("While parked, check device temperature and stop unnecessary apps. Send the report before restarting. If it recurs, attach a driving log and front-camera video.");
+  }
+  else if (event == "usbError") {
+    summary = tr("Communication with the vehicle interface is interrupted.");
+    steps = tr("Park and power off before checking the USB cable, connectors and interface power. Replace a damaged cable. If it recurs, send the error report.");
+  }
+  else if (event == "radarFault") {
+    summary = tr("The radar reported a fault or its data is unavailable.");
+    steps = tr("Check the vehicle radar warning and whether the radar cover is obstructed. While parked, verify the vehicle selection and radar wiring settings. If the vehicle warning persists, request a vehicle inspection. Send a driving log for analysis.");
+  }
+  else if (event == "lowMemory") {
+    summary = tr("The device is running low on memory.");
+    steps = tr("While parked, close unnecessary apps and restart the device. If it recurs, send the diagnostic log and driving log.");
+  }
+  else if (event == "overheat") {
+    summary = tr("The device temperature is too high.");
+    steps = tr("Park safely and let the device cool. Check ventilation, the cooling fan and direct sunlight. Resume use after the temperature returns to normal. If it recurs, request a cooling-system inspection.");
+  }
+  else {
+    summary = tr("Review the error message and diagnostic log below.");
+    steps = tr("The exact cause cannot be determined from this message alone. While parked, enable driving log recording, reproduce the issue and send a report. Attach front-camera video when the road scene is relevant.");
+  }
+  if (!event.isEmpty()) summary += "\n" + tr("Event: %1").arg(event);
+  return {summary, steps};
+}
+
 void C2ReportDialog::showPayload(const QJsonObject &data) {
+  if (error_summary) error_summary->setText(errorGuidance().first());
   QStringList lines;
   const auto revision = data.value("revision").toString();
   if (!revision.isEmpty()) lines << tr("Git revision %1").arg(revision);
@@ -721,6 +801,10 @@ void C2ReportDialog::transfer() {
                                 tr("Enter your own code (4–64 letters, numbers, - or _), or a recovery code."), true, 4).trimmed();
     if (code.isEmpty()) return;
   }
+  const bool attaching = !preset && route_log && route_log->isVisible() && route_log->isChecked();
+  if (!preset && !attaching) {
+    if (!ConfirmationDialog::confirm(tr("Only the tmux diagnostic log will be sent. The actual driving log will not be sent. Enable driving log recording for detailed analysis.\n\nSend without a driving log?"), this)) return;
+  }
   if (!preset && !canOpenDiagnostics(QUIState::ui_state)) return;
   action->setEnabled(false);
   if (preset_one) {
@@ -729,8 +813,8 @@ void C2ReportDialog::transfer() {
   }
   status->setText(loading ? tr("Retrieving settings…") : tr("Sending…"));
   const QJsonObject request{{"report", payload}, {"token", code},
-                            {"drive_log", route_log && route_log->isVisible() && route_log->isChecked()},
-                            {"video", route_video && route_video->isChecked()}};
+                            {"drive_log", attaching},
+                            {"video", attaching && route_video && route_video->isChecked()}};
   if (route_log) route_log->setEnabled(false);
   if (route_video) route_video->setEnabled(false);
   run({loading ? "view" : "send"}, QJsonDocument(request).toJson(QJsonDocument::Compact),

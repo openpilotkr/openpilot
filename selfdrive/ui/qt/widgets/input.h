@@ -108,6 +108,7 @@ private:
   void setRouteOptions();
   void enableRouteRecording();
   void updateRouteProgress();
+  QStringList errorGuidance() const;
   void showPayload(const QJsonObject &data);
   void result(const QJsonObject &data);
 
@@ -115,6 +116,7 @@ private:
   QJsonObject payload;
   QPlainTextEdit *preview;
   QLabel *status;
+  QLabel *error_summary = nullptr;
   QPushButton *action;
   QPushButton *preset_one = nullptr;
   QPushButton *preset_two = nullptr;

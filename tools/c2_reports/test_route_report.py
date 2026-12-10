@@ -25,8 +25,22 @@ with tempfile.TemporaryDirectory() as directory:
         (folder / name).write_bytes(b"recorded")
     lock = current / "rlog.bz2.lock"
     lock.touch()
-    selection = drive.capture_route()
+    (params / "CarModel").write_text("HYUNDAI SONATA 2020")
+    (params / "RadarDisable").write_text("1")
+    (params / "UFCModeEnabled").write_text("0")
+    (params / "ExternalDeviceIP").write_text("192.0.2.18")
+    startup = {"fingerprint": "HYUNDAI SONATA 2020", "sccBus": 2, "openpilotLongitudinalControl": True}
+    with patch.object(drive, "startup_vehicle", return_value=startup):
+      selection = drive.capture_route()
+      (params / "IsOnroad").write_text("0")
+      assert "startup_vehicle" not in drive.capture_route()["diagnostic_settings"]
+      (params / "IsOnroad").write_text("1")
     assert selection["segments"] == [previous.name, current.name]
+    settings = selection["diagnostic_settings"]
+    assert settings == {"selected_model": "HYUNDAI SONATA 2020",
+                        "configured_switches": {"OpkrEnableLogger": True, "RadarDisable": True, "UFCModeEnabled": False},
+                        "startup_vehicle": startup}
+    (params / "RadarDisable").write_text("0")  # The queued report keeps the original setting.
     timestamp = time.time() - drive.EARLY_SECONDS - 1
     os.utime(lock, (timestamp, timestamp))
     assert drive.capture_route()["segments"] == [current.name]
@@ -52,6 +66,7 @@ with tempfile.TemporaryDirectory() as directory:
     with zipfile.ZipFile(archive) as result:
       manifest = json.loads(result.read("report.json"))
       assert manifest["segments"] == selection["segments"] and not manifest["video_requested"]
+      assert manifest["diagnostic_settings"] == settings
       assert result.namelist() == ["report.json"] + [f"{segment}/{name}" for segment in selection["segments"] for name in drive.FILES]
     assert drive.build_archive({**job, "video": True}, archive)[0] == "uploaded"
     with zipfile.ZipFile(archive) as result:
