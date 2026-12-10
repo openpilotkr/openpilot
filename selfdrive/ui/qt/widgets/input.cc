@@ -1,6 +1,12 @@
 #include "selfdrive/ui/qt/widgets/input.h"
 
+#include <algorithm>
+
 #include <QPushButton>
+#include <QCheckBox>
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
 #include <QButtonGroup>
 #include <QProcess>
 #include <QPlainTextEdit>
@@ -472,6 +478,56 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
     state_check->start(100);
   }
 
+  if (!preset && Hardware::EON()) {
+    auto *route_options = new QHBoxLayout;
+    route_log = new QCheckBox(tr("Attach driving log"), this);
+    route_video = new QCheckBox(tr("Include front-camera video"), this);
+    record_action = new QPushButton(tr("Enable driving log recording"), this);
+    collect_recent = new QPushButton(tr("Collect recent drive"), this);
+    const auto checkbox_style = R"(
+      QCheckBox { font-size: 40px; spacing: 18px; }
+      QCheckBox::indicator { width: 38px; height: 38px; border: 3px solid #D0D0D0; border-radius: 8px; }
+      QCheckBox::indicator:checked { background: #3298F2; }
+    )";
+    for (auto *checkbox : {route_log, route_video}) {
+      checkbox->setStyleSheet(checkbox_style);
+      checkbox->hide();
+      route_options->addWidget(checkbox);
+    }
+    for (auto *button : {record_action, collect_recent}) {
+      button->setStyleSheet("font-size: 40px;");
+      button->hide();
+      route_options->addWidget(button);
+    }
+    route_options->addStretch(1);
+    layout->addLayout(route_options);
+    route_hint = new QLabel(this);
+    route_progress = new QLabel(this);
+    for (auto *label : {route_hint, route_progress}) {
+      label->setTextFormat(Qt::PlainText);
+      label->setWordWrap(true);
+      label->setStyleSheet("font-size: 34px; color: #D0D0D0;");
+      label->hide();
+      layout->addWidget(label);
+    }
+    route_meter = new QProgressBar(this);
+    route_meter->setRange(0, 100);
+    route_meter->setTextVisible(false);
+    route_meter->setFixedHeight(14);
+    route_meter->hide();
+    layout->addWidget(route_meter);
+    connect(route_log, &QCheckBox::toggled, this, [this] {
+      if (!route_log->isChecked()) route_video->setChecked(false);
+      setRouteOptions();
+    });
+    connect(record_action, &QPushButton::clicked, this, &C2ReportDialog::enableRouteRecording);
+    connect(collect_recent, &QPushButton::clicked, this, [this] { loadPreview("process"); });
+    auto *route_timer = new QTimer(this);
+    connect(route_timer, &QTimer::timeout, this, &C2ReportDialog::updateRouteProgress);
+    route_timer->start(1000);
+    updateRouteProgress();
+  }
+
   status = new QLabel(this);
   status->setTextFormat(Qt::PlainText);
   status->setWordWrap(true);
@@ -504,22 +560,119 @@ C2ReportDialog::C2ReportDialog(const QString &kind, const QString &message, QWid
   if (loading) {
     preview->setPlainText(tr("Enter your preset code to open the settings saved on the server."));
   } else {
-    action->setEnabled(false);
-    status->setText(tr("Preparing preview…"));
-    run(preset ? QStringList{"preset"} : QStringList{"collect", kind}, message.toUtf8(),
-        [this, preset](const QJsonObject &data) {
-      if (data.isEmpty() || (preset && data.value("parameters").toObject().isEmpty()) ||
-          (!preset && data.value("message").toString().isEmpty() && data.value("log").toString().isEmpty())) {
-        status->setText(tr("No data is available to send."));
-        return;
-      }
-      payload = data;
-      showPayload(data);
-      status->setText(preset ? tr("Saving replaces the server backup for this preset code.") :
-                      tr("Review the excerpt before sending it to opkr.o-r.kr."));
-      action->setEnabled(true);
-    });
+    loadPreview(kind, message);
   }
+}
+
+void C2ReportDialog::loadPreview(const QString &source, const QString &message) {
+  if (busy) return;
+  const bool preset = source.startsWith("preset");
+  if (route_log) route_log->setChecked(false);
+  action->setEnabled(false);
+  if (collect_recent) collect_recent->setEnabled(false);
+  status->setText(tr("Preparing preview…"));
+  run(preset ? QStringList{"preset"} : QStringList{"collect", source}, message.toUtf8(),
+      [this, preset, source](const QJsonObject &data) {
+    payload = data;
+    if (!preset) kind = source;
+    showPayload(data);
+    const bool has_text = !data.value("message").toString().isEmpty() || !data.value("log").toString().isEmpty();
+    if (preset) {
+      const bool has_parameters = !data.value("parameters").toObject().isEmpty();
+      action->setEnabled(has_parameters);
+      status->setText(has_parameters ? tr("Saving replaces the server backup for this preset code.") :
+                                        tr("No data is available to send."));
+    } else {
+      action->setEnabled(has_text);
+      const auto segments = data.value("_route").toObject().value("segments").toArray();
+      status->setText(has_text ? tr("Review the excerpt before sending it to opkr.o-r.kr.") :
+                       (segments.isEmpty() ? tr("No data is available to send.") :
+                                            tr("No text error was found. You can send the driving log.")));
+      setRouteOptions();
+    }
+  });
+}
+
+void C2ReportDialog::setRouteOptions() {
+  if (!route_log) return;
+  Params params;
+  const bool logger_enabled = params.getBool("OpkrEnableLogger");
+  const bool pending = params.getBool("C2LoggerRebootRequired");
+  const int segments = payload.value("_route").toObject().value("segments").toArray().size();
+  const bool available = logger_enabled && !pending && segments > 0;
+  const bool attaching = available && route_log->isChecked();
+  record_action->setVisible(!logger_enabled);
+  collect_recent->setVisible(logger_enabled && !pending && !available && kind != "preset");
+  collect_recent->setEnabled(!busy);
+  route_log->setVisible(available);
+  route_video->setVisible(available);
+  route_video->setEnabled(attaching && !busy);
+  route_hint->setVisible(true);
+  if (pending) {
+    route_hint->setText(tr("Reboot to start recording, reproduce the issue, then send the report again."));
+  } else if (!logger_enabled) {
+    route_hint->setText(tr("Driving log recording is off."));
+  } else if (!available) {
+    route_hint->setText(tr("No segment was recorded for this report. Reproduce the issue or collect the most recent drive."));
+  } else if (attaching) {
+    route_hint->setText(tr("Segments: %1. Route data can contain location and still images. Video is optional.").arg(segments));
+  } else {
+    route_hint->setText(tr("Attach the recorded segment if the text log does not explain the issue."));
+  }
+  action->setEnabled(!busy && (attaching || !payload.value("message").toString().isEmpty() ||
+                               !payload.value("log").toString().isEmpty()));
+}
+
+void C2ReportDialog::enableRouteRecording() {
+  if (busy || !canOpenDiagnostics(QUIState::ui_state)) return;
+  if (!ConfirmationDialog::confirm(tr("Turn on driving log recording? The setting takes effect after reboot."), this) ||
+      !canOpenDiagnostics(QUIState::ui_state)) return;
+  Params params;
+  if (params.putBool("C2LoggerRebootRequired", true) != 0 || params.putBool("OpkrEnableLogger", true) != 0) {
+    params.remove("C2LoggerRebootRequired");
+    status->setText(tr("Could not save the driving log setting."));
+    return;
+  }
+  setRouteOptions();
+}
+
+void C2ReportDialog::updateRouteProgress() {
+  const QDir queue("/data/.opkr-c2-route-reports");
+  const auto files = queue.entryList({"*.json"}, QDir::Files, QDir::Time);
+  const QString name = route_receipt.isEmpty() ? (files.isEmpty() ? QString{} : files.first()) : route_receipt + ".json";
+  QFile file(queue.absoluteFilePath(name));
+  if (name.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+    route_progress->hide();
+    route_meter->hide();
+    return;
+  }
+  const auto data = QJsonDocument::fromJson(file.read(4096)).object();
+  const auto state = data.value("state").toString();
+  const double total = data.value("total").toDouble();
+  const double sent = data.value("sent").toDouble();
+  const int percent = total > 0 ? std::clamp(static_cast<int>(100 * sent / total), 0, 100) : 0;
+  QString description;
+  if (state == "waiting") description = tr("Waiting for the driving segment to finish.");
+  else if (state == "preparing") description = tr("Preparing the driving files.");
+  else if (state == "offroad") description = tr("The camera video will be compressed after driving ends.");
+  else if (state == "encoding") description = tr("Compressing front-camera video.");
+  else if (state == "uploading" && total > 0) {
+    constexpr double mib = 1024 * 1024;
+    description = percent == 100 ? tr("Verifying that the server saved the driving log.") :
+                  tr("Uploading driving log · %1% (%2 / %3 MiB)")
+                      .arg(percent).arg(sent / mib, 0, 'f', 1).arg(total / mib, 0, 'f', 1);
+  } else if (state == "uploading") description = tr("Uploading the driving log.");
+  else if (state == "retry") description = tr("Driving log upload will retry automatically.");
+  else if (state == "uploaded") description = tr("Driving log uploaded.");
+  else if (state == "uploaded_no_video") description = tr("Driving log uploaded. Some requested video is unavailable.");
+  else if (state == "missing") description = tr("The selected driving segment could not be finalized or found.");
+  else if (state == "too_large") description = tr("The driving log exceeds the server attachment size limit.");
+  else if (state == "failed") description = tr("The driving log could not be uploaded.");
+  if (description.isEmpty()) return;
+  route_progress->setText(tr("%1 · %2").arg(data.value("receipt").toString()).arg(description));
+  route_progress->show();
+  route_meter->setVisible(state == "uploading" && total > 0);
+  route_meter->setValue(percent);
 }
 
 void C2ReportDialog::run(const QStringList &arguments, const QByteArray &data,
@@ -575,7 +728,12 @@ void C2ReportDialog::transfer() {
     preset_two->hide();
   }
   status->setText(loading ? tr("Retrieving settings…") : tr("Sending…"));
-  run({loading ? "view" : "send"}, QJsonDocument(QJsonObject{{"report", payload}, {"token", code}}).toJson(QJsonDocument::Compact),
+  const QJsonObject request{{"report", payload}, {"token", code},
+                            {"drive_log", route_log && route_log->isVisible() && route_log->isChecked()},
+                            {"video", route_video && route_video->isChecked()}};
+  if (route_log) route_log->setEnabled(false);
+  if (route_video) route_video->setEnabled(false);
+  run({loading ? "view" : "send"}, QJsonDocument(request).toJson(QJsonDocument::Compact),
       [this](const QJsonObject &data) { result(data); });
 }
 
@@ -587,9 +745,23 @@ void C2ReportDialog::importPreset(int slot) {
 
 void C2ReportDialog::result(const QJsonObject &data) {
   const auto outcome = data.value("status").toString();
-  action->setEnabled(outcome != "sent");
+  if (route_log && outcome != "sent") {
+    route_log->setEnabled(true);
+    setRouteOptions();
+  } else {
+    action->setEnabled(outcome != "sent");
+  }
   if (outcome == "sent") {
-    status->setText(tr("Saved on server. Reference %1").arg(data.value("receipt").toString()));
+    const auto receipt = data.value("receipt").toString();
+    status->setText(tr("Saved on server. Reference %1").arg(receipt));
+    if (route_progress && data.value("drive").toString() == "waiting") {
+      route_receipt = receipt;
+      updateRouteProgress();
+    } else if (data.value("drive").toString() == "failed") {
+      status->setText(tr("Error report %1 saved, but the driving log could not be queued.").arg(receipt));
+      route_log->setEnabled(true);
+      setRouteOptions();
+    }
     const auto recovery_code = data.value("recovery_code").toString();
     if (!recovery_code.isEmpty()) {
       preview->setPlainText(tr("Keep this recovery code to retrieve your settings on a replacement C2.\n\n%1").arg(recovery_code));
@@ -619,6 +791,10 @@ void C2ReportDialog::result(const QJsonObject &data) {
     status->setText(tr("No settings have been saved for this code."));
   } else if (outcome == "limited") {
     status->setText(tr("The server limit was reached. Try again later."));
+  } else if (outcome == "drive_missing") {
+    status->setText(tr("The selected driving log is no longer available."));
+  } else if (outcome == "drive_queue_full") {
+    status->setText(tr("Please wait for the pending driving logs to upload."));
   } else if (outcome == "offroad") {
     status->setText(tr("Save to a local preset while off-road."));
   } else {

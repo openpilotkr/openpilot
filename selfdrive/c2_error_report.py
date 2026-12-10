@@ -210,16 +210,17 @@ def device_identity():
 
 def atomic_write(destination, text):
   # NamedTemporaryFile creates a private file; replacing it is safe across interrupted saves.
-  with tempfile.NamedTemporaryFile(mode="w", dir=str(destination.parent), delete=False) as stream:
-    path = Path(stream.name)
-    try:
+  stream = tempfile.NamedTemporaryFile(mode="w", dir=str(destination.parent), delete=False)
+  path = Path(stream.name)
+  try:
+    with stream:
       stream.write(text)
       stream.flush()
       os.fsync(stream.fileno())
-      os.replace(str(path), str(destination))
-    finally:
-      if path.exists():
-        path.unlink()
+    os.replace(str(path), str(destination))
+  finally:
+    if path.exists():
+      path.unlink()
 
 
 def preset_request_digest(method, code, payload):
@@ -252,14 +253,17 @@ def preset_device_headers(method, code, payload):
   return signed_device_headers(method, code, payload, "opkr-c2-preset", "X-OPKR-Preset")
 
 
-def request_report(method, url, payload, timeout):
+def request_report(method, url, payload, timeout, signed_payload=None, extra=None):
   import requests
 
   def send(headers):
-    return requests.request(method, url, data=payload, headers={**headers, "Content-Type": "application/json"},
+    if hasattr(payload, "seek"):
+      payload.seek(0)
+    return requests.request(method, url, data=payload, headers={**headers, "Content-Type": "application/json", **(extra or {})},
                             timeout=timeout, allow_redirects=False, stream=True)
 
-  signed = signed_device_headers(method, urlsplit(url).path, payload, "opkr-c2-reports", "X-OPKR-Report")
+  signed = signed_device_headers(method, urlsplit(url).path, payload if signed_payload is None else signed_payload,
+                                 "opkr-c2-reports", "X-OPKR-Report")
   token, dongle = read_token(), device_identity()
   if signed:
     response = send(signed)
@@ -388,19 +392,47 @@ def main():
   if command in ("collect", "snapshot"):
     message = sys.stdin.buffer.read(4096).decode("utf-8", errors="replace")
     kind = sys.argv[2]
-    if command == "snapshot":
-      atomic_write(SNAPSHOT_FILE, json.dumps(collect(kind, message)))
+    from selfdrive.c2_route_report import capture_route, valid_selection
+
+    if kind == "snapshot":
+      try:
+        report = json.loads(tail(SNAPSHOT_FILE, MAX_BODY * 2))
+      except ValueError:
+        selection = capture_route()
+        report = {**collect("process", message), "_route": selection}
+      if not valid_selection(report.get("_route")):
+        report.pop("_route", None)
     else:
-      if kind == "snapshot":
-        saved = tail(SNAPSHOT_FILE, MAX_BODY * 2)
-        print(saved or json.dumps(collect("process", message)))
-      else:
-        print(json.dumps(collect(kind, message)))
+      selection = capture_route()
+      report = {**collect(kind, message), "_route": selection}
+    if command == "snapshot":
+      atomic_write(SNAPSHOT_FILE, json.dumps(report))
+    else:
+      print(json.dumps(report))
   elif command == "preset":
     print(json.dumps(preset()))
   elif command in ("send", "view"):
     request = json.loads(sys.stdin.buffer.read(MAX_BODY * 2))
-    print(json.dumps(transfer(request.get("report", {}), request.get("token", ""), view=command == "view")))
+    report = request.get("report", {})
+    selection = report.pop("_route", None)
+    drive_log = command == "send" and request.get("drive_log") is True and report.get("kind") in KINDS
+    video = drive_log and request.get("video") is True
+    if drive_log:
+      from selfdrive.c2_route_report import enqueue, queue_available, valid_selection
+
+      if not valid_selection(selection):
+        print(json.dumps({"status": "drive_missing"}))
+        return
+      if not queue_available():
+        print(json.dumps({"status": "drive_queue_full"}))
+        return
+      marker = "Driving segments: {} | selected UTC epoch {} | video {}".format(
+        ", ".join(selection["segments"]), selection["selected_at"], "requested" if video else "off")
+      report["log"] = redact(report.get("log", ""), MAX_LOG - len(marker) - 1) + "\n" + marker
+    result = transfer(report, request.get("token", ""), view=command == "view")
+    if drive_log and result.get("status") == "sent":
+      result["drive"] = "waiting" if enqueue(result["receipt"], selection, video) else "failed"
+    print(json.dumps(result))
   elif command == "import":
     print(json.dumps(import_preset(sys.argv[2], json.loads(sys.stdin.buffer.read(MAX_BODY)))))
   elif command in ("notices", "ack"):

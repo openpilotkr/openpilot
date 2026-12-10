@@ -94,6 +94,7 @@ if EnableExternalNavi:
 
 if EON:
   procs += [
+    PythonProcess("c2_route_report", "selfdrive.c2_route_report", persistent=True),
     PythonProcess("externalnavi", "selfdrive.navi.navi_app", persistent=True),
     PythonProcess("navi_safety", "selfdrive.navi.navi_safety", persistent=True),
   ]

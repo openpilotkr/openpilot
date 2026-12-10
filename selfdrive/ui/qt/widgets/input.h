@@ -18,6 +18,8 @@
 struct Alert;
 struct UIState;
 class QPlainTextEdit;
+class QCheckBox;
+class QProgressBar;
 class QPushButton;
 
 class QDialogBase : public QDialog {
@@ -102,6 +104,10 @@ private:
            const std::function<void(const QJsonObject &)> &completed);
   void transfer();
   void importPreset(int slot);
+  void loadPreview(const QString &source, const QString &message = {});
+  void setRouteOptions();
+  void enableRouteRecording();
+  void updateRouteProgress();
   void showPayload(const QJsonObject &data);
   void result(const QJsonObject &data);
 
@@ -112,6 +118,14 @@ private:
   QPushButton *action;
   QPushButton *preset_one = nullptr;
   QPushButton *preset_two = nullptr;
+  QPushButton *record_action = nullptr;
+  QPushButton *collect_recent = nullptr;
+  QCheckBox *route_log = nullptr;
+  QCheckBox *route_video = nullptr;
+  QLabel *route_hint = nullptr;
+  QLabel *route_progress = nullptr;
+  QProgressBar *route_meter = nullptr;
+  QString route_receipt;
   bool busy = false;
 };
 
@@ -131,8 +145,6 @@ public:
 private:
   void showCommits(const QVector<Commit> &commits);
 };
-
-class QProgressBar;
 
 class GitProgressDialog : public QDialogBase {
   Q_OBJECT

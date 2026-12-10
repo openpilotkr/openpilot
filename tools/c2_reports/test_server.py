@@ -1,10 +1,14 @@
 import base64
 from datetime import datetime, timezone
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import re
 import tempfile
+import time
+import zipfile
 
 import jwt
 from cryptography.hazmat.primitives import serialization
@@ -105,6 +109,32 @@ with tempfile.TemporaryDirectory() as data:
   report = signed_report('POST', '/upload', third_id, '3' * 32, error)
   assert report.status_code == 201 and signed_report('POST', '/upload', third_id, '3' * 32, error).status_code == 200
   third_path = '/report/' + report.json['receipt']
+  route_id = '2026-12-10--16-00-00--2'
+  log_name = route_id + '/rlog.bz2'
+  stream = io.BytesIO()
+  with zipfile.ZipFile(stream, 'w') as archive:
+    archive.writestr('report.json', json.dumps({'segments': [route_id], 'selected_at': int(time.time()),
+                                               'log_mono_ns': 1, 'video_requested': False, 'files': [log_name]}))
+    archive.writestr(log_name, b'x' * (25 * 1024))
+  drive_zip = stream.getvalue()
+  digest = hashlib.sha256(drive_zip).hexdigest()
+  drive_route = PREFIX + '/drive-logs/' + report.json['receipt']
+  now = int(time.time())
+  claims = {'aud': 'opkr-c2-reports', 'iat': now, 'exp': now + 90, 'sub': '3' * 32, 'dongle': third_id,
+            'request': preset_request_digest('PUT', drive_route, digest.encode())}
+  signed_drive = {'X-OPKR-Dongle': third_id, 'X-OPKR-Report-Key': base64.b64encode(public.encode()).decode(),
+                  'X-OPKR-Report-Proof': jwt.encode(claims, private, algorithm='RS256'),
+                  'X-OPKR-Archive-SHA256': digest}
+  assert c.put(drive_route, data=drive_zip, content_type='application/zip',
+               headers={**first_auth, 'X-OPKR-Archive-SHA256': digest}).status_code == 404
+  assert c.put(drive_route, data=drive_zip + b'altered', content_type='application/zip', headers=signed_drive).status_code == 422
+  assert c.put(drive_route, data=drive_zip, content_type='application/zip', headers=signed_drive).status_code == 201
+  assert c.put(drive_route, data=drive_zip, content_type='application/zip', headers=signed_drive).status_code == 200
+  assert c.get(PREFIX + third_path + '/drive-log').status_code == 401
+  download = c.get(PREFIX + third_path + '/drive-log', **admin)
+  assert download.status_code == 200 and download.data == drive_zip and 'attachment' in download.headers['Content-Disposition']
+  download.close()
+  assert (PREFIX + third_path + '/drive-log') in c.get(PREFIX + third_path, **admin).get_data(as_text=True)
   assert c.post(PREFIX + third_path, data={'csrf': csrf(third_path), 'action': 'status', 'status': 'resolved', 'reply': '확인'}, **admin).status_code == 303
   notice = signed_report('GET', '/notices', third_id, '3' * 32).json['notices'][0]
   assert signed_report('POST', '/notices/' + notice['id'], third_id, '3' * 32, {'notice': notice['notice']}).status_code == 200
@@ -167,4 +197,7 @@ with tempfile.TemporaryDirectory() as data:
   assert c.get(PREFIX + path, **admin).status_code == 200
   assert c.post(PREFIX + path, data={'csrf': csrf(path), 'action': 'delete', 'confirm': 'yes'}, **admin).status_code == 303
   assert c.get(PREFIX + path, **admin).status_code == 404
-  print('PASS registration, scoped uploads, rate limiting, redaction, private presets, notices and admin controls')
+  assert c.post(PREFIX + third_path, data={'csrf': csrf(third_path), 'action': 'delete', 'confirm': 'yes'}, **admin).status_code == 303
+  assert c.get(PREFIX + third_path + '/drive-log', **admin).status_code == 404
+  assert not (Path(data) / 'drive-logs' / (report.json['receipt'] + '.zip')).exists()
+  print('PASS registration, scoped uploads, rate limiting, redaction, drive archives, private presets, notices and admin controls')

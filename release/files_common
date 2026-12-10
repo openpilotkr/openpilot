@@ -305,6 +305,8 @@ selfdrive/proclogd/main.cc
 selfdrive/proclogd/proclog.cc
 selfdrive/proclogd/proclog.h
 
+selfdrive/c2_error_report.py
+selfdrive/c2_route_report.py
 selfdrive/loggerd/SConscript
 selfdrive/loggerd/encoder.h
 selfdrive/loggerd/omx_encoder.cc

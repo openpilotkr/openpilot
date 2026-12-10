@@ -4692,6 +4692,122 @@
 <context>
     <name>C2ReportDialog</name>
     <message>
+        <source>Preparing the driving files.</source>
+        <translation>주행 파일을 묶는 중입니다.</translation>
+    </message>
+    <message>
+        <source>Compressing front-camera video.</source>
+        <translation>전방카메라 동영상을 압축하는 중입니다.</translation>
+    </message>
+    <message>
+        <source>Verifying that the server saved the driving log.</source>
+        <translation>전송을 마쳤습니다. 서버 저장을 확인하는 중입니다.</translation>
+    </message>
+    <message>
+        <source>Uploading driving log · %1% (%2 / %3 MiB)</source>
+        <translation>주행로그 전송 중 · %1% (%2 / %3 MiB)</translation>
+    </message>
+    <message>
+        <source>Attach driving log</source>
+        <translation>주행로그 첨부</translation>
+    </message>
+    <message>
+        <source>Include front-camera video</source>
+        <translation>전방카메라 동영상 포함</translation>
+    </message>
+    <message>
+        <source>Enable driving log recording</source>
+        <translation>주행로그 기록 켜기</translation>
+    </message>
+    <message>
+        <source>Collect recent drive</source>
+        <translation>최근 주행 다시 수집</translation>
+    </message>
+    <message>
+        <source>No text error was found. You can send the driving log.</source>
+        <translation>텍스트 오류가 없습니다. 주행로그를 전송할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Reboot to start recording, reproduce the issue, then send the report again.</source>
+        <translation>재부팅 후 주행 중 문제를 재현하고 다시 오류를 전송하세요.</translation>
+    </message>
+    <message>
+        <source>Driving log recording is off.</source>
+        <translation>주행로그 기록이 꺼져 있습니다.</translation>
+    </message>
+    <message>
+        <source>No segment was recorded for this report. Reproduce the issue or collect the most recent drive.</source>
+        <translation>이 보고서에 연결된 주행 기록이 없습니다. 문제를 재현하거나 최근 주행을 다시 수집하세요.</translation>
+    </message>
+    <message>
+        <source>Segments: %1. Route data can contain location and still images. Video is optional.</source>
+        <translation>주행 구간 %1개 · 기록에는 위치와 정지 이미지가 포함될 수 있습니다. 동영상은 선택 항목입니다.</translation>
+    </message>
+    <message>
+        <source>Attach the recorded segment if the text log does not explain the issue.</source>
+        <translation>텍스트만으로 원인을 확인하기 어렵다면 해당 주행로그를 첨부하세요.</translation>
+    </message>
+    <message>
+        <source>Turn on driving log recording? The setting takes effect after reboot.</source>
+        <translation>주행로그 기록을 켜시겠습니까? 재부팅 후 적용됩니다.</translation>
+    </message>
+    <message>
+        <source>Could not save the driving log setting.</source>
+        <translation>주행로그 설정을 저장하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Waiting for the driving segment to finish.</source>
+        <translation>주행 구간이 끝나기를 기다리는 중입니다.</translation>
+    </message>
+    <message>
+        <source>The camera video will be compressed after driving ends.</source>
+        <translation>주행이 끝난 뒤 카메라 동영상을 압축합니다.</translation>
+    </message>
+    <message>
+        <source>Uploading the driving log.</source>
+        <translation>주행로그를 전송하고 있습니다.</translation>
+    </message>
+    <message>
+        <source>Driving log upload will retry automatically.</source>
+        <translation>주행로그 전송을 자동으로 다시 시도합니다.</translation>
+    </message>
+    <message>
+        <source>Driving log uploaded.</source>
+        <translation>주행로그 전송이 완료되었습니다.</translation>
+    </message>
+    <message>
+        <source>Driving log uploaded. Some requested video is unavailable.</source>
+        <translation>주행로그를 전송했습니다. 요청한 동영상 중 일부 또는 전부를 첨부하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>The selected driving segment could not be finalized or found.</source>
+        <translation>선택한 주행 구간이 정상적으로 끝나지 않았거나 기록을 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The driving log exceeds the server attachment size limit.</source>
+        <translation>주행로그가 서버 첨부 용량 제한을 넘었습니다.</translation>
+    </message>
+    <message>
+        <source>The driving log could not be uploaded.</source>
+        <translation>주행로그를 전송하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Error report %1 saved, but the driving log could not be queued.</source>
+        <translation>오류 보고서 %1을 저장했으나 주행로그를 전송 대기열에 넣지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>The selected driving log is no longer available.</source>
+        <translation>선택한 주행로그를 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Please wait for the pending driving logs to upload.</source>
+        <translation>전송 중인 주행로그가 완료된 후 다시 시도하세요.</translation>
+    </message>
+    <message>
         <source>More log lines below. Swipe up or drag the scrollbar.</source>
         <translation>아래에 로그가 더 있습니다. 본문을 위로 밀거나 스크롤바를 끌어 보세요.</translation>
     </message>

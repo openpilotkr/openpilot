@@ -195,6 +195,7 @@ std::unordered_map<std::string, uint32_t> keys = {
     {"OpkrUIVolumeBoost", PERSISTENT},
     {"OpkrEnableDriverMonitoring", PERSISTENT},
     {"OpkrEnableLogger", PERSISTENT},
+    {"C2LoggerRebootRequired", CLEAR_ON_MANAGER_START},
     {"OpkrEnableGetoffAlert", PERSISTENT},
     {"OpkrAutoResume", PERSISTENT},
     {"OpkrVariableCruise", PERSISTENT},
