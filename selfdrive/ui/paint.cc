@@ -1462,10 +1462,7 @@ static void draw_safetysign(UIState *s, bool inavi_split_visible) {
       ui_draw_text(s, rect_d.centerX(), rect_d.centerY(), safetyDist, 78, COLOR_WHITE_ALPHA(200/sl_opacity), "sans-bold");
     }
 
-    // waze safety type img
-    if (s->scene.liveNaviData.wazealertid == 1) {
-      ui_draw_image(s, {s_center_x - diameter3/2 + 212, s_center_y - diameter3/2, diameter3, diameter3}, "speed_cam", 1.0f);
-    } else if (s->scene.liveNaviData.wazealertid == 2) {
+    if (s->scene.liveNaviData.wazealertid == 2) {
       ui_draw_image(s, {s_center_x - diameter3/2 + 212, s_center_y - diameter3/2, diameter3, diameter3}, "police_car", 1.0f);
     }
 
@@ -1708,39 +1705,34 @@ static void draw_external_navi_data(UIState *s, cereal::ExternalNavi::Reader dat
 
   const auto speed = [metric](int kph) { return metric ? kph : static_cast<int>(std::round(kph / 1.609344)); };
   char label[64], distance[20];
-  const auto draw_distance = [&](int x, float meters, bool compact_bump = false) {
+  const auto draw_distance = [&](int x, float meters) {
     const Rect caption{x - 110, speed_y + 120, 220, 70};
     external_navi_distance(distance, sizeof(distance), meters, metric);
     const int opacity = std::clamp(static_cast<int>((600 - meters) * 0.425f), 0, 255);
     ui_fill_rect(s->vg, caption, COLOR_RED_ALPHA(opacity), 20);
     ui_draw_rect(s->vg, caption, COLOR_WHITE_ALPHA(200), 8, 20);
-    const int icon_width = compact_bump ? 54 : 0;
-    if (compact_bump) {
-      ui_draw_image(s, {caption.x + 12, caption.y + 9, icon_width, icon_width}, "speed_bump", 1.0f);
-    }
     float text_size = 78;
     nvgFontFace(s->vg, "sans-bold");
     nvgFontSize(s->vg, text_size);
     const float text_width = nvgTextBounds(s->vg, 0, 0, distance, nullptr, nullptr);
-    if (text_width > caption.w - 28 - icon_width) text_size *= (caption.w - 28 - icon_width) / text_width;
-    ui_draw_text(s, caption.centerX() + icon_width / 2, caption.centerY(), distance, text_size, COLOR_WHITE, "sans-bold");
+    if (text_width > caption.w - 28) text_size *= (caption.w - 28) / text_width;
+    ui_draw_text(s, caption.centerX(), caption.centerY(), distance, text_size, COLOR_WHITE, "sans-bold");
   };
 
   const bool camera = !navi_safety_visible && data.getCameraDistance() > 0 && data.getCameraSpeedLimit() > 0;
   const bool bump = !navi_safety_visible && data.getBumpDistance() > 0;
-  const int camera_x = speed_x + 232;
   if (camera) {
     const int limit = speed(data.getCameraSpeedLimit());
     draw_circular_speed_sign(s, speed_x, speed_y, limit, 200, limit < 100 ? 140 : 105);
-    ui_draw_image(s, {camera_x - 101, speed_y - 101, 202, 202}, "speed_cam", 1.0f);
     draw_distance(speed_x, data.getCameraDistance());
-    if (bump) draw_distance(camera_x, data.getBumpDistance(), true);
-  } else if (bump) {
-    ui_draw_image(s, {speed_x - 93, speed_y - 93, 186, 186}, "speed_bump", 1.0f);
-    draw_distance(speed_x, data.getBumpDistance());
+  }
+  const int bump_x = camera ? speed_x + 232 : speed_x;
+  if (bump) {
+    ui_draw_image(s, {bump_x - 93, speed_y - 93, 186, 186}, "speed_bump", 1.0f);
+    draw_distance(bump_x, data.getBumpDistance());
   }
   if (!navi_safety_visible) {
-    const int badge_x = camera ? camera_x + 48 : speed_x + (bump ? 112 : 0);
+    const int badge_x = camera && bump ? bump_x + 48 : speed_x + (camera || bump ? 108 : 0);
     draw_external_source_badge(s, badge_x, speed_y - 94, source);
     if (data.getSimulation()) {
       ui_draw_text(s, badge_x + 27, speed_y - 20, "SIM", 27, COLOR_WHITE, "sans-bold");
@@ -2491,7 +2483,6 @@ void ui_nvg_init(UIState *s) {
     {"wheel", "../assets/img_chffr_wheel.png"},
     {"driver_face", "../assets/img_driver_face.png"},
     {"speed_bump", "../assets/addon/img/img_speed_bump.png"},
-    {"speed_cam", "../assets/addon/img/img_speed_cam.png"},
     {"police_car", "../assets/addon/img/img_police_car.png"},
     /*
     {"nav_direction_end", "../assets/navigation/direction_arrive.png"}, // 7f080116 2131230998
