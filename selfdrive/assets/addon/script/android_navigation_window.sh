@@ -223,6 +223,18 @@ if [ "$action" = stop ]; then
   exit 0
 fi
 
+# With no expanded stack, restore only acts on a different foreground task.
+# Avoid starting the am Java process on every idle poll. Unknown focus
+# formats and Back from an expanded stack still use the full stack check.
+if [ "$action" = restore ] && [ -z "$expanded_stack" ]; then
+  focus=$(dumpsys window windows | sed -n '/^ *mFocusedApp=/p')
+  case "$focus" in
+    *" $package/.UIActivity t"[0-9]*|\
+    *" $package/${activity#*/} t"[0-9]*|\
+    *" $background_package/android.app.Activity t"[0-9]*) exit 0 ;;
+  esac
+fi
+
 read_stacks || exit 1
 case "$action" in
   open)
