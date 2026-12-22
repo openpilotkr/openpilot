@@ -49,6 +49,7 @@ private:
 
 // container for all onroad widgets
 class QProcess;
+class QLabel;
 
 class OnroadWindow : public QWidget {
   Q_OBJECT
@@ -71,6 +72,13 @@ private:
   void stopInaviSession();
   void updateInaviSplit();
   void updateInaviViewport();
+  void updateLoggerHint(const UIState &s, const Alert &alert);
+  QLabel *logger_hint = nullptr;
+  QLabel *inavi_hint = nullptr;
+  QElapsedTimer inavi_hint_time;
+  QElapsedTimer high_cpu_time;
+  QElapsedTimer cpu_sample_age;
+  QElapsedTimer logger_hint_time;
   QWidget *hud_preview_bar = nullptr;
   QPushButton *error_report_button = nullptr;
   QString error_report_kind;

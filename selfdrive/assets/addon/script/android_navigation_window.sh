@@ -171,6 +171,18 @@ show_at_edge() {
   [ "$current_task" = "$2" ] || start_activity "$activity"
 }
 
+# A separate one-pixel stack still renders the map. Put its task below
+# the opaque helper so Android can release the surface but keep guidance.
+hide_map_surface() {
+  helper_stack=$1
+  nav_target=$(find_task) || return 0
+  set -- $nav_target
+  [ "$#" = 4 ] && [ "$1" != 0 ] && [ "$1" != "$helper_stack" ] && [ "$3" = 0 ] || return 0
+  [ "$4" = "[$((width - 1)),0][$width,$height]" ] || return 0
+  # If the move is unavailable, retain the existing minimized layout.
+  "$am" stack movetask "$2" "$helper_stack" false >&2 || return 0
+}
+
 park_inavi() {
   edge=$((width - 1))
   if start_activity "$background_activity"; then
@@ -180,7 +192,10 @@ park_inavi() {
       target=$(find_task "$background_package")
       set -- $target
       if [ "$#" = 4 ] && [ "$1" != 0 ] && [ "$(focused_task)" = "$2" ]; then
-        if [ "$4" = "[$edge,0][$width,$height]" ] || resize_stack "$1" "$edge"; then return 0; fi
+        if [ "$4" = "[$edge,0][$width,$height]" ] || resize_stack "$1" "$edge"; then
+          if [ "$3" = 0 ]; then hide_map_surface "$1"; fi
+          return 0
+        fi
         break
       fi
       sleep 0.1

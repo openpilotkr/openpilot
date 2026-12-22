@@ -4,6 +4,7 @@
 #include <QDebug>
 #include <QFileInfo>
 #include <cmath>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QProcess>
 #include <QSet>
@@ -50,6 +51,15 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
   alerts->raise();
 
   if (Hardware::EON()) {
+    logger_hint = new QLabel(tr("CPU usage has stayed at 90% or higher.\nKeep driving logs on for debugging.\nOtherwise, turn them off when parked."), this);
+    inavi_hint = new QLabel(tr("Showing the map increases CPU usage.\nKeep iNavi in the background while driving."), this);
+    for (auto *hint : {logger_hint, inavi_hint}) {
+      hint->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+      hint->setAlignment(Qt::AlignCenter);
+      hint->setStyleSheet("font-size: 34px; color: white; background: rgba(20, 20, 20, 215); border-radius: 16px; padding: 12px;");
+      hint->adjustSize();
+      hint->hide();
+    }
     error_report_button = new QPushButton(tr("Error details"), this);
     error_report_button->setFixedSize(500, 90);
     error_report_button->setStyleSheet("font-size: 44px; color: white; background: #373737; border-radius: 14px;");
@@ -280,6 +290,7 @@ void OnroadWindow::updateInaviSplit() {
       if (ok) inavi_expanded_stack = QString::fromLatin1(process->readAllStandardOutput()).trimmed();
     } else if (ok) {
       inavi_split_open = action == "open";
+      if (inavi_split_open && inavi_split_requested) inavi_hint_time.start();
       inavi_expanded_stack.clear();
       scene.map_is_running = true;
       scene.map_on_top = false;
@@ -307,17 +318,70 @@ void OnroadWindow::updateInaviSplit() {
                  inavi_split_open ? "split" : "background"});
 }
 
+void OnroadWindow::updateLoggerHint(const UIState &s, const Alert &alert) {
+  if (!logger_hint || (logger_hint_time.isValid() && logger_hint->isHidden())) return;
+  if (!s.scene.started || s.is_OpenpilotViewEnabled || s.hud_preview != HudPreview::None) {
+    high_cpu_time.invalidate();
+    logger_hint->hide();
+    return;
+  }
+
+  // Only count fresh device samples. A UI stall must not count as sustained load.
+  if (cpu_sample_age.isValid() && cpu_sample_age.elapsed() > 2000) high_cpu_time.invalidate();
+  const bool sample = s.sm->updated("deviceState");
+  if (sample) {
+    cpu_sample_age.start();
+    if (s.scene.cpuPerc < 90) high_cpu_time.invalidate();
+    else if (!high_cpu_time.isValid()) high_cpu_time.start();
+  }
+  const bool clear = alert.size == cereal::ControlsState::AlertSize::NONE &&
+                     s.scene.controls_state.getAlertSize() == cereal::ControlsState::AlertSize::NONE;
+  if (logger_hint_time.isValid()) {
+    if (!clear || logger_hint_time.elapsed() >= 10000) logger_hint->hide();
+    if (sample && !Params().getBool("OpkrEnableLogger")) logger_hint->hide();
+  } else if (sample && clear && isVisible() && high_cpu_time.isValid() && high_cpu_time.elapsed() >= 15000) {
+    Params params;
+    if (!params.getBool("OpkrEnableLogger") || params.getBool("C2LoggerRebootRequired")) {
+      high_cpu_time.invalidate();
+      return;
+    }
+    logger_hint_time.start();
+    logger_hint->show();
+    logger_hint->raise();
+  }
+}
+
 void OnroadWindow::updateState(const UIState &s) {
   if (inavi_split_requested && !canShowInaviSplit(s)) {
     inavi_split_requested = false;
   }
   updateInaviSplit();
+  Alert alert = Alert::get(*(s.sm), s.scene.started_frame);
+  updateLoggerHint(s, alert);
+  if (inavi_hint) {
+    if (inavi_hint_time.isValid()) {
+      if (!inavi_split_requested || !inavi_split_open || !s.scene.started || !isVisible() ||
+          s.hud_preview != HudPreview::None || !logger_hint->isHidden() || inavi_hint_time.elapsed() >= 3000 ||
+          (!s.is_OpenpilotViewEnabled && (alert.size != cereal::ControlsState::AlertSize::NONE ||
+                                         s.scene.controls_state.getAlertSize() != cereal::ControlsState::AlertSize::NONE))) {
+        inavi_hint_time.invalidate();
+        inavi_hint->hide();
+      } else if (inavi_hint->isHidden()) {
+        inavi_hint->show();
+        inavi_hint->raise();
+      }
+    }
+    QLabel *hint = logger_hint->isHidden() ? inavi_hint : logger_hint;
+    if (!hint->isHidden()) {
+      hint->move(nvg->mapTo(this, QPoint((nvg->width() - hint->width()) / 2,
+                                        nvg->height() - hint->height() - 24)));
+    }
+  }
   if (s.hud_preview != HudPreview::None) {
     if (s.canPreviewHud()) return;
     closeHudPreview();
   }
   QColor bgColor = bg_colors[s.status];
-  Alert alert = Alert::get(*(s.sm), s.scene.started_frame);
   if (error_report_button) {
     if (s.sm->frame % UI_FREQ == 0) tmux_error_available = QFileInfo::exists("/data/log/error.txt");
     // Controls alerts use event/category. The event name is independent of UI language.
@@ -453,6 +517,12 @@ void OnroadWindow::mouseReleaseEvent(QMouseEvent *e) {
 void OnroadWindow::offroadTransition(bool offroad) {
   if (offroad) {
     settings_swipe_origin.reset();
+    if (logger_hint) logger_hint->hide();
+    logger_hint_time.invalidate();
+    if (inavi_hint) inavi_hint->hide();
+    inavi_hint_time.invalidate();
+    high_cpu_time.invalidate();
+    cpu_sample_age.invalidate();
     report_capture_interval.invalidate();
     report_snapshot_available = false;
     active_report_event.clear();

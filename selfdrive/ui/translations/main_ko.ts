@@ -4564,6 +4564,20 @@
 <context>
     <name>OnroadWindow</name>
     <message>
+        <source>Showing the map increases CPU usage.
+Keep iNavi in the background while driving.</source>
+        <translation>지도를 표시하면 CPU 사용량이 늘어납니다.
+주행 중에는 아이나비를 백그라운드로 사용하세요.</translation>
+    </message>
+    <message>
+        <source>CPU usage has stayed at 90% or higher.
+Keep driving logs on for debugging.
+Otherwise, turn them off when parked.</source>
+        <translation>CPU 사용량이 90% 이상 지속되고 있습니다.
+디버깅 중이면 주행 로그 기록을 유지하세요.
+그 외에는 정차 후 설정에서 기록을 꺼 주세요.</translation>
+    </message>
+    <message>
         <source>All indicators</source>
         <translation>전체 표시</translation>
     </message>

@@ -397,9 +397,48 @@ def finish_setup():
     raise
 
 
+def set_default_view():
+  # Once per app installation. Later changes in iNavi belong to the driver.
+  marker = CONFIG.parent / "opkr-2d-rotation-v1"
+  prefs = CONFIG.parent.parent / "shared_prefs/prefManager.xml"
+  try:
+    if marker.exists() or not prefs.exists() or prefs.with_suffix(".xml.bak").exists():
+      return
+    tree = ET.parse(prefs)
+    root = tree.getroot()
+    mode = root.find("./*[@name='keyViewMode']")
+    if root.tag != "map":
+      return
+    if mode is None or (mode.tag == "int" and mode.get("value") == "0"):
+      # SharedPreferences caches values in process. Never edit a live app's file.
+      processes = android("ps")
+      processes.check_returncode()
+      if PACKAGE in processes.stdout:
+        return
+      if mode is None:
+        mode = ET.SubElement(root, "int", name="keyViewMode")
+      mode.set("value", "1")  # 2D heading-up
+      attrs = prefs.stat()
+      with tempfile.NamedTemporaryFile(dir=prefs.parent, delete=False) as temp:
+        try:
+          tree.write(temp, encoding="utf-8", xml_declaration=True)
+          temp.flush()
+          os.fchown(temp.fileno(), attrs.st_uid, attrs.st_gid)
+          os.fchmod(temp.fileno(), attrs.st_mode & 0o777)
+          os.fsync(temp.fileno())
+          os.replace(temp.name, prefs)
+        finally:
+          if os.path.exists(temp.name):
+            os.unlink(temp.name)
+    marker.touch()
+  except (OSError, ET.ParseError, subprocess.SubprocessError) as error:
+    cloudlog.warning("Could not initialize iNavi 2D view: %s", error)
+
+
 def prepare_downloads(spinner):
   try:
     if not PENDING.is_file() and data_present():
+      set_default_view()
       if not PERMISSIONS_CONFIGURED.is_file():
         configure_android()
       return
