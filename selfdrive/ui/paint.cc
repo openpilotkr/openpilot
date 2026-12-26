@@ -3,6 +3,7 @@
 #include <capnp/message.h>
 #include <cassert>
 #include <cmath>
+#include <vector>
 
 #ifdef __APPLE__
 #include <OpenGL/gl3.h>
@@ -26,12 +27,21 @@
 
 static void ui_print(UIState *s, int x, int y,  const char* fmt, ... )
 {
-  char* msg_buf = NULL;
+  char buf[256];
   va_list args;
   va_start(args, fmt);
-  vasprintf( &msg_buf, fmt, args);
+  const int len = vsnprintf(buf, sizeof(buf), fmt, args);
   va_end(args);
-  nvgText(s->vg, x, y, msg_buf, NULL);
+  if (len < 0) return;
+  if (static_cast<size_t>(len) < sizeof(buf)) {
+    nvgText(s->vg, x, y, buf, nullptr);
+  } else {
+    std::vector<char> full(len + 1);
+    va_start(args, fmt);
+    vsnprintf(full.data(), full.size(), fmt, args);
+    va_end(args);
+    nvgText(s->vg, x, y, full.data(), nullptr);
+  }
 }
 
 static void ui_draw_text(const UIState *s, float x, float y, const char *string, float size, NVGcolor color, const char *font_name) {
@@ -1898,66 +1908,40 @@ static void ui_draw_blindspot_mon(UIState *s) {
 }
 
 // draw date/time/streetname
-void draw_datetime_streetname_text(UIState *s, const std::string string1, const std::string string2) {
-  int rect_w = 600;
-  int rect_x = s->fb_w/2 - rect_w/2;
+static void draw_datetime_streetname_text(UIState *s, const std::string &road_name, const std::string &oref) {
   const int rect_h = 60;
-  const int rect_y = !s->scene.animated_rpm?0:(s->fb_h-rect_h);
-  char dayofweek[50];
-
-  // Get local time to display
-  time_t t = time(NULL);
-  struct tm tm = *localtime(&t);
-  char now[50];
-  if (tm.tm_wday == 0) {
-    strcpy(dayofweek, "SUN");
-  } else if (tm.tm_wday == 1) {
-    strcpy(dayofweek, "MON");
-  } else if (tm.tm_wday == 2) {
-    strcpy(dayofweek, "TUE");
-  } else if (tm.tm_wday == 3) {
-    strcpy(dayofweek, "WED");
-  } else if (tm.tm_wday == 4) {
-    strcpy(dayofweek, "THU");
-  } else if (tm.tm_wday == 5) {
-    strcpy(dayofweek, "FRI");
-  } else if (tm.tm_wday == 6) {
-    strcpy(dayofweek, "SAT");
+  const int rect_y = s->scene.animated_rpm ? s->fb_h - rect_h : 0;
+  const int mode = s->scene.top_text_view;
+  // Cache only the clock prefix. Road and route can change between ticks.
+  static time_t last_time = 0;
+  static int last_mode = -1;
+  static std::string prefix;
+  const time_t now = time(nullptr);
+  if (now != last_time || mode != last_mode) {
+    prefix.clear();
+    struct tm local;
+    if (mode >= 1 && mode <= 6 && localtime_r(&now, &local)) {
+      static const char *const days[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+      char part[48];
+      if (mode != 3 && mode != 6) {
+        snprintf(part, sizeof(part), "%02d-%02d %s", local.tm_mon + 1, local.tm_mday, days[local.tm_wday]);
+        prefix = part;
+      }
+      if (mode != 2 && mode != 5) {
+        if (!prefix.empty()) prefix += ' ';
+        snprintf(part, sizeof(part), "%02d:%02d:%02d", local.tm_hour, local.tm_min, local.tm_sec);
+        prefix += part;
+      }
+      if (mode >= 4) prefix += ' ';
+    }
+    last_mode = mode;
+    last_time = now;
   }
-
-  const std::string road_name = string1;
-  const std::string oref = string2;
-  std::string text_out = "";
-  if (s->scene.top_text_view == 1) {
-    snprintf(now,sizeof(now),"%02d-%02d %s %02d:%02d:%02d", tm.tm_mon + 1, tm.tm_mday, dayofweek, tm.tm_hour, tm.tm_min, tm.tm_sec);
-    std::string str(now);
-    text_out = str;
-  } else if (s->scene.top_text_view == 2) {
-    snprintf(now,sizeof(now),"%02d-%02d %s", tm.tm_mon + 1, tm.tm_mday, dayofweek);
-    std::string str(now);
-    text_out = str;
-  } else if (s->scene.top_text_view == 3) {
-    snprintf(now,sizeof(now),"%02d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
-    std::string str(now);
-    text_out = str;
-  } else if (s->scene.top_text_view == 4) {
-    snprintf(now,sizeof(now),"%02d-%02d %s %02d:%02d:%02d ", tm.tm_mon + 1, tm.tm_mday, dayofweek, tm.tm_hour, tm.tm_min, tm.tm_sec);
-    std::string str(now);
-    text_out = str + road_name + oref;
-  } else if (s->scene.top_text_view == 5) {
-    snprintf(now,sizeof(now),"%02d-%02d %s ", tm.tm_mon + 1, tm.tm_mday, dayofweek);
-    std::string str(now);
-    text_out = str + road_name + oref;
-  } else if (s->scene.top_text_view == 6) {
-    snprintf(now,sizeof(now),"%02d:%02d:%02d ", tm.tm_hour, tm.tm_min, tm.tm_sec);
-    std::string str(now);
-    text_out = str + road_name + oref;
-  } else if (s->scene.top_text_view == 7) {
-    text_out = road_name + oref;
-  }
+  std::string text_out = prefix;
+  if (mode >= 4 && mode <= 7) text_out.append(road_name).append(oref);
   float tw = nvgTextBounds(s->vg, 0, 0, text_out.c_str(), nullptr, nullptr);
-  rect_w = tw*2;
-  rect_x = s->fb_w/2 - rect_w/2;
+  const int rect_w = tw * 2;
+  const int rect_x = s->fb_w/2 - rect_w/2;
   nvgBeginPath(s->vg);
   nvgRoundedRect(s->vg, rect_x, rect_y, rect_w, rect_h, 15);
   nvgStrokeWidth(s->vg, 0);
