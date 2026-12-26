@@ -290,28 +290,30 @@ class Controls:
     self.events.add_from_msg(CS.events)
     self.events.add_from_msg(self.sm['driverMonitoringState'].events)
 
+    device = self.sm['deviceState']
+    peripheral = self.sm['peripheralState']
     # Create events for battery, temperature, disk space, and memory
-    if EON and (self.sm['peripheralState'].pandaType != PandaType.uno) and \
-       self.sm['deviceState'].batteryPercent < 1 and self.sm['deviceState'].chargingError and not self.batt_less:
+    if EON and (peripheral.pandaType != PandaType.uno) and \
+       device.batteryPercent < 1 and device.chargingError and not self.batt_less:
       # at zero percent battery, while discharging, OP should not allowed
       self.events.add(EventName.lowBattery)
-    if self.sm['deviceState'].thermalStatus >= ThermalStatus.red:
+    if device.thermalStatus >= ThermalStatus.red:
       self.events.add(EventName.overheat)
-    if self.sm['deviceState'].freeSpacePercent < 7 and not SIMULATION:
+    if device.freeSpacePercent < 7 and not SIMULATION:
       # under 7% of space free no enable allowed
       self.events.add(EventName.outOfSpace)
     # TODO: make tici threshold the same
-    if self.sm['deviceState'].memoryUsagePercent > (90 if TICI else 65) and not SIMULATION:
+    if device.memoryUsagePercent > (90 if TICI else 65) and not SIMULATION:
       self.events.add(EventName.lowMemory)
 
     # TODO: enable this once loggerd CPU usage is more reasonable
-    #cpus = list(self.sm['deviceState'].cpuUsagePercent)[:(-1 if EON else None)]
+    #cpus = list(device.cpuUsagePercent)[:(-1 if EON else None)]
     #if max(cpus, default=0) > 95 and not SIMULATION:
     #  self.events.add(EventName.highCpuUsage)
 
     # Alert if fan isn't spinning for 5 seconds
-    if self.sm['peripheralState'].pandaType in (PandaType.uno, PandaType.dos):
-      if self.sm['peripheralState'].fanSpeedRpm == 0 and self.sm['deviceState'].fanSpeedPercentDesired > 50:
+    if peripheral.pandaType in (PandaType.uno, PandaType.dos):
+      if peripheral.fanSpeedRpm == 0 and device.fanSpeedPercentDesired > 50:
         if (self.sm.frame - self.last_functional_fan_frame) * DT_CTRL > 5.0:
           self.events.add(EventName.fanMalfunction)
       else:
@@ -327,7 +329,8 @@ class Controls:
 
     # Handle lane change
     if not self.lkas_temporary_off:
-      if self.sm['lateralPlan'].laneChangeState == LaneChangeState.preLaneChange:
+      lane_change = self.sm['lateralPlan'].laneChangeState
+      if lane_change == LaneChangeState.preLaneChange:
         direction = self.sm['lateralPlan'].laneChangeDirection
         if (CS.leftBlindspot and direction == LaneChangeDirection.left) or \
           (CS.rightBlindspot and direction == LaneChangeDirection.right):
@@ -343,7 +346,7 @@ class Controls:
               self.events.add(EventName.preLaneChangeRight)
             else:
               self.events.add(EventName.laneChange)
-      elif self.sm['lateralPlan'].laneChangeState in (LaneChangeState.laneChangeStarting,
+      elif lane_change in (LaneChangeState.laneChangeStarting,
                                                       LaneChangeState.laneChangeFinishing):
         self.events.add(EventName.laneChange)
 
@@ -365,26 +368,30 @@ class Controls:
 
     self.second += DT_CTRL
     if self.second > 1.0:
-      self.map_enabled = Params().get_bool("OpkrMapEnable")
-      self.live_sr = Params().get_bool("OpkrLiveSteerRatio")
-      self.live_sr_percent = int(Params().get("LiveSteerRatioPercent", encoding="utf8"))
+      params = Params()
+      self.map_enabled = params.get_bool("OpkrMapEnable")
+      self.live_sr = params.get_bool("OpkrLiveSteerRatio")
+      self.live_sr_percent = int(params.get("LiveSteerRatioPercent", encoding="utf8"))
       # E2ELongAlert
-      if Params().get_bool("E2ELong") and self.e2e_long_alert_prev:
+      e2e_long = params.get_bool("E2ELong")
+      if e2e_long and self.e2e_long_alert_prev:
         self.events.add(EventName.e2eLongAlert)
         self.e2e_long_alert_prev = not self.e2e_long_alert_prev
-      elif not Params().get_bool("E2ELong"):
+      elif not e2e_long:
         self.e2e_long_alert_prev = True
       # UnSleep Mode Alert
-      if Params().get_bool("OpkrMonitoringMode") and self.unsleep_mode_alert_prev:
+      monitoring = params.get_bool("OpkrMonitoringMode")
+      if monitoring and self.unsleep_mode_alert_prev:
         self.events.add(EventName.unSleepMode)
         self.unsleep_mode_alert_prev = not self.unsleep_mode_alert_prev
-      elif not Params().get_bool("OpkrMonitoringMode"):
+      elif not monitoring:
         self.unsleep_mode_alert_prev = True
       # DoNotDisturb Mode Alert
-      if Params().get("CommaStockUI", encoding="utf8") == "2" and self.donotdisturb_mode_alert_prev:
+      do_not_disturb = params.get("CommaStockUI", encoding="utf8") == "2"
+      if do_not_disturb and self.donotdisturb_mode_alert_prev:
         self.events.add(EventName.doNotDisturb)
         self.donotdisturb_mode_alert_prev = not self.donotdisturb_mode_alert_prev
-      elif not Params().get("CommaStockUI", encoding="utf8") == "2":
+      elif not do_not_disturb:
         self.donotdisturb_mode_alert_prev = True
       self.second = 0.0
 
@@ -429,12 +436,13 @@ class Controls:
       self.events.add(EventName.vehicleModelInvalid)
     if not self.sm['lateralPlan'].mpcSolutionValid:
       self.events.add(EventName.plannerError)
-    if not self.sm['liveLocationKalman'].sensorsOK and not NOSENSOR:
+    location = self.sm['liveLocationKalman']
+    if not location.sensorsOK and not NOSENSOR:
       if self.sm.frame > 5 / DT_CTRL:  # Give locationd some time to receive all the inputs
         self.events.add(EventName.sensorDataInvalid)
-    if not self.sm['liveLocationKalman'].posenetOK:
+    if not location.posenetOK:
       self.events.add(EventName.posenetInvalid)
-    if not self.sm['liveLocationKalman'].deviceStable:
+    if not location.deviceStable:
       self.events.add(EventName.deviceFalling)
 
     if not REPLAY:
@@ -474,14 +482,14 @@ class Controls:
     # TODO: fix simulator
     if not SIMULATION:
       #if not NOSENSOR:
-      #  if not self.sm['liveLocationKalman'].gpsOK and (self.distance_traveled > 1000):
+      #  if not location.gpsOK and (self.distance_traveled > 1000):
       #    # Not show in first 1 km to allow for driving out of garage. This event shows after 5 minutes
       #    self.events.add(EventName.noGps)
       if not self.sm.all_alive(self.camera_packets) and CS.vEgo > 0.3:
         self.events.add(EventName.cameraMalfunction)
       if self.sm['modelV2'].frameDropPerc > 20:
         self.events.add(EventName.modeldLagging)
-      if self.sm['liveLocationKalman'].excessiveResets:
+      if location.excessiveResets:
         self.events.add(EventName.localizerMalfunction)
 
       # Only report processes the manager expects to be running.
@@ -789,10 +797,12 @@ class Controls:
     lat_plan = self.sm['lateralPlan']
     long_plan = self.sm['longitudinalPlan']
 
+    v_ego = CS.vEgo
+    steering_pressed = CS.steeringPressed
     # opkr
     output_scale = lat_plan.outputScale
     if not self.live_sr:
-      if abs(output_scale) >= 1.0 and CS.vEgo > 8 and not CS.steeringPressed:
+      if abs(output_scale) >= 1.0 and v_ego > 8 and not steering_pressed:
         self.mpc_frame_sr += 1
         if self.mpc_frame_sr > 20:
           self.new_steerRatio_prev = interp(abs(CS.steeringAngleDeg), self.steer_angle_range, self.steerRatio_range)
@@ -830,17 +840,17 @@ class Controls:
 
     if not self.active:
       self.LaC.reset()
-      self.LoC.reset(v_pid=CS.vEgo)
+      self.LoC.reset(v_pid=v_ego)
 
     if not self.joystick_mode:
       # accel PID loop
-      pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, self.v_cruise_kph * CV.KPH_TO_MS)
+      pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, v_ego, self.v_cruise_kph * CV.KPH_TO_MS)
       t_since_plan = (self.sm.frame - self.sm.rcv_frame['longitudinalPlan']) * DT_CTRL
       actuators.accel, actuators.oaccel = self.LoC.update(self.active and CS.cruiseState.speed > 1., CS, self.CP, long_plan, pid_accel_limits, t_since_plan, self.sm['radarState'])
 
       # Steering PID loop and lateral MPC
-      lat_active = self.active and not CS.steerFaultPermanent and not (CS.vEgo < self.CP.minSteerSpeed and self.no_mdps_mods) and not self.lkas_temporary_off
-      desired_curvature, desired_curvature_rate = get_lag_adjusted_curvature(self.CP, CS.vEgo,
+      lat_active = self.active and not CS.steerFaultPermanent and not (v_ego < self.CP.minSteerSpeed and self.no_mdps_mods) and not self.lkas_temporary_off
+      desired_curvature, desired_curvature_rate = get_lag_adjusted_curvature(self.CP, v_ego,
                                                                              lat_plan.psis,
                                                                              lat_plan.curvatures,
                                                                              lat_plan.curvatureRates)
@@ -863,14 +873,15 @@ class Controls:
         lac_log.saturated = abs(steer) >= 0.9
 
     # Send a "steering required alert" if saturation count has reached the limit
-    if lac_log.active and not CS.steeringPressed and self.CP.lateralTuning.which() == 'torque':
-      undershooting = abs(lac_log.desiredLateralAccel) / abs(1e-3 + lac_log.actualLateralAccel) > 1.2
-      turning = abs(lac_log.desiredLateralAccel) > 1.0
-      good_speed = CS.vEgo > 5
+    if lac_log.active and not steering_pressed and self.CP.lateralTuning.which() == 'torque':
+      desired_accel = abs(lac_log.desiredLateralAccel)
+      undershooting = desired_accel / abs(1e-3 + lac_log.actualLateralAccel) > 1.2
+      turning = desired_accel > 1.0
+      good_speed = v_ego > 5
       max_torque = abs(self.last_actuators.steer) > 0.99
       if undershooting and turning and good_speed and max_torque:
         self.events.add(EventName.steerSaturated)    
-    elif lac_log.active and lac_log.saturated and not CS.steeringPressed:
+    elif lac_log.active and lac_log.saturated and not steering_pressed:
       dpath_points = lat_plan.dPathPoints
       if len(dpath_points):
         # Check if we deviated from the path
@@ -884,7 +895,7 @@ class Controls:
     # Ensure no NaNs/Infs
     for p in ACTUATOR_FIELDS:
       attr = getattr(actuators, p)
-      if not isinstance(attr, Number):
+      if type(attr) is not float and not isinstance(attr, Number):
         continue
 
       if not math.isfinite(attr):

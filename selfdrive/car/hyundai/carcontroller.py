@@ -286,23 +286,31 @@ class CarController():
       self.model_speed = path_plan.modelSpeed
 
     self.sm.update(0)
-    self.dRel = self.sm['radarState'].leadOne.dRel #EON Lead
-    self.vRel = self.sm['radarState'].leadOne.vRel #EON Lead
-    self.yRel = self.sm['radarState'].leadOne.yRel #EON Lead
+    lead = self.sm['radarState'].leadOne
+    self.dRel, self.vRel, self.yRel = lead.dRel, lead.vRel, lead.yRel
 
-    if self.enable_steer_more and self.to_avoid_lkas_fault_enabled and abs(CS.out.steeringAngleDeg) > self.to_avoid_lkas_fault_max_angle*0.5 and \
-     CS.out.vEgo <= 12.5 and not (0 <= self.driver_steering_torque_above_timer < 100):
+    v_ego = CS.out.vEgo
+    speed_kph = v_ego * CV.MS_TO_KPH
+    abs_angle = abs(CS.out.steeringAngleDeg)
+    steering_torque = CS.out.steeringTorque
+    cruise = CS.out.cruiseState
+    cruise_mode = cruise.modeSel
+
+    if self.enable_steer_more and self.to_avoid_lkas_fault_enabled and abs_angle > self.to_avoid_lkas_fault_max_angle*0.5 and \
+     v_ego <= 12.5 and not (0 <= self.driver_steering_torque_above_timer < 100):
       self.steerMax = self.steerMax_Max
       self.steerDeltaUp = self.steerDeltaUp_Max
       self.steerDeltaDown = self.steerDeltaDown_Max
-    elif CS.out.vEgo > 8.3:
+    elif v_ego > 8.3:
+      if self.variable_steer_max or self.variable_steer_delta:
+        model_speed = int(abs(self.model_speed))
       if self.variable_steer_max:
-        self.steerMax = interp(int(abs(self.model_speed)), self.model_speed_range, self.steerMax_range)
+        self.steerMax = interp(model_speed, self.model_speed_range, self.steerMax_range)
       else:
         self.steerMax = self.steerMax_base
       if self.variable_steer_delta:
-        self.steerDeltaUp = interp(int(abs(self.model_speed)), self.model_speed_range, self.steerDeltaUp_range)
-        self.steerDeltaDown = interp(int(abs(self.model_speed)), self.model_speed_range, self.steerDeltaDown_range)
+        self.steerDeltaUp = interp(model_speed, self.model_speed_range, self.steerDeltaUp_range)
+        self.steerDeltaDown = interp(model_speed, self.model_speed_range, self.steerDeltaDown_range)
       else:
         self.steerDeltaUp = self.steerDeltaUp_base
         self.steerDeltaDown = self.steerDeltaDown_base
@@ -323,12 +331,12 @@ class CarController():
       new_steer = int(round(actuators.steer * self.steerMax * (self.driver_steering_torque_above_timer / 100)))
     else:
       new_steer = int(round(actuators.steer * self.steerMax))
-    apply_steer = apply_std_steer_torque_limits(new_steer, self.apply_steer_last, CS.out.steeringTorque, self.p)
+    apply_steer = apply_std_steer_torque_limits(new_steer, self.apply_steer_last, steering_torque, self.p)
     self.steer_rate_limited = new_steer != apply_steer
 
     if self.to_avoid_lkas_fault_enabled: # Shane and Greg's idea
       lkas_active = c.active
-      if lkas_active and abs(CS.out.steeringAngleDeg) > self.to_avoid_lkas_fault_max_angle:
+      if lkas_active and abs_angle > self.to_avoid_lkas_fault_max_angle:
         self.angle_limit_counter += 1
       else:
         self.angle_limit_counter = 0
@@ -351,10 +359,10 @@ class CarController():
         lkas_active = c.active
       # disable when temp fault is active, or below LKA minimum speed
       elif self.opkr_maxanglelimit == 90:
-        lkas_active = c.active and abs(CS.out.steeringAngleDeg) < self.opkr_maxanglelimit and (CS.out.gearShifter == GearShifter.drive or self.user_specific_feature == 11)
+        lkas_active = c.active and abs_angle < self.opkr_maxanglelimit and (CS.out.gearShifter == GearShifter.drive or self.user_specific_feature == 11)
       elif self.opkr_maxanglelimit > 90:
-        str_angle_limit = interp(CS.out.vEgo * CV.MS_TO_KPH, [0, 20], [self.opkr_maxanglelimit+60, self.opkr_maxanglelimit])
-        lkas_active = c.active and abs(CS.out.steeringAngleDeg) < str_angle_limit and (CS.out.gearShifter == GearShifter.drive or self.user_specific_feature == 11)
+        str_angle_limit = interp(speed_kph, [0, 20], [self.opkr_maxanglelimit+60, self.opkr_maxanglelimit])
+        lkas_active = c.active and abs_angle < str_angle_limit and (CS.out.gearShifter == GearShifter.drive or self.user_specific_feature == 11)
       else:
         lkas_active = c.active and (CS.out.gearShifter == GearShifter.drive or self.user_specific_feature == 11)
       if CS.mdps_error_cnt > self.to_avoid_lkas_fault_max_frame:
@@ -368,7 +376,7 @@ class CarController():
         cut_steer_temp = True
         self.cut_steer_frames += 1
 
-    if (( CS.out.leftBlinker and not CS.out.rightBlinker) or ( CS.out.rightBlinker and not CS.out.leftBlinker)) and CS.out.vEgo < LANE_CHANGE_SPEED_MIN and self.opkr_turnsteeringdisable:
+    if (( CS.out.leftBlinker and not CS.out.rightBlinker) or ( CS.out.rightBlinker and not CS.out.leftBlinker)) and v_ego < LANE_CHANGE_SPEED_MIN and self.opkr_turnsteeringdisable:
       self.lanechange_manual_timer = 50
     if CS.out.leftBlinker and CS.out.rightBlinker:
       self.emergency_manual_timer = 50
@@ -379,7 +387,7 @@ class CarController():
     if self.emergency_manual_timer > 0:
       self.emergency_manual_timer -= 1
 
-    if abs(CS.out.steeringTorque) > 170 and CS.out.vEgo < LANE_CHANGE_SPEED_MIN:
+    if abs(steering_torque) > 170 and v_ego < LANE_CHANGE_SPEED_MIN:
       self.driver_steering_torque_above = True
     else:
       self.driver_steering_torque_above = False
@@ -393,20 +401,20 @@ class CarController():
       if self.driver_steering_torque_above_timer >= 100:
         self.driver_steering_torque_above_timer = 100
 
-    if self.no_mdps_mods and CS.out.vEgo < CS.CP.minSteerSpeed:
+    if self.no_mdps_mods and v_ego < CS.CP.minSteerSpeed:
       lkas_active = False
     if not lkas_active:
       apply_steer = 0
 
     self.apply_steer_last = apply_steer
 
-    if CS.cruise_active and CS.lead_distance > 149 and self.dRel < ((CS.out.vEgo * CV.MS_TO_KPH)+5) < 100 and \
-     self.vRel*3.6 < -(CS.out.vEgo * CV.MS_TO_KPH * 0.16) and CS.out.vEgo > 7 and abs(CS.out.steeringAngleDeg) < 10 and not self.longcontrol:
+    if CS.cruise_active and CS.lead_distance > 149 and self.dRel < (speed_kph + 5) < 100 and \
+     self.vRel*3.6 < -(speed_kph * 0.16) and v_ego > 7 and abs_angle < 10 and not self.longcontrol:
       self.need_brake_timer += 1
       if self.need_brake_timer > 50:
         self.need_brake = True
-    elif not CS.cruise_active and 1 < self.dRel < (CS.out.vEgo * CV.MS_TO_KPH * 0.5) < 13 and self.vRel*3.6 < -(CS.out.vEgo * CV.MS_TO_KPH * 0.6) and \
-     5 < (CS.out.vEgo * CV.MS_TO_KPH) < 20 and not (CS.out.brakeLights or CS.out.brakePressed or CS.out.gasPressed): # generate an event to avoid collision when SCC is not activated at low speed.
+    elif not CS.cruise_active and 1 < self.dRel < (speed_kph * 0.5) < 13 and self.vRel*3.6 < -(speed_kph * 0.6) and \
+     5 < speed_kph < 20 and not (CS.out.brakeLights or CS.out.brakePressed or CS.out.gasPressed): # generate an event to avoid collision when SCC is not activated at low speed.
       self.need_brake_timer += 1
       if self.need_brake_timer > 20:
         self.need_brake = True
@@ -483,22 +491,22 @@ class CarController():
       if frame % 2: # send clu11 to mdps if it is not on bus 0
         can_sends.append(create_clu11(self.packer, frame, CS.clu11, Buttons.NONE, enabled_speed, CS.CP.mdpsBus))
 
-    if CS.out.cruiseState.modeSel == 0 and self.mode_change_switch == 5:
+    if cruise_mode == 0 and self.mode_change_switch == 5:
       self.mode_change_timer = 50
       self.mode_change_switch = 0
-    elif CS.out.cruiseState.modeSel == 1 and self.mode_change_switch == 0:
+    elif cruise_mode == 1 and self.mode_change_switch == 0:
       self.mode_change_timer = 50
       self.mode_change_switch = 1
-    elif CS.out.cruiseState.modeSel == 2 and self.mode_change_switch == 1:
+    elif cruise_mode == 2 and self.mode_change_switch == 1:
       self.mode_change_timer = 50
       self.mode_change_switch = 2
-    elif CS.out.cruiseState.modeSel == 3 and self.mode_change_switch == 2:
+    elif cruise_mode == 3 and self.mode_change_switch == 2:
       self.mode_change_timer = 50
       self.mode_change_switch = 3
-    elif CS.out.cruiseState.modeSel == 4 and self.mode_change_switch == 3:
+    elif cruise_mode == 4 and self.mode_change_switch == 3:
       self.mode_change_timer = 50
       self.mode_change_switch = 4
-    elif CS.out.cruiseState.modeSel == 5 and self.mode_change_switch == 4:
+    elif cruise_mode == 5 and self.mode_change_switch == 4:
       self.mode_change_timer = 50
       self.mode_change_switch = 5
     if self.mode_change_timer > 0:
@@ -507,7 +515,7 @@ class CarController():
     if pcm_cancel_cmd and self.longcontrol:
       can_sends.append(create_clu11(self.packer, frame, CS.clu11, Buttons.CANCEL, clu11_speed, CS.CP.sccBus))
 
-    if CS.out.cruiseState.standstill:
+    if cruise.standstill:
       self.standstill_status = 1
       if self.opkr_autoresume:
         # run only first time when the car stopped
@@ -884,21 +892,21 @@ class CarController():
           self.resume_cnt = 0
           self.auto_res_timer = randint(30, 36)
 
-    if CS.out.brakeLights and CS.out.vEgo == 0 and not CS.out.cruiseState.standstill:
+    if CS.out.brakeLights and v_ego == 0 and not cruise.standstill:
       self.standstill_status_timer += 1
       if self.standstill_status_timer > 200:
         self.standstill_status = 1
         self.standstill_status_timer = 0
-    if self.standstill_status == 1 and CS.out.vEgo > 1:
+    if self.standstill_status == 1 and v_ego > 1:
       self.standstill_status = 0
       self.standstill_fault_reduce_timer = 0
       self.last_resume_frame = frame
       self.res_switch_timer = 0
       self.resume_cnt = 0
 
-    if CS.out.vEgo <= 1:
+    if v_ego <= 1:
       long_control_state = self.sm['controlsState'].longControlState
-      if long_control_state == LongCtrlState.stopping and CS.out.vEgo < 0.1 and not CS.out.gasPressed:
+      if long_control_state == LongCtrlState.stopping and v_ego < 0.1 and not CS.out.gasPressed:
         self.acc_standstill_timer += 1
         if self.acc_standstill_timer >= 200:
           self.acc_standstill_timer = 200
@@ -906,7 +914,7 @@ class CarController():
       else:
         self.acc_standstill_timer = 0
         self.acc_standstill = False
-    elif CS.out.gasPressed or CS.out.vEgo > 1:
+    elif CS.out.gasPressed or v_ego > 1:
       self.acc_standstill = False
       self.acc_standstill_timer = 0      
     else:
@@ -1004,7 +1012,7 @@ class CarController():
           accel = actuators.accel
         elif self.radar_helper_option == 0: # Vision Only
           if 0.1 < self.dRel < 6.0 and self.vRel < 0:
-            accel = self.accel - (DT_CTRL * interp(CS.out.vEgo, [0.9, 3.0], [1.0, 3.0]))
+            accel = self.accel - (DT_CTRL * interp(v_ego, [0.9, 3.0], [1.0, 3.0]))
             self.stopped = False
           elif 0.1 < self.dRel < 5.0:
             accel = min(-0.5, faccel*0.3)
@@ -1028,12 +1036,12 @@ class CarController():
               self.vrel_delta_timer2 = 0
               self.vrel_delta = (self.vRel*3.6) - self.vrel_delta_prev
               self.vrel_delta_prev = self.vRel*3.6
-            if accel > 0 and self.change_accel_fast and CS.out.vEgo < 11.:
+            if accel > 0 and self.change_accel_fast and v_ego < 11.:
               if aReqValue >= accel:
                 self.change_accel_fast = False
               else:
                 accel = (aReqValue + accel) / 2
-            elif aReqValue < 0 and accel > 0 and accel - aReqValue > 0.3 and lead_objspd > 0 and CS.out.vEgo < 11.:
+            elif aReqValue < 0 and accel > 0 and accel - aReqValue > 0.3 and lead_objspd > 0 and v_ego < 11.:
               self.change_accel_fast = True
             elif 0.1 < self.dRel < 6 and CS.lead_distance < 30.0 and lead_objspd > 0 and aReqValue - accel > 0.8: # in case radar detection works during vision breaking at stop.
               accel = interp(aReqValue, [0.0, 1.8], [0.0, -0.7])
@@ -1055,7 +1063,7 @@ class CarController():
               if CS.lead_distance < 1.8:
                 accel = self.accel - (DT_CTRL * 4.0)
               elif CS.lead_distance < self.stoppingdist:
-                accel = self.accel - (DT_CTRL * interp(CS.out.vEgo, [0.0, 1.0, 2.0], [0.05, 1.0, 5.0]))
+                accel = self.accel - (DT_CTRL * interp(v_ego, [0.0, 1.0, 2.0], [0.05, 1.0, 5.0]))
             elif aReqValue < 0.0:
               dRel2 = self.dRel if self.dRel > 0 else CS.lead_distance
               if ((CS.lead_distance - dRel2 > 3.0) or self.NC.cutInControl) and accel < 0 and not self.ed_rd_diff_on:
@@ -1082,7 +1090,7 @@ class CarController():
                 if aReqValue <= accel:
                   self.vrel_delta_timer = 0
                   self.vrel_delta_timer3 = 0
-                  stock_weight = min(1.0, interp(CS.out.vEgo, [7.0, 30.0], [stock_weight, stock_weight*5.0]))
+                  stock_weight = min(1.0, interp(v_ego, [7.0, 30.0], [stock_weight, stock_weight*5.0]))
                   if not self.stopping_dist_adj_enabled:
                     stock_weight = min(1.0, interp(CS.lead_distance, [0.0, 10.0], [stock_weight*5.0, stock_weight]))
                 elif aReqValue > accel:
@@ -1107,7 +1115,7 @@ class CarController():
               self.change_accel_fast = False
               accel = accel * (1.0 - stock_weight) + aReqValue * stock_weight
           elif 0.1 < self.dRel < 6.0 and int(self.vRel*3.6) < 0:
-            accel = self.accel - (DT_CTRL * interp(CS.out.vEgo, [0.9, 3.0], [1.0, 3.0]))
+            accel = self.accel - (DT_CTRL * interp(v_ego, [0.9, 3.0], [1.0, 3.0]))
             self.stopped = False
           elif 0.1 < self.dRel < 6.0:
             accel = min(-0.5, faccel*0.3)
@@ -1149,16 +1157,16 @@ class CarController():
         self.aq_value = accel
         self.aq_value_raw = aReqValue
         can_sends.append(create_scc11(self.packer, frame, set_speed, lead_visible, self.scc_live, self.dRel, self.vRel, self.yRel, 
-         self.car_fingerprint, CS.out.vEgo * CV.MS_TO_KPH, self.acc_standstill, self.gapsettingdance, self.stopped, radar_recog, CS.scc11))
+         self.car_fingerprint, speed_kph, self.acc_standstill, self.gapsettingdance, self.stopped, radar_recog, CS.scc11))
         if (CS.brake_check or CS.cancel_check) and self.car_fingerprint not in (CAR.NIRO_EV_DE, CAR.AVANTE_AD):
           can_sends.append(create_scc12(self.packer, accel, enabled, self.scc_live, CS.out.gasPressed, 1, 
-           CS.out.stockAeb, self.car_fingerprint, CS.out.vEgo * CV.MS_TO_KPH, self.stopped, self.acc_standstill, radar_recog, self.scc12_cnt, CS.scc12))
+           CS.out.stockAeb, self.car_fingerprint, speed_kph, self.stopped, self.acc_standstill, radar_recog, self.scc12_cnt, CS.scc12))
         else:
           can_sends.append(create_scc12(self.packer, accel, enabled, self.scc_live, CS.out.gasPressed, CS.out.brakePressed, 
-           CS.out.stockAeb, self.car_fingerprint, CS.out.vEgo * CV.MS_TO_KPH, self.stopped, self.acc_standstill, radar_recog, self.scc12_cnt, CS.scc12))
+           CS.out.stockAeb, self.car_fingerprint, speed_kph, self.stopped, self.acc_standstill, radar_recog, self.scc12_cnt, CS.scc12))
         self.scc12_cnt += 1
         can_sends.append(create_scc14(self.packer, enabled, CS.scc14, CS.out.stockAeb, lead_visible, self.dRel, 
-         CS.out.vEgo, self.acc_standstill, self.car_fingerprint))
+         v_ego, self.acc_standstill, self.car_fingerprint))
         self.accel = accel
       if frame % 20 == 0:
         if self.radar_disabled_conf:
@@ -1176,14 +1184,14 @@ class CarController():
       self.scc11cnt = CS.scc11init["AliveCounterACC"]
 
     str_log1 = 'MD={}  BS={:1.0f}/{:1.0f}  CV={:03.0f}/{:0.4f}  TQ={:03.0f}/{:03.0f}  VF={:03.0f}  ST={:03.0f}/{:01.0f}/{:01.0f}  FR={:03.0f}'.format(
-      CS.out.cruiseState.modeSel, CS.CP.mdpsBus, CS.CP.sccBus, self.model_speed, abs(self.sm['controlsState'].curvature), abs(new_steer), abs(CS.out.steeringTorque), v_future, self.p.STEER_MAX, self.p.STEER_DELTA_UP, self.p.STEER_DELTA_DOWN, self.timer1.sampleTime())
-    if CS.out.cruiseState.accActive:
+      cruise_mode, CS.CP.mdpsBus, CS.CP.sccBus, self.model_speed, abs(self.sm['controlsState'].curvature), abs(new_steer), abs(steering_torque), v_future, self.p.STEER_MAX, self.p.STEER_DELTA_UP, self.p.STEER_DELTA_DOWN, self.timer1.sampleTime())
+    if cruise.accActive:
       str_log2 = 'AQ={:+04.2f}  VF={:03.0f}/{:03.0f}  TS={:03.0f}  SS/VS={:03.0f}/{:03.0f}  RD/LD={:04.1f}/{:03.1f}  CG={:1.0f}  FR={:03.0f}'.format(
        self.aq_value if self.longcontrol else CS.scc12["aReqValue"], v_future, v_future_a, self.NC.ctrl_speed , setSpeed, round(CS.VSetDis), CS.lead_distance, self.last_lead_distance, CS.cruiseGapSet, self.timer1.sampleTime())
     else:
       str_log2 = 'MDPS={}  LKAS={}  LEAD={}  AQ={:+04.2f}  VF={:03.0f}/{:03.0f}  CG={:1.0f}  FR={:03.0f}'.format(
        CS.out.steerFaultTemporary, CS.lkas_button_on, 0 < CS.lead_distance < 149, self.aq_value if self.longcontrol else CS.scc12["aReqValue"], v_future, v_future_a, CS.cruiseGapSet, self.timer1.sampleTime())
-    trace1.printf2( '{}'.format( str_log2 ) )
+    trace1.printf2(str_log2)
 
     # str_log3 = 'V/D/R/A/M/G={:.1f}/{:.1f}/{:.1f}/{:.2f}/{:.1f}/{:1.0f}'.format(CS.clu_Vanz, CS.lead_distance, CS.lead_objspd, CS.scc12["aReqValue"], self.stoppingdist, CS.cruiseGapSet)
     # trace1.printf3('{}'.format(str_log3))

@@ -81,12 +81,10 @@ class CarState(CarStateBase):
   def set_cruise_speed(self, set_speed):
     self.cruise_set_speed_kph = set_speed
 
-  #@staticmethod
-  def cruise_speed_button(self):
-    self.sm.update(0)
+  def cruise_speed_button(self, cruise_kph):
     set_speed_kph = self.cruise_set_speed_kph
-    if 1 < round(self.sm['controlsState'].vCruise) < 255:
-      set_speed_kph = round(self.sm['controlsState'].vCruise)
+    if 1 < cruise_kph < 255:
+      set_speed_kph = cruise_kph
 
     if self.cruise_buttons:
       self.cruise_buttons_time += 1
@@ -152,6 +150,46 @@ class CarState(CarStateBase):
     tpms.rr = rr * factor
     return tpms
 
+  def update_speed(self, ret, cp):
+    ret.wheelSpeeds = self.get_wheel_speeds(
+      cp.vl["WHL_SPD11"]["WHL_SPD_FL"],
+      cp.vl["WHL_SPD11"]["WHL_SPD_FR"],
+      cp.vl["WHL_SPD11"]["WHL_SPD_RL"],
+      cp.vl["WHL_SPD11"]["WHL_SPD_RR"],
+    )
+    ret.vEgoRaw = (ret.wheelSpeeds.fl + ret.wheelSpeeds.fr + ret.wheelSpeeds.rl + ret.wheelSpeeds.rr) / 4.
+    ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
+    ret.vEgoOP = ret.vEgo
+
+    ret.vEgo = cp.vl["CLU11"]["CF_Clu_Vanz"] * CV.MPH_TO_MS if bool(cp.vl["CLU11"]["CF_Clu_SPEED_UNIT"]) else cp.vl["CLU11"]["CF_Clu_Vanz"] * CV.KPH_TO_MS
+
+    ret.standstill = ret.vEgoRaw < 0.1
+    ret.standStill = self.CP.standStill
+
+  def speed_limit(self, cruise_kph):
+    if self.safety_sign_check in (24., 25., 26.) and 21 < cruise_kph <= (69 if not self.is_set_speed_in_mph else 59):
+      return 30. if not self.is_set_speed_in_mph else 40.
+    elif self.safety_sign_check in (0., 1., 2.) and 21 < cruise_kph <= (79 if not self.is_set_speed_in_mph else 64):
+      return 40. if not self.is_set_speed_in_mph else 45.
+    elif self.safety_sign_check in (8., 9., 10.) and 21 < cruise_kph <= (89 if not self.is_set_speed_in_mph else 69):
+      return 50. if not self.is_set_speed_in_mph else 50.
+    elif self.safety_sign_check in (16., 17., 18.) and 21 < cruise_kph <= (99 if not self.is_set_speed_in_mph else 74):
+      return 60. if not self.is_set_speed_in_mph else 55.
+    elif self.safety_sign_check in (24., 25., 26.) and 21 < cruise_kph <= (109 if not self.is_set_speed_in_mph else 79):
+      return 70. if not self.is_set_speed_in_mph else 60.
+    elif self.safety_sign_check in (0., 1., 2.) and 21 < cruise_kph:
+      return 80. if not self.is_set_speed_in_mph else 65.
+    elif self.safety_sign_check in (8., 9., 10.) and 21 < cruise_kph:
+      return 90. if not self.is_set_speed_in_mph else 70.
+    elif self.safety_sign_check in (16., 17., 18.) and 21 < cruise_kph:
+      return 100. if not self.is_set_speed_in_mph else 75.
+    elif self.safety_sign_check in (24., 25., 26.) and 21 < cruise_kph:
+      return 110. if not self.is_set_speed_in_mph else 80.
+    elif self.safety_block_sl < 150:
+      return self.safety_block_sl
+    else:
+      return 0.
+
   def update(self, cp, cp2, cp_cam):
     cp_mdps = cp2 if self.CP.mdpsBus == 1 else cp
     cp_sas = cp2 if self.CP.sasBus else cp
@@ -169,20 +207,7 @@ class CarState(CarStateBase):
 
     ret.seatbeltUnlatched = cp.vl["CGW1"]["CF_Gway_DrvSeatBeltSw"] == 0
 
-    ret.wheelSpeeds = self.get_wheel_speeds(
-      cp.vl["WHL_SPD11"]["WHL_SPD_FL"],
-      cp.vl["WHL_SPD11"]["WHL_SPD_FR"],
-      cp.vl["WHL_SPD11"]["WHL_SPD_RL"],
-      cp.vl["WHL_SPD11"]["WHL_SPD_RR"],
-    )
-    ret.vEgoRaw = (ret.wheelSpeeds.fl + ret.wheelSpeeds.fr + ret.wheelSpeeds.rl + ret.wheelSpeeds.rr) / 4.
-    ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
-    ret.vEgoOP = ret.vEgo
-
-    ret.vEgo = cp.vl["CLU11"]["CF_Clu_Vanz"] * CV.MPH_TO_MS if bool(cp.vl["CLU11"]["CF_Clu_SPEED_UNIT"]) else cp.vl["CLU11"]["CF_Clu_Vanz"] * CV.KPH_TO_MS
-
-    ret.standstill = ret.vEgoRaw < 0.1
-    ret.standStill = self.CP.standStill
+    self.update_speed(ret, cp)
 
     ret.steeringAngleDeg = cp_sas.vl["SAS11"]["SAS_Angle"] - self.steer_anglecorrection
     ret.steeringRateDeg = cp_sas.vl["SAS11"]["SAS_Speed"]
@@ -230,7 +255,10 @@ class CarState(CarStateBase):
     ret.cruiseState.cruiseSwState = self.cruise_buttons
     ret.cruiseState.modeSel = self.cruise_set_mode
 
-    set_speed = self.cruise_speed_button()
+    # Use one controlsState snapshot for cruise buttons and road signs.
+    self.sm.update(0)
+    cruise_kph = round(self.sm['controlsState'].vCruise)
+    set_speed = self.cruise_speed_button(cruise_kph)
     if ret.cruiseState.enabled and (self.brake_check == False or self.cancel_check == False):
       speed_conv = CV.MPH_TO_MS if self.is_set_speed_in_mph else CV.KPH_TO_MS
       ret.cruiseState.speed = set_speed * speed_conv if not self.no_radar else \
@@ -297,8 +325,6 @@ class CarState(CarStateBase):
     if self.cs_timer > 100:
       self.cs_timer = 0
       self.map_enabled = Params().get_bool("OpkrMapEnable")
-    self.sm.update(0)
-    vCruiseMax = self.sm['controlsState'].vCruise
     self.safety_sign_check = cp.vl["NAVI"]["OPKR_S_Sign"]
     self.safety_block_sl = cp.vl["NAVI"]["OPKR_SBR_LSpd"]
     if cp.vl["NAVI"]["OPKR_S_Dist"] < 1023:
@@ -308,28 +334,7 @@ class CarState(CarStateBase):
     else:
       self.safety_dist = 0
     self.is_highway = cp_scc.vl["SCC11"]["Navi_SCC_Camera_Act"] != 0.
-    if self.safety_sign_check in (24., 25., 26.) and 21 < round(vCruiseMax) <= (69 if not self.is_set_speed_in_mph else 59):
-      self.safety_sign = 30. if not self.is_set_speed_in_mph else 40.
-    elif self.safety_sign_check in (0., 1., 2.) and 21 < round(vCruiseMax) <= (79 if not self.is_set_speed_in_mph else 64):
-      self.safety_sign = 40. if not self.is_set_speed_in_mph else 45.
-    elif self.safety_sign_check in (8., 9., 10.) and 21 < round(vCruiseMax) <= (89 if not self.is_set_speed_in_mph else 69):
-      self.safety_sign = 50. if not self.is_set_speed_in_mph else 50.
-    elif self.safety_sign_check in (16., 17., 18.) and 21 < round(vCruiseMax) <= (99 if not self.is_set_speed_in_mph else 74):
-      self.safety_sign = 60. if not self.is_set_speed_in_mph else 55.
-    elif self.safety_sign_check in (24., 25., 26.) and 21 < round(vCruiseMax) <= (109 if not self.is_set_speed_in_mph else 79):
-      self.safety_sign = 70. if not self.is_set_speed_in_mph else 60.
-    elif self.safety_sign_check in (0., 1., 2.) and 21 < round(vCruiseMax):
-      self.safety_sign = 80. if not self.is_set_speed_in_mph else 65.
-    elif self.safety_sign_check in (8., 9., 10.) and 21 < round(vCruiseMax):
-      self.safety_sign = 90. if not self.is_set_speed_in_mph else 70.
-    elif self.safety_sign_check in (16., 17., 18.) and 21 < round(vCruiseMax):
-      self.safety_sign = 100. if not self.is_set_speed_in_mph else 75.
-    elif self.safety_sign_check in (24., 25., 26.) and 21 < round(vCruiseMax):
-      self.safety_sign = 110. if not self.is_set_speed_in_mph else 80.
-    elif self.safety_block_sl < 150:
-      self.safety_sign = self.safety_block_sl
-    else:
-      self.safety_sign = 0.
+    self.safety_sign = self.speed_limit(cruise_kph)
 
     ret.safetySign = self.safety_sign
     ret.safetyDist = self.safety_dist
