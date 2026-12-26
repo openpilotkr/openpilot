@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstdint>
 #include <map>
+#include <vector>
 #include <memory>
 #include <string>
 #include <optional>
@@ -134,6 +136,17 @@ typedef struct {
   int cnt;
 } line_vertices_data;
 
+struct CpuLoadDisplay {
+  enum class Level { Normal, Elevated, High };
+  Level level = Level::Normal;
+  int percent = 0;
+  void update(uint64_t now_ms, int load);
+
+private:
+  struct Sample { uint64_t time_ms; int load; };
+  std::vector<Sample> samples;
+};
+
 typedef struct UIScene {
 
   mat3 view_from_calib;
@@ -158,7 +171,8 @@ typedef struct UIScene {
   float altitudeUblox;
   float bearingUblox;
 
-  int cpuPerc;
+  int cpuPerc;  // Latest sample for the sustained high CPU warning.
+  CpuLoadDisplay cpuLoad;
   float cpuTemp;
   float batTemp;
   float ambientTemp;

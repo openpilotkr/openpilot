@@ -18,6 +18,30 @@
 #define BACKLIGHT_OFFROAD 50
 
 
+void CpuLoadDisplay::update(uint64_t now_ms, int load) {
+  // deviceState arrives at variable intervals. Only average fresh samples.
+  if (!samples.empty() && (now_ms <= samples.back().time_ms || now_ms - samples.back().time_ms > 2000)) {
+    samples.clear();
+    level = Level::Normal;
+  }
+  while (!samples.empty() && now_ms - samples.front().time_ms >= 5000) {
+    samples.erase(samples.begin());
+  }
+  samples.push_back({now_ms, load});
+  int sum = 0;
+  for (const auto &sample : samples) sum += sample.load;
+  percent = std::lround(static_cast<double>(sum) / samples.size());
+
+  // Separate entry and exit thresholds prevent flicker near a boundary.
+  if (percent >= 95 || (level == Level::High && percent >= 90)) {
+    level = Level::High;
+  } else if (percent >= 85 || (level != Level::Normal && percent >= 80)) {
+    level = Level::Elevated;
+  } else {
+    level = Level::Normal;
+  }
+}
+
 // Projects a point in car to space to the corresponding point in full frame
 // image space.
 static bool calib_frame_to_full_frame(const UIState *s, float in_x, float in_y, float in_z, vertex_data *out) {
@@ -293,6 +317,7 @@ static void update_state(UIState *s) {
   if (sm.updated("deviceState")) {
     scene.deviceState = sm["deviceState"].getDeviceState();
     scene.cpuPerc = (scene.deviceState.getCpuUsagePercent()[0] + scene.deviceState.getCpuUsagePercent()[1] + scene.deviceState.getCpuUsagePercent()[2] + scene.deviceState.getCpuUsagePercent()[3])/4;
+    scene.cpuLoad.update(sm["deviceState"].getLogMonoTime() / 1000000ULL, scene.cpuPerc);
     scene.cpuTemp = (scene.deviceState.getCpuTempC()[0] + scene.deviceState.getCpuTempC()[1] + scene.deviceState.getCpuTempC()[2] + scene.deviceState.getCpuTempC()[3])/4;
     scene.batTemp = scene.deviceState.getBatteryTempC();
     scene.ambientTemp = scene.deviceState.getAmbientTempC();

@@ -953,7 +953,7 @@ static void bb_ui_draw_measures_right(UIState *s, int bb_x, int bb_y, int bb_w )
     }
     //snprintf(val_str, sizeof(val_str), "%.0fC", (round(scene.cpuTemp)));
     if (!scene.batt_less) {
-      snprintf(uom_str, sizeof(uom_str), "%d%%", (scene.cpuPerc));
+      snprintf(uom_str, sizeof(uom_str), "%d%%", scene.cpuLoad.percent);
     } else {
       snprintf(uom_str, sizeof(uom_str), "%.0f°C", (scene.ambientTemp));
     }
@@ -966,12 +966,12 @@ static void bb_ui_draw_measures_right(UIState *s, int bb_x, int bb_y, int bb_w )
   if (scene.batt_less) {
     //char val_str[16];
     char uom_str[6];
-    std::string cpu_usage_val = std::to_string(int(scene.cpuPerc)) + "%";
+    std::string cpu_usage_val = std::to_string(scene.cpuLoad.percent) + "%";
     NVGcolor val_color = COLOR_GREEN_ALPHA(200);
-    if(scene.cpuPerc > 60) {
+    if (scene.cpuLoad.level == CpuLoadDisplay::Level::Elevated) {
       val_color = nvgRGBA(255, 188, 3, 200);
     }
-    if(scene.cpuPerc > 80) {
+    if (scene.cpuLoad.level == CpuLoadDisplay::Level::High) {
       val_color = nvgRGBA(255, 0, 0, 200);
     }
     // temp is alway in C * 1000
@@ -2287,7 +2287,7 @@ static void draw_hud_preview(UIState *s, bool inavi_split_visible) {
   scene.vSetDis = 65;
   scene.cruiseAccStatus = true;
   scene.cpuTemp = 54;
-  scene.cpuPerc = 41;
+  scene.cpuLoad.percent = 41;
   scene.batTemp = 34;
   scene.liveENaviData.eopkrconalive = scenario != HudPreview::Disconnected;
   scene.mapbox_running = scenario == HudPreview::MapButtons;
