@@ -86,6 +86,8 @@ class NaviControl():
     self.safetycam_speed = 0
 
   def update_lateralPlan(self):
+    # Called once at the start of CarController.update. Keep radar, speed and
+    # navigation inputs on this snapshot through update and auto_speed_control.
     self.sm.update(0)
     path_plan = self.sm['lateralPlan']
     return path_plan
@@ -469,7 +471,6 @@ class NaviControl():
     return cruise_set_speed_kph
 
   def auto_speed_control(self, CS, navi_speed, path_plan):
-    self.sm.update(0)
     modelSpeed = path_plan.modelSpeed
     min_control_speed = 20 if CS.is_set_speed_in_mph else 30
     var_speed = navi_speed
@@ -589,7 +590,6 @@ class NaviControl():
     return round(min(var_speed, v_curv_speed, o_curv_speed))
 
   def update(self, CS, path_plan):
-    self.sm.update(0)
     self.na_timer += 1
     if self.na_timer > 100:
       self.na_timer = 0
