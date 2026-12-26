@@ -163,7 +163,9 @@ static LoggerHandle* logger_open(LoggerState *s, const char* root_path) {
   if (lock_file == NULL) return NULL;
   fclose(lock_file);
 
-  h->log = std::make_unique<BZFile>(h->log_path);
+  // Smaller bzip2 blocks limit synchronous compression stalls on the C2.
+  const int rlog_block_size_100k = Hardware::EON() ? 3 : 9;
+  h->log = std::make_unique<BZFile>(h->log_path, rlog_block_size_100k);
   if (s->has_qlog) {
     h->q_log = std::make_unique<BZFile>(h->qlog_path);
   }

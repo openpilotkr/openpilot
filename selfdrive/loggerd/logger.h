@@ -22,11 +22,11 @@ const std::string LOG_ROOT = Path::log_root();
 
 class BZFile {
  public:
-  BZFile(const char* path) {
+  BZFile(const char* path, int block_size_100k = 9) {
     file = util::safe_fopen(path, "wb");
     assert(file != nullptr);
     int bzerror;
-    bz_file = BZ2_bzWriteOpen(&bzerror, file, 9, 0, 30);
+    bz_file = BZ2_bzWriteOpen(&bzerror, file, block_size_100k, 0, 30);
     assert(bzerror == BZ_OK);
   }
   ~BZFile() {
