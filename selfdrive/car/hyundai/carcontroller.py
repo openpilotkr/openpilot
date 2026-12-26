@@ -121,7 +121,8 @@ class CarController():
     self.debug_enabled = False
     self.debug_line2 = ""
 
-    self.NC = NaviControl()
+    self.sm = messaging.SubMaster(['controlsState', 'radarState', 'longitudinalPlan'])
+    self.NC = NaviControl(self.sm)
 
     self.dRel = 0
     self.vRel = 0
@@ -253,7 +254,6 @@ class CarController():
     elif CP.lateralTuning.which() == 'torque':
       self.str_log2 = 'T={:0.2f}/{:0.2f}/{:0.2f}/{:0.3f}'.format(CP.lateralTuning.torque.kp, CP.lateralTuning.torque.kf, CP.lateralTuning.torque.ki, CP.lateralTuning.torque.friction)
 
-    self.sm = messaging.SubMaster(['controlsState', 'radarState', 'longitudinalPlan'])
 
 
   def smooth_steer( self, apply_torque, CS ):
@@ -287,6 +287,7 @@ class CarController():
     if frame % 10 == 0:
       self.model_speed = path_plan.modelSpeed
 
+    # Poll after the lateral plan so both consumers see the latest queued lead.
     self.sm.update(0)
     lead = self.sm['radarState'].leadOne
     self.dRel, self.vRel, self.yRel = lead.dRel, lead.vRel, lead.yRel

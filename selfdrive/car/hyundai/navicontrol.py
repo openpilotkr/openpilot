@@ -17,9 +17,10 @@ import common.MoveAvg as mvAvg
 LaneChangeState = log.LateralPlan.LaneChangeState
 
 class NaviControl():
-  def __init__(self):
-
-    self.sm = messaging.SubMaster(['liveNaviData', 'liveENaviData', 'lateralPlan', 'radarState', 'controlsState', 'liveMapData', 'externalNavi'])
+  def __init__(self, control_sm):
+    # CarController owns and refreshes these faster inputs before calling update.
+    self.control_sm = control_sm
+    self.sm = messaging.SubMaster(['liveNaviData', 'liveENaviData', 'lateralPlan', 'liveMapData', 'externalNavi'])
 
     self.btn_cnt = 0
     self.seq_command = 0
@@ -86,8 +87,7 @@ class NaviControl():
     self.safetycam_speed = 0
 
   def update_lateralPlan(self):
-    # Called once at the start of CarController.update. Keep radar, speed and
-    # navigation inputs on this snapshot through update and auto_speed_control.
+    # Refresh navigation and the lateral plan once at the start of each control cycle.
     self.sm.update(0)
     path_plan = self.sm['lateralPlan']
     return path_plan
@@ -172,7 +172,7 @@ class NaviControl():
   def get_external_navi_speed(self, sm, CS, cruise_set_speed):
     nav = sm['externalNavi']
     age = sec_since_boot() - sm.rcv_time['externalNavi']
-    if (self.speedlimit_decel_off or sm['controlsState'].pauseSpdLimit or CS.cruise_set_mode == 0 or CS.VSetDis <= 0 or
+    if (self.speedlimit_decel_off or self.control_sm['controlsState'].pauseSpdLimit or CS.cruise_set_mode == 0 or CS.VSetDis <= 0 or
         CS.out.gasPressed or CS.out.brakePressed or not sm.valid['externalNavi'] or not 0 <= age < 1.0 or
         not nav.speedControlAllowed or nav.simulation or nav.source not in ('tmap', 'naver')):
       return cruise_set_speed
@@ -226,7 +226,7 @@ class NaviControl():
     #if not mapValid or trafficType == 0:
     #  return  cruise_set_speed_kph
 
-    if not self.speedlimit_decel_off and not self.sm['controlsState'].pauseSpdLimit:
+    if not self.speedlimit_decel_off and not self.control_sm['controlsState'].pauseSpdLimit:
       if (self.navi_sel == 5 or (CS.map_enabled and self.navi_sel == 3)):
         if self.sm['liveNaviData'].wazeRoadSpeedLimit > 9:
           self.map_speed = self.sm['liveNaviData'].wazeRoadSpeedLimit
@@ -450,7 +450,7 @@ class NaviControl():
       self.onSpeedControl = False
       self.map_speed = 0
       self.map_speed_dist = 0
-      if not self.speedlimit_decel_off and not self.sm['controlsState'].pauseSpdLimit:
+      if not self.speedlimit_decel_off and not self.control_sm['controlsState'].pauseSpdLimit:
         self.map_speed_block = False
       self.onSpeedBumpControl = False
       self.onSpeedBumpControl2 = False
@@ -474,8 +474,8 @@ class NaviControl():
     modelSpeed = path_plan.modelSpeed
     min_control_speed = 20 if CS.is_set_speed_in_mph else 30
     var_speed = navi_speed
-    self.lead_0 = self.sm['radarState'].leadOne
-    self.lead_1 = self.sm['radarState'].leadTwo
+    self.lead_0 = self.control_sm['radarState'].leadOne
+    self.lead_1 = self.control_sm['radarState'].leadTwo
     #self.leadv3 = self.sm['modelV2'].leadsV3
 
     cut_in_model = True if self.lead_1.status and (self.lead_0.dRel - self.lead_1.dRel) > 3.0 and ((0 < self.lead_0.dRel < 120) or (0 < self.lead_1.dRel < 120)) else False
@@ -598,7 +598,7 @@ class NaviControl():
     if not self.button_status(CS):  # 사용자가 버튼클릭하면 일정시간 기다린다.
       pass
     elif CS.cruise_active:
-      cruiseState_speed = round(self.sm['controlsState'].vCruise)
+      cruiseState_speed = round(self.control_sm['controlsState'].vCruise)
       kph_set_vEgo = self.get_navi_speed(self.sm, CS, cruiseState_speed) # camspeed
       if self.navi_sel == 7:
         kph_set_vEgo = self.get_external_navi_speed(self.sm, CS, kph_set_vEgo)
